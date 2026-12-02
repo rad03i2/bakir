@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "makhzan"
-include(":shared")
+include(":shared", ":app")
