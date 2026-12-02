@@ -1,0 +1,17 @@
+{
+  "name": "makhzan",
+  "version": "0.1.0",
+  "private": true,
+  "description": "المخزن — برنامج محاسبة مخزن: ويندوز (exe) + أندرويد (APK) بواجهة واحدة",
+  "scripts": {
+    "test": "node --test tests/core.test.js && go test ./windows/",
+    "test:ui": "node tests/ui-smoke.js && node tests/android-bridge-sim.js",
+    "icons": "node tools/make-icons.js",
+    "build:windows": "tools/build-windows.sh",
+    "build:android": "python3 tools/build_apk.py",
+    "build": "npm run build:windows && npm run build:android"
+  },
+  "devDependencies": {
+    "playwright": "*"
+  }
+}

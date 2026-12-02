@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="color-scheme" content="light dark">
+  <title>المخزن</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true"></span>
+        <div class="brand-text">
+          <strong id="shopName">المخزن</strong>
+          <small id="pageTitle"></small>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-light btn-sm" data-action="new-tx" data-type="buy">+ شراء</button>
+        <button class="btn btn-accent btn-sm" data-action="new-tx" data-type="sell">+ بيع</button>
+      </div>
+    </header>
+
+    <nav class="nav" id="nav" aria-label="التنقل"></nav>
+
+    <main class="main" id="main" tabindex="-1"></main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+
+  <!-- نصوص عادية (لا وحدات ES) لتعمل مباشرة من file:// داخل أندرويد -->
+  <script src="js/core.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/platform.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
