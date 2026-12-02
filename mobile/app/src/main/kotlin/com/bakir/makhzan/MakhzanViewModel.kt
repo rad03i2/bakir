@@ -133,7 +133,7 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
 
     fun loadDemo() {
         val m = model ?: return
-        commit { DemoData.addTo(it, m.now()) }
+        commit { DemoData.addTo(it, m.now(), m.clock.today()) }
         notify("تم تحميل بيانات تجريبية من نموذج الإكسل")
     }
 

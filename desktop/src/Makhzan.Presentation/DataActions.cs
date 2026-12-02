@@ -95,7 +95,7 @@ public sealed class DataActions(
 
     public async Task LoadDemoAsync()
     {
-        await app.CommitAsync(db => DemoData.AddTo(db, app.Now)).ConfigureAwait(true);
+        await app.CommitAsync(db => DemoData.AddTo(db, app.Now, app.Clock.Today)).ConfigureAwait(true);
         navigator.GoTo(PageId.Inventory);
         notify.Show("تم تحميل بيانات تجريبية من نموذج الإكسل");
     }

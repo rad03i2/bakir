@@ -1,0 +1,94 @@
+# أسماء أيقونات Phosphor (https://phosphoricons.com) — لكل اسم نسختان: عادية وممتلئة (-fill)
+# الأسطر التي تبدأ بـ # تعليقات.
+
+# تنقل وعام
+house
+package
+arrows-left-right
+tag
+gear-six
+list
+plus
+plus-circle
+minus
+x
+x-circle
+check
+check-circle
+pencil-simple
+trash
+magnifying-glass
+funnel
+caret-down
+caret-up
+caret-left
+caret-right
+arrow-left
+arrow-right
+arrow-down-left
+arrow-up-right
+dots-three
+dots-three-vertical
+sidebar-simple
+keyboard
+command
+
+# المخزن والتجارة
+shopping-cart
+hand-coins
+coins
+storefront
+cube
+barcode
+stack
+warehouse
+tag-simple
+receipt
+wallet
+currency-circle-dollar
+scales
+
+# رسوم وتحليلات
+chart-pie-slice
+chart-bar
+chart-line-up
+trend-up
+trend-down
+percent
+
+# حالة وتنبيه
+warning
+warning-circle
+info
+bell
+lightning
+sparkle
+seal-check
+shield-check
+clock
+
+# بيانات وملفات ومزامنة
+download-simple
+upload-simple
+file-csv
+file-arrow-down
+share-network
+cloud-arrow-up
+cloud
+arrows-clockwise
+devices
+database
+floppy-disk
+copy
+arrow-counter-clockwise
+folder-open
+
+# أشخاص وتقويم وأخرى
+user
+user-circle
+calendar-blank
+note-pencil
+moon
+sun
+eye
+eye-slash

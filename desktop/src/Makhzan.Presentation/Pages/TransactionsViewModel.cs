@@ -5,13 +5,6 @@ using Makhzan.Core.Model;
 
 namespace Makhzan.Presentation.Pages;
 
-public enum TypeFilter
-{
-    All,
-    Buy,
-    Sell,
-}
-
 /// <summary>عنصر قائمة الأصناف في المرشّح (الأول «كل الأصناف»).</summary>
 public sealed record ProductFilterItem(string? Id, string Name);
 
@@ -47,6 +40,9 @@ public sealed partial class TransactionsViewModel : PageViewModel
     }
 
     public ObservableCollection<TransactionItem> Items { get; } = [];
+
+    /// <summary>الحركات مجمّعة حسب اليوم (الأحدث أولاً).</summary>
+    public ObservableCollection<TransactionGroup> Groups { get; } = [];
 
     public ObservableCollection<ProductFilterItem> ProductFilters { get; } = [];
 
@@ -112,16 +108,8 @@ public sealed partial class TransactionsViewModel : PageViewModel
 
             Product = ProductFilters.FirstOrDefault(f => f.Id == selectedId) ?? ProductFilters[0];
 
-            var q = Search.Trim();
-            var products = _app.Db.Products.ToDictionary(p => p.Id);
-            var list = _app.Db.Transactions
-                .Where(t => !t.Deleted)
-                .Where(t => Type == TypeFilter.All || (Type == TypeFilter.Buy) == (t.Type == TransactionType.Buy))
-                .Where(t => Product?.Id is null || t.ProductId == Product.Id)
-                .Select(t => new TransactionItem(t, products.GetValueOrDefault(t.ProductId)))
-                .Where(i => q.Length == 0 || $"{i.ProductName} {i.Party} {i.Note} {i.DateText}".Contains(q, StringComparison.CurrentCultureIgnoreCase))
-                .OrderByDescending(i => i.Model.Date).ThenByDescending(i => i.Model.UpdatedAt)
-                .ToList();
+            var filter = new TransactionFilter(Type, Product?.Id, Search);
+            var list = TransactionList.Filter(_app.Db, filter);
 
             Items.Clear();
             foreach (var i in list)
@@ -129,8 +117,14 @@ public sealed partial class TransactionsViewModel : PageViewModel
                 Items.Add(i);
             }
 
+            Groups.Clear();
+            foreach (var g in TransactionList.Groups(_app.Db, filter, _app.Clock.Today))
+            {
+                Groups.Add(g);
+            }
+
             HasItems = Items.Count > 0;
-            Summary = $"{Display.Num(list.Count)} حركة · الإجمالي: {Display.Num(list.Sum(i => i.Model.Total))} {App.Currency}";
+            Summary = TransactionList.Summary(list, App.Currency);
             OnPropertyChanged(nameof(Currency));
         }
         finally

@@ -41,7 +41,7 @@ private class FakeClock : Clock {
 private fun model(demo: Boolean = false, store: MemoryStore = MemoryStore()): AppModel {
     val clock = FakeClock()
     val m = AppModel.load(store, clock)
-    if (demo) m.commit { DemoData.addTo(it, m.now()) }
+    if (demo) m.commit { DemoData.addTo(it, m.now(), m.clock.today()) }
     return m
 }
 

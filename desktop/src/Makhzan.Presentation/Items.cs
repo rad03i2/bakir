@@ -24,6 +24,10 @@ public sealed class InventoryRowItem(InventoryRow row)
     public int ProfitSign => Display.Sign(Row.Profit);
     public StockStatus Status => Row.Status;
     public string StatusText => Display.StatusText(Row.Status);
+    public string Initial => Display.Initial(Row.Product.Name);
+
+    /// <summary>نسبة المتوفر من المشترى (0..1) لشريط المستوى.</summary>
+    public double Fill => Row.BoughtQty <= 0 ? 0 : Math.Clamp(Math.Round((double)(Row.Available / Row.BoughtQty), 6), 0, 1);
 }
 
 /// <summary>سطر حركة بقيم جاهزة للعرض.</summary>
@@ -41,7 +45,7 @@ public sealed class TransactionItem(Transaction tx, Product? product)
     public string PriceText => Display.Num(Model.Price);
     public string TotalText => Display.Num(Model.Total);
 
-    public string Sub => string.Join(" · ", new[] { DateText, Model.Party, Model.Note }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    public string Sub => string.Join(" · ", new[] { Display.Ltr(DateText), Model.Party, Model.Note }.Where(s => !string.IsNullOrWhiteSpace(s)));
 }
 
 /// <summary>سطر صنف في صفحة الأصناف.</summary>

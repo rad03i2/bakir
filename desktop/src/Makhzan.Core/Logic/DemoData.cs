@@ -36,8 +36,9 @@ public static class DemoData
     ];
 
     /// <summary>يضيف البيانات التجريبية إلى قاعدة البيانات ويُرجع النسخة الجديدة.</summary>
-    public static Database AddTo(Database db, long now)
+    public static Database AddTo(Database db, long now, DateOnly? today = null)
     {
+        var day = today ?? DateOnly.FromDateTime(DateTime.Today);
         var ids = new Dictionary<string, string>();
         var products = ProductDefs.Select(p =>
         {
@@ -53,7 +54,8 @@ public static class DemoData
         var transactions = TransactionDefs.Select((t, i) => new Transaction
         {
             Id = Guid.NewGuid().ToString(), Type = t.Type, ProductId = ids[t.Product], Qty = t.Qty, Price = t.Price,
-            Date = t.Type == TransactionType.Buy ? new DateOnly(2026, 11, 1) : new DateOnly(2026, 11, 10 + (i % 15)),
+            // تواريخ موزّعة على آخر أيام (المبيعات تبدأ من اليوم) فيظهر رسم النشاط ببيانات حيّة
+            Date = t.Type == TransactionType.Buy ? day.AddDays(-(2 + ((i * 5) % 8))) : day.AddDays(-(((i - 1) % 12 + 12) % 12)),
             Party = t.Type == TransactionType.Buy ? "مورد تجريبي" : "زبون تجريبي", UpdatedAt = now + i,
         });
 

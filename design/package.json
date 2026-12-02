@@ -1,0 +1,9 @@
+{
+  "name": "makhzan-design-assets",
+  "private": true,
+  "description": "مصادر الخط والأيقونات (تُنزَّل مؤقتاً ويولّد منها build-assets.py الملفات المرفوعة في التطبيقين)",
+  "dependencies": {
+    "@ibm/plex-sans-arabic": "1.1.0",
+    "@phosphor-icons/core": "2.1.1"
+  }
+}

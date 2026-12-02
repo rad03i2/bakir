@@ -110,7 +110,7 @@ internal sealed class TestApp
         var shell = new ShellViewModel(app, dialogs, files, notes, new AppInfo("0.2.0-test", "C:\\data.json", "Documents"));
         if (demo)
         {
-            await app.CommitAsync(db => Makhzan.Core.Logic.DemoData.AddTo(db, app.Now));
+            await app.CommitAsync(db => Makhzan.Core.Logic.DemoData.AddTo(db, app.Now, app.Clock.Today));
         }
 
         return new TestApp { App = app, Shell = shell, Store = store, Notes = notes, Dialogs = dialogs, Files = files };

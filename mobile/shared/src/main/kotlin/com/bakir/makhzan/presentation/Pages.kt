@@ -24,10 +24,18 @@ data class DashboardData(
     val alerts: List<AlertItem>,
     val bars: List<BarItem>,
     val recent: List<TransactionItem>,
-)
+    /** توزيع قيمة المخزون (أكبر 5 + أخرى). */
+    val slices: List<StockSlice> = emptyList(),
+    /** نشاط آخر 7 أيام. */
+    val week: WeekActivity? = null,
+    /** نسبة ما استُرجع من رأس المال (المبيعات ÷ الشراء). */
+    val recovery: Float = 0f,
+) {
+    val recoveryPercent: Int get() = (recovery * 100).toInt()
+}
 
 object DashboardBuilder {
-    fun build(state: AppState): DashboardData {
+    fun build(state: AppState, today: java.time.LocalDate = java.time.LocalDate.now()): DashboardData {
         val report = state.report
         if (report.rows.isEmpty()) return DashboardData(false, emptyList(), emptyList(), emptyList(), emptyList())
         val t = report.totals
@@ -52,14 +60,43 @@ object DashboardBuilder {
         val recent = state.db.transactions.filter { !it.deleted }
             .sortedWith(compareByDescending<com.bakir.makhzan.core.model.Transaction> { it.date }.thenByDescending { it.updatedAt })
             .take(6).map { TransactionItem.of(it, products) }
-        return DashboardData(true, kpis, alerts, bars, recent)
+        return DashboardData(
+            true, kpis, alerts, bars, recent,
+            slices = DistributionBuilder.slices(report),
+            week = ActivityBuilder.week(state.db, today),
+            recovery = DistributionBuilder.recovery(report),
+        )
     }
 }
 
+/** مرشح حالة المخزون في صفحة المخزن. «نفد» يشمل الحالة الخاطئة (كمية سالبة). */
+enum class StockFilter { All, Available, Low, Out }
+
+data class StockCounts(val all: Int, val available: Int, val low: Int, val out: Int)
+
 object InventoryList {
-    fun rows(state: AppState, query: String): List<InventoryItem> {
+    fun matches(status: StockStatus, f: StockFilter): Boolean = when (f) {
+        StockFilter.All -> true
+        StockFilter.Available -> status == StockStatus.Ok
+        StockFilter.Low -> status == StockStatus.Low
+        StockFilter.Out -> status == StockStatus.Out || status == StockStatus.Negative
+    }
+
+    fun rows(state: AppState, query: String, filter: StockFilter = StockFilter.All): List<InventoryItem> {
         val q = query.trim()
-        return state.report.rows.filter { q.isEmpty() || it.product.name.contains(q, ignoreCase = true) }.map(::InventoryItem)
+        return state.report.rows
+            .filter { matches(it.status, filter) && (q.isEmpty() || it.product.name.contains(q, ignoreCase = true)) }
+            .map(::InventoryItem)
+    }
+
+    fun counts(state: AppState): StockCounts {
+        val rows = state.report.rows
+        return StockCounts(
+            all = rows.size,
+            available = rows.count { matches(it.status, StockFilter.Available) },
+            low = rows.count { matches(it.status, StockFilter.Low) },
+            out = rows.count { matches(it.status, StockFilter.Out) },
+        )
     }
 }
 
@@ -68,6 +105,9 @@ enum class TypeFilter { All, Buy, Sell }
 data class TransactionFilter(val type: TypeFilter = TypeFilter.All, val productId: String? = null, val query: String = "")
 
 data class TransactionListData(val items: List<TransactionItem>, val summary: String)
+
+/** حركات يوم واحد: [net] = مبيعات اليوم − مشترياته. */
+data class TransactionGroup(val date: java.time.LocalDate, val label: String, val items: List<TransactionItem>, val net: BigDecimal)
 
 object TransactionList {
     fun build(state: AppState, f: TransactionFilter): TransactionListData {
@@ -85,6 +125,13 @@ object TransactionList {
         return TransactionListData(items, "${Display.num(BigDecimal(items.size))} حركة · الإجمالي: ${Display.num(sum)} ${state.currency}")
     }
 }
+
+/** الحركات المرشّحة مجمّعة حسب اليوم (الأحدث أولاً). */
+fun TransactionList.groups(state: AppState, f: TransactionFilter, today: java.time.LocalDate): List<TransactionGroup> =
+    build(state, f).items.groupBy { it.model.date }.toSortedMap(compareByDescending { it }).map { (date, items) ->
+        val net = items.fold(BigDecimal.ZERO) { s, i -> if (i.isBuy) s - i.model.total else s + i.model.total }
+        TransactionGroup(date, ArabicDates.dayLabel(date, today), items, net)
+    }
 
 /** نتيجة قراءة ملف نسخة احتياطية لدمجه. */
 sealed interface ImportParse {

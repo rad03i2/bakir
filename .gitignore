@@ -10,3 +10,5 @@ local.properties
 *.iml
 .idea/
 *.user
+design/node_modules/
+design/package-lock.json

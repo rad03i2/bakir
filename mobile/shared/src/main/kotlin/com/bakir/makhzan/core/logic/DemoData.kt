@@ -41,7 +41,7 @@ object DemoData {
     )
 
     /** يضيف البيانات التجريبية إلى قاعدة البيانات ويُرجع النسخة الجديدة. */
-    fun addTo(db: Database, now: Long): Database {
+    fun addTo(db: Database, now: Long, today: LocalDate = LocalDate.now()): Database {
         val ids = HashMap<String, String>()
         val newProducts = products.map {
             val id = UUID.randomUUID().toString()
@@ -54,7 +54,8 @@ object DemoData {
         val newTx = transactions.mapIndexed { i, t ->
             Transaction(
                 id = UUID.randomUUID().toString(), type = t.type, productId = ids.getValue(t.product), qty = BigDecimal(t.qty), price = BigDecimal(t.price),
-                date = if (t.type == TransactionType.Buy) LocalDate.of(2026, 11, 1) else LocalDate.of(2026, 11, 10 + (i % 15)),
+                // تواريخ موزّعة على آخر أيام (المبيعات تبدأ من اليوم) فيظهر رسم النشاط ببيانات حيّة
+                date = if (t.type == TransactionType.Buy) today.minusDays(2L + (i * 5) % 8) else today.minusDays(Math.floorMod(i - 1, 12).toLong()),
                 party = if (t.type == TransactionType.Buy) "مورد تجريبي" else "زبون تجريبي", updatedAt = now + i,
             )
         }

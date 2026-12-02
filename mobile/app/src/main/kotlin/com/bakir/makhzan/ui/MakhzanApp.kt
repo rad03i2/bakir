@@ -3,57 +3,46 @@ package com.bakir.makhzan.ui
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Sell
-import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bakir.makhzan.MakhzanViewModel
 import com.bakir.makhzan.Boot
+import com.bakir.makhzan.MakhzanViewModel
 import com.bakir.makhzan.core.model.Product
 import com.bakir.makhzan.core.model.Transaction
 import com.bakir.makhzan.core.model.TransactionType
@@ -62,45 +51,53 @@ import com.bakir.makhzan.presentation.BackupImport
 import com.bakir.makhzan.presentation.ImportParse
 import com.bakir.makhzan.presentation.ProductForm
 import com.bakir.makhzan.presentation.TransactionFormLogic
+import com.bakir.makhzan.ui.components.MkBottomBar
+import com.bakir.makhzan.ui.components.MkToast
+import com.bakir.makhzan.ui.components.NavTab
+import com.bakir.makhzan.ui.components.ToastVisuals
+import com.bakir.makhzan.ui.screens.HomeActions
+import com.bakir.makhzan.ui.screens.HomeScreen
+import com.bakir.makhzan.ui.screens.InventoryActions
+import com.bakir.makhzan.ui.screens.InventoryScreen
+import com.bakir.makhzan.ui.screens.MoreActions
+import com.bakir.makhzan.ui.screens.MoreScreen
+import com.bakir.makhzan.ui.screens.TransactionsActions
+import com.bakir.makhzan.ui.screens.TransactionsScreen
+import com.bakir.makhzan.ui.sheets.ProductSheet
+import com.bakir.makhzan.ui.sheets.QuickAddSheet
+import com.bakir.makhzan.ui.sheets.TransactionSheet
+import com.bakir.makhzan.ui.theme.Mk
+import com.bakir.makhzan.ui.theme.MakhzanTheme
+import com.bakir.makhzan.ui.theme.Motion
+import com.bakir.makhzan.ui.theme.Ph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private class SnackVisuals(override val message: String, val isError: Boolean) : SnackbarVisuals {
-    override val actionLabel: String? = null
-    override val withDismissAction: Boolean = false
-    override val duration = androidx.compose.material3.SnackbarDuration.Short
-}
-
 /** النوافذ المفتوحة فوق الشاشة الحالية. */
 private sealed interface Overlay {
+    data object QuickAdd : Overlay
     data class ProductEditor(val editing: Product?) : Overlay
     data class TransactionEditor(val type: TransactionType, val productId: String?, val editing: Transaction?) : Overlay
     data class Confirm(val message: String, val okText: String, val danger: Boolean, val onConfirm: () -> Unit) : Overlay
 }
 
-private data class Tab(val title: String, val icon: ImageVector)
-
 private val Tabs = listOf(
-    Tab("الرئيسية", Icons.Filled.Home),
-    Tab("المخزن", Icons.Filled.Inventory2),
-    Tab("الحركات", Icons.Filled.SwapHoriz),
-    Tab("الأصناف", Icons.Filled.Sell),
-    Tab("المزيد", Icons.Filled.MoreHoriz),
+    NavTab("الرئيسية", Ph.House, Ph.HouseFill),
+    NavTab("المخزن", Ph.Package, Ph.PackageFill),
+    NavTab("الحركات", Ph.ArrowsLeftRight, Ph.ArrowsLeftRightFill),
+    NavTab("المزيد", Ph.GearSix, Ph.GearSixFill),
 )
 
 @Composable
 fun MakhzanApp(vm: MakhzanViewModel) {
     MakhzanTheme {
-        // التطبيق عربي فقط: الاتجاه RTL مهما كانت لغة الجهاز
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            val boot by vm.boot.collectAsStateWithLifecycle()
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                when (val b = boot) {
-                    Boot.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    is Boot.Failed -> FailedScreen(b.path)
-                    Boot.Ready -> MainScaffold(vm)
-                }
+        val boot by vm.boot.collectAsStateWithLifecycle()
+        Surface(Modifier.fillMaxSize(), color = Mk.c.bg) {
+            when (val b = boot) {
+                Boot.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Mk.c.brand) }
+                is Boot.Failed -> FailedScreen(b.path)
+                Boot.Ready -> MainScaffold(vm)
             }
         }
     }
@@ -110,45 +107,50 @@ fun MakhzanApp(vm: MakhzanViewModel) {
 private fun FailedScreen(path: String) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("تعذّر فتح البيانات", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("تعذّر فتح البيانات", style = MaterialTheme.typography.titleLarge, color = Mk.c.ink)
             Text(
                 "لم يتم تعديل أي شيء. أغلق التطبيق وأعد تشغيله، وإن تكرر الخطأ فاحتفظ بملف البيانات:\n$path",
-                Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Modifier.padding(top = 12.dp), color = Mk.c.inkSoft,
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScaffold(vm: MakhzanViewModel) {
     val state: AppState = vm.state.collectAsStateWithLifecycle().value ?: return
+    // الإجراءات المحفوظة (remember) يجب ألا تلتقط نسخة قديمة من الحالة: نقرأها دائماً عبر هذا المرجع
+    val current by rememberUpdatedState(state)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var overlay by remember { mutableStateOf<Overlay?>(null) }
 
-    LaunchedEffect(Unit) {
-        vm.messages.collect { snackbar.showSnackbar(SnackVisuals(it.text, it.isError)) }
-    }
+    // حالة التمرير لكل تبويب تبقى عند التنقل
+    val homeList = rememberLazyListState()
+    val inventoryList = rememberLazyListState()
+    val transactionsList = rememberLazyListState()
+    val moreList = rememberLazyListState()
+
+    LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(ToastVisuals(it.text, it.isError)) } }
     BackHandler(enabled = tab != 0 && overlay == null) { tab = 0 }
 
     // ------------------------------------------------------------ عمليات مشتركة
     fun openTransaction(type: TransactionType, productId: String? = null) {
-        if (state.activeProducts.isEmpty()) {
+        if (current.activeProducts.isEmpty()) {
             vm.notify("أضف صنفاً أولاً", isError = true)
             overlay = Overlay.ProductEditor(null)
         } else overlay = Overlay.TransactionEditor(type, productId, null)
     }
 
-    fun confirmDeleteTransaction(tx: Transaction) {
+    fun askDeleteTransaction(tx: Transaction) {
         val check = vm.checkDeleteTransaction(tx)
         if (!check.allowed) vm.notify(check.blockedReason!!, isError = true)
         else overlay = Overlay.Confirm("حذف هذه الحركة؟", "حذف", true) { vm.deleteTransaction(tx) }
     }
 
-    fun confirmDeleteProduct(p: Product) {
+    fun askDeleteProduct(p: Product) {
         val check = vm.checkDeleteProduct(p)
         if (!check.allowed) vm.notify(check.blockedReason!!, isError = true)
         else overlay = Overlay.Confirm("حذف الصنف «${p.name}»؟", "حذف", true) { vm.deleteProduct(p) }
@@ -187,109 +189,106 @@ private fun MainScaffold(vm: MakhzanViewModel) {
     }
 
     val day = vm.today.toString()
+    val exportInventory = { export("المخزن-$day.csv", "text/csv", vm::inventoryCsv, bom = true) }
+    val exportTransactions = { export("الحركات-$day.csv", "text/csv", vm::transactionsCsv, bom = true) }
+
+    val home = remember {
+        HomeActions(
+            onBuy = { openTransaction(TransactionType.Buy) }, onSell = { openTransaction(TransactionType.Sell) },
+            onNewProduct = { overlay = Overlay.ProductEditor(null) }, onExport = { exportInventory() },
+            onOpenSettings = { tab = 3 }, onSeeTransactions = { tab = 2 }, onLoadDemo = { vm.loadDemo(); tab = 1 },
+        )
+    }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(state.db.settings.shopName, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1)
-                        Text(Tabs[tab].title, fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xCCFFFFFF))
-                    }
-                },
-                actions = {
-                    Button(
-                        onClick = { openTransaction(TransactionType.Buy) },
-                        colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0x29FFFFFF), contentColor = androidx.compose.ui.graphics.Color.White),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                        modifier = Modifier.padding(end = 8.dp),
-                    ) { Text("+ شراء", fontWeight = FontWeight.Bold) }
-                    Button(
-                        onClick = { openTransaction(TransactionType.Sell) },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                        modifier = Modifier.padding(end = 10.dp),
-                    ) { Text("+ بيع", fontWeight = FontWeight.Bold) }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color(0xFF0F766E), titleContentColor = androidx.compose.ui.graphics.Color.White),
-            )
-        },
+        containerColor = Mk.c.bg,
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbar) { MkToast(it) } },
         bottomBar = {
-            NavigationBar {
-                Tabs.forEachIndexed { i, t ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(t.icon, contentDescription = t.title) }, label = { Text(t.title, fontSize = 11.5.sp) })
-                }
-            }
-        },
-        snackbarHost = {
-            SnackbarHost(snackbar) { data ->
-                val err = (data.visuals as? SnackVisuals)?.isError == true
-                Snackbar(
-                    containerColor = if (err) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color(0xFF10222B),
-                    contentColor = androidx.compose.ui.graphics.Color.White,
-                ) { Text(data.visuals.message, fontWeight = FontWeight.SemiBold) }
-            }
+            MkBottomBar(Tabs, tab, { tab = it }, onAdd = { overlay = Overlay.QuickAdd }, addOpen = overlay is Overlay.QuickAdd)
         },
     ) { padding ->
-        val mod = Modifier.padding(padding)
-        when (tab) {
-            0 -> HomeScreen(state, onNewProduct = { overlay = Overlay.ProductEditor(null) }, onLoadDemo = { vm.loadDemo(); tab = 1 }, onSeeAllTransactions = { tab = 2 }, modifier = mod)
-            1 -> InventoryScreen(
-                state, onBuy = { openTransaction(TransactionType.Buy, it) }, onSell = { openTransaction(TransactionType.Sell, it) },
-                onNewProduct = { overlay = Overlay.ProductEditor(null) },
-                onExport = { export("المخزن-$day.csv", "text/csv", vm::inventoryCsv, bom = true) }, modifier = mod,
-            )
-            2 -> TransactionsScreen(
-                state, onNew = { openTransaction(TransactionType.Buy) },
-                onEdit = { overlay = Overlay.TransactionEditor(it.type, it.productId, it) }, onDelete = ::confirmDeleteTransaction,
-                onExport = { export("الحركات-$day.csv", "text/csv", vm::transactionsCsv, bom = true) }, modifier = mod,
-            )
-            3 -> ProductsScreen(state, onNew = { overlay = Overlay.ProductEditor(null) }, onEdit = { overlay = Overlay.ProductEditor(it) }, onDelete = ::confirmDeleteProduct, modifier = mod)
-            else -> MoreScreen(
-                state, vm.dataPath,
-                onSaveSettings = vm::saveSettings,
-                onExportInventory = { export("المخزن-$day.csv", "text/csv", vm::inventoryCsv, bom = true) },
-                onExportTransactions = { export("الحركات-$day.csv", "text/csv", vm::transactionsCsv, bom = true) },
-                onBackup = { export("makhzan-backup-$day.json", "application/json", vm::backupJson, bom = false) },
-                onShareBackup = { export("makhzan-backup-$day.json", "application/json", vm::backupJson, bom = false, share = true) },
-                onImport = { importLauncher.launch(arrayOf("application/json", "text/*", "*/*")) },
-                onLoadDemo = { vm.loadDemo(); tab = 1 },
-                onReset = {
-                    overlay = Overlay.Confirm("سيتم مسح كل الأصناف والحركات من هذا الجهاز نهائياً. هل أنت متأكد؟ (يُنصح بأخذ نسخة احتياطية أولاً)", "مسح الكل", true) { vm.reset() }
-                },
-                modifier = mod,
-            )
+        AnimatedContent(
+            targetState = tab,
+            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()).fillMaxSize(),
+            transitionSpec = {
+                // RTL: التبويب الأعلى ترتيباً على اليسار، فيدخل المحتوى الجديد من جهته
+                val dir = if (targetState > initialState) -1 else 1
+                (fadeIn(tween(240, delayMillis = 70)) + slideInHorizontally(Motion.normal()) { dir * it / 14 }) togetherWith
+                    (fadeOut(tween(110)) + slideOutHorizontally(Motion.fast()) { -dir * it / 14 })
+            },
+            label = "tabs",
+        ) { t ->
+            when (t) {
+                0 -> HomeScreen(state, vm.today, home, listState = homeList)
+                1 -> InventoryScreen(
+                    state,
+                    InventoryActions(
+                        onBuy = { openTransaction(TransactionType.Buy, it) }, onSell = { openTransaction(TransactionType.Sell, it) },
+                        onEdit = { id -> current.product(id)?.let { overlay = Overlay.ProductEditor(it) } },
+                        onNewProduct = { overlay = Overlay.ProductEditor(null) }, onExport = { exportInventory() },
+                    ),
+                    listState = inventoryList,
+                )
+                2 -> TransactionsScreen(
+                    state, vm.today,
+                    TransactionsActions(onEdit = { overlay = Overlay.TransactionEditor(it.type, it.productId, it) }, onExport = { exportTransactions() }),
+                    listState = transactionsList,
+                )
+                else -> MoreScreen(
+                    state, vm.dataPath,
+                    MoreActions(
+                        onSaveSettings = vm::saveSettings, onExportInventory = { exportInventory() }, onExportTransactions = { exportTransactions() },
+                        onBackup = { export("makhzan-backup-$day.json", "application/json", vm::backupJson, bom = false) },
+                        onShareBackup = { export("makhzan-backup-$day.json", "application/json", vm::backupJson, bom = false, share = true) },
+                        onImport = { importLauncher.launch(arrayOf("application/json", "text/*", "*/*")) },
+                        onLoadDemo = { vm.loadDemo(); tab = 1 },
+                        onReset = {
+                            overlay = Overlay.Confirm("سيتم مسح كل الأصناف والحركات من هذا الجهاز نهائياً. هل أنت متأكد؟ (يُنصح بأخذ نسخة احتياطية أولاً)", "مسح الكل", true) { vm.reset() }
+                        },
+                    ),
+                    listState = moreList,
+                )
+            }
         }
     }
 
     // ------------------------------------------------------------ النوافذ
     when (val o = overlay) {
         null -> Unit
+        Overlay.QuickAdd -> QuickAddSheet(
+            onBuy = { openTransaction(TransactionType.Buy) },
+            onSell = { openTransaction(TransactionType.Sell) },
+            onProduct = { overlay = Overlay.ProductEditor(null) },
+            onDismiss = { overlay = null },
+        )
         is Overlay.ProductEditor -> ProductSheet(
             title = if (o.editing == null) "صنف جديد" else "تعديل صنف",
             initial = o.editing?.let(ProductForm::from) ?: ProductForm.empty(state.db),
+            currency = state.currency,
             onSave = { vm.saveProduct(it, o.editing) },
             onDismiss = { overlay = null },
+            onDelete = o.editing?.let { p -> { askDeleteProduct(p) } },
         )
         is Overlay.TransactionEditor -> TransactionSheet(
             title = if (o.editing == null) "حركة جديدة" else "تعديل حركة",
-            state = state,
-            editing = o.editing,
+            state = state, editing = o.editing,
             initial = o.editing?.let(TransactionFormLogic::fromTransaction) ?: TransactionFormLogic.newForm(state, o.type, o.productId, vm.today),
             onSave = { vm.saveTransaction(it, o.editing) },
             onDismiss = { overlay = null },
+            onDelete = o.editing?.let { tx -> { askDeleteTransaction(tx) } },
         )
         is Overlay.Confirm -> AlertDialog(
             onDismissRequest = { overlay = null },
+            containerColor = Mk.c.surface,
             title = { Text("تأكيد", fontWeight = FontWeight.Bold) },
-            text = { Text(o.message) },
+            text = { Text(o.message, color = Mk.c.inkSoft) },
             confirmButton = {
                 TextButton(onClick = { overlay = null; o.onConfirm() }) {
-                    Text(o.okText, color = if (o.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(o.okText, color = if (o.danger) Mk.c.neg else Mk.c.brand, fontWeight = FontWeight.Bold)
                 }
             },
-            dismissButton = { TextButton(onClick = { overlay = null }) { Text("إلغاء") } },
+            dismissButton = { TextButton(onClick = { overlay = null }) { Text("إلغاء", color = Mk.c.inkSoft) } },
         )
     }
 }

@@ -1,0 +1,379 @@
+package com.bakir.makhzan.ui.screens
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.bakir.makhzan.presentation.AlertItem
+import com.bakir.makhzan.presentation.AppState
+import com.bakir.makhzan.presentation.ArabicDates
+import com.bakir.makhzan.presentation.DashboardBuilder
+import com.bakir.makhzan.presentation.DashboardData
+import com.bakir.makhzan.presentation.Display
+import com.bakir.makhzan.ui.components.Dot
+import com.bakir.makhzan.ui.components.DonutChart
+import com.bakir.makhzan.ui.components.EmptyState
+import com.bakir.makhzan.ui.components.Ic
+import com.bakir.makhzan.ui.components.IconTile
+import com.bakir.makhzan.ui.components.LevelBar
+import com.bakir.makhzan.ui.components.NumText
+import com.bakir.makhzan.ui.components.Pill
+import com.bakir.makhzan.ui.components.ProductAvatar
+import com.bakir.makhzan.ui.components.RoundIconButton
+import com.bakir.makhzan.ui.components.SectionHeader
+import com.bakir.makhzan.ui.components.SurfaceCard
+import com.bakir.makhzan.ui.components.TransactionRow
+import com.bakir.makhzan.ui.components.WeekBars
+import com.bakir.makhzan.ui.components.countUp
+import com.bakir.makhzan.ui.components.hexColor
+import com.bakir.makhzan.ui.components.pressable
+import com.bakir.makhzan.ui.theme.Mk
+import com.bakir.makhzan.ui.theme.Ph
+import com.bakir.makhzan.ui.theme.status
+import java.math.BigDecimal
+import java.time.LocalDate
+
+class HomeActions(
+    val onBuy: () -> Unit,
+    val onSell: () -> Unit,
+    val onNewProduct: () -> Unit,
+    val onExport: () -> Unit,
+    val onOpenSettings: () -> Unit,
+    val onSeeTransactions: () -> Unit,
+    val onLoadDemo: () -> Unit,
+)
+
+private val HPad = 18.dp
+
+@Composable
+fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState()) {
+    val data = remember(state, today) { DashboardBuilder.build(state, today) }
+    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        item { HomeHeader(state.db.settings.shopName, today, actions.onOpenSettings) }
+        if (!data.hasProducts) {
+            item {
+                SurfaceCard(Modifier.padding(horizontal = HPad)) {
+                    EmptyState(Ph.PackageFill, "ابدأ بإضافة أصنافك", "أضف الأصناف التي تتاجر بها ثم سجّل عمليات الشراء والبيع، وسيحسب التطبيق المتوفر والباليتات والأرباح تلقائياً.") {
+                        Button(onClick = actions.onNewProduct, shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
+                            Ic(Ph.Plus, size = 18.dp, tint = Color.White); Spacer(Modifier.width(8.dp)); Text("إضافة صنف", fontWeight = FontWeight.SemiBold)
+                        }
+                        OutlinedButton(onClick = actions.onLoadDemo, shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
+                            Text("تحميل بيانات تجريبية", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+            return@LazyColumn
+        }
+
+        item { HeroCard(data, state, Modifier.padding(horizontal = HPad)) }
+        item { QuickActions(actions, Modifier.padding(horizontal = HPad)) }
+        item { StatRow(state, Modifier.padding(horizontal = HPad)) }
+        item { WeekCard(data, Modifier.padding(horizontal = HPad)) }
+        item { AlertsSection(data.alerts) }
+        item { DistributionCard(data, state, Modifier.padding(horizontal = HPad)) }
+        item { RecentCard(data, actions.onSeeTransactions, Modifier.padding(horizontal = HPad)) }
+    }
+}
+
+// ---------------------------------------------------------------- الرأس
+@Composable
+private fun HomeHeader(shop: String, today: LocalDate, onSettings: () -> Unit) {
+    val c = Mk.c
+    Row(Modifier.statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconTile(Ph.StorefrontFill, c.brand, c.brandSoft, size = 48.dp, radius = 16.dp, iconSize = 25.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(shop, style = MaterialTheme.typography.titleLarge, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(ArabicDates.dateLine(today), style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+        }
+        RoundIconButton(Ph.GearSix, "الإعدادات", onSettings)
+    }
+}
+
+// ---------------------------------------------------------------- بطاقة البطل
+@Composable
+private fun HeroCard(data: DashboardData, state: AppState, modifier: Modifier = Modifier) {
+    val c = Mk.c
+    val t = state.report.totals
+    val shape = RoundedCornerShape(30.dp)
+    Box(
+        modifier.fillMaxWidth()
+            .shadow(16.dp, shape, ambientColor = c.heroMid, spotColor = c.heroMid)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(c.heroStart, c.heroMid, c.heroEnd)))
+            .drawBehind {
+                drawCircle(Color.White.copy(alpha = 0.07f), radius = size.width * 0.42f, center = Offset(size.width * 0.08f, -size.height * 0.05f))
+                drawCircle(Color.White.copy(alpha = 0.05f), radius = size.width * 0.30f, center = Offset(size.width * 0.94f, size.height * 1.02f))
+            },
+    ) {
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("قيمة المخزون الحالية", color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.titleSmall)
+                    Text("المتوفر بسعر الشراء", color = Color.White.copy(alpha = 0.62f), style = MaterialTheme.typography.bodySmall)
+                }
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                    Ic(Ph.PackageFill, size = 25.dp, tint = Color.White)
+                }
+            }
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NumText(countUp("hero", t.stockValue), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+                Text(state.currency, color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 9.dp))
+            }
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.16f)).padding(vertical = 14.dp, horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HeroStat("إجمالي الشراء", t.boughtTotal, Ph.ArrowDownLeft, Modifier.weight(1f))
+                Box(Modifier.width(1.dp).height(38.dp).background(Color.White.copy(alpha = 0.22f)))
+                HeroStat("إجمالي المبيعات", t.soldTotal, Ph.ArrowUpRight, Modifier.weight(1f).padding(start = 16.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("استرجعتَ ${Display.ltr("${data.recoveryPercent}%")} من رأس المال", color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                    Ic(Ph.ChartLineUp, size = 18.dp, tint = Color.White.copy(alpha = 0.8f))
+                }
+                LevelBar(data.recovery.coerceIn(0f, 1f), Color.White, track = Color.White.copy(alpha = 0.22f), height = 8.dp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroStat(label: String, value: BigDecimal, @DrawableRes icon: Int, modifier: Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            Ic(icon, size = 17.dp, tint = Color.White)
+        }
+        Column {
+            Text(label, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
+            NumText(Display.num(value), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+        }
+    }
+}
+
+// ---------------------------------------------------------------- إجراءات سريعة
+@Composable
+private fun QuickActions(actions: HomeActions, modifier: Modifier = Modifier) {
+    val c = Mk.c
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        QuickAction("شراء", Ph.ShoppingCart, c.purchase, c.purchaseSoft, actions.onBuy)
+        QuickAction("بيع", Ph.HandCoins, c.sale, c.saleSoft, actions.onSell)
+        QuickAction("صنف جديد", Ph.Package, c.brand, c.brandSoft, actions.onNewProduct)
+        QuickAction("تصدير", Ph.DownloadSimple, c.warn, c.warnSoft, actions.onExport)
+    }
+}
+
+@Composable
+private fun QuickAction(label: String, @DrawableRes icon: Int, tint: Color, soft: Color, onClick: () -> Unit) {
+    Column(
+        Modifier.width(76.dp).pressable(shape = RoundedCornerShape(20.dp), onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        IconTile(icon, tint, soft, size = 58.dp, radius = 20.dp, iconSize = 27.dp)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Mk.c.ink, maxLines = 1)
+    }
+}
+
+// ---------------------------------------------------------------- الرصيد والربح
+@Composable
+private fun StatRow(state: AppState, modifier: Modifier = Modifier) {
+    val t = state.report.totals
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        StatCard("الرصيد", t.balance, Display.sign(t.balance), Ph.Wallet, "المبيعات − الشراء", state.currency, "balance", Modifier.weight(1f))
+        StatCard("الربح الفعلي", t.profit, Display.sign(t.profit), if (t.profit.signum() >= 0) Ph.TrendUp else Ph.TrendDown, "على ما بِعتَه فقط", state.currency, "profit", Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun StatCard(title: String, value: BigDecimal, sign: Int, @DrawableRes icon: Int, hint: String, currency: String, key: String, modifier: Modifier) {
+    val c = Mk.c
+    val tint = if (sign == 0) c.ink else if (sign > 0) c.sale else c.neg
+    val soft = if (sign == 0) c.surfaceAlt else if (sign > 0) c.saleSoft else c.negSoft
+    SurfaceCard(modifier, shape = RoundedCornerShape(24.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                IconTile(icon, tint, soft, size = 40.dp, radius = 13.dp, iconSize = 21.dp)
+                Text(title, style = MaterialTheme.typography.labelLarge, color = c.inkSoft)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    NumText(countUp(key, value), color = tint, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text(currency, style = MaterialTheme.typography.labelSmall, color = c.inkFaint, modifier = Modifier.padding(bottom = 4.dp))
+                }
+                Text(hint, style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- نشاط الأسبوع
+@Composable
+private fun WeekCard(data: DashboardData, modifier: Modifier = Modifier) {
+    val c = Mk.c
+    val week = data.week ?: return
+    SurfaceCard(modifier) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("نشاط آخر 7 أيام", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                    Text("المبيعات والمشتريات اليومية", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Legend("بيع", c.sale); Legend("شراء", c.purchase)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MiniTotal("مبيعات الأسبوع", week.salesTotal, c.sale, c.saleSoft, Modifier.weight(1f))
+                MiniTotal("مشتريات الأسبوع", week.purchasesTotal, c.purchase, c.purchaseSoft, Modifier.weight(1f))
+            }
+            if (week.hasActivity) WeekBars(week)
+            else Text("لا توجد حركات خلال آخر 7 أيام.", color = c.inkSoft, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 18.dp))
+        }
+    }
+}
+
+@Composable
+private fun Legend(label: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Dot(color, 9.dp)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Mk.c.inkSoft)
+    }
+}
+
+@Composable
+private fun MiniTotal(label: String, value: BigDecimal, tint: Color, soft: Color, modifier: Modifier) {
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(soft).padding(horizontal = 14.dp, vertical = 11.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = tint.copy(alpha = 0.85f))
+        NumText(Display.num(value), color = tint, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+// ---------------------------------------------------------------- التنبيهات
+@Composable
+private fun AlertsSection(alerts: List<AlertItem>) {
+    val c = Mk.c
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader("تنبيهات المخزون", Modifier.padding(horizontal = HPad), count = alerts.size.takeIf { it > 0 })
+        if (alerts.isEmpty()) {
+            SurfaceCard(Modifier.padding(horizontal = HPad)) {
+                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    IconTile(Ph.SealCheckFill, c.sale, c.saleSoft, size = 46.dp)
+                    Column {
+                        Text("كل أصنافك بحالة جيدة", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                        Text("لا توجد أصناف قاربت على النفاد.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                    }
+                }
+            }
+        } else {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = HPad), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                alerts.forEach { AlertCard(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlertCard(a: AlertItem) {
+    val c = Mk.c
+    val (fg, bg) = c.status(a.status)
+    SurfaceCard(Modifier.width(236.dp), shape = RoundedCornerShape(22.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ProductAvatar(Display.initial(a.name), a.color, size = 44.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(a.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(a.availableText, style = MaterialTheme.typography.bodySmall, color = c.inkSoft, maxLines = 1)
+                }
+            }
+            Pill(a.statusText, fg, bg, dot = true)
+        }
+    }
+}
+
+// ---------------------------------------------------------------- توزيع المخزون
+@Composable
+private fun DistributionCard(data: DashboardData, state: AppState, modifier: Modifier = Modifier) {
+    val c = Mk.c
+    if (data.slices.isEmpty()) return
+    SurfaceCard(modifier) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column {
+                Text("توزيع قيمة المخزون", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                Text("حسب الصنف", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                DonutChart(data.slices, size = 128.dp, stroke = 17.dp) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        NumText(Display.num(BigDecimal(state.report.totals.productCount)), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, color = c.ink)
+                        Text("أصناف", style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    data.slices.forEach { s ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Dot(hexColor(s.color), 10.dp)
+                            Text(s.name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            NumText("${(s.fraction * 100).toInt()}%", color = c.inkSoft, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- آخر الحركات
+@Composable
+private fun RecentCard(data: DashboardData, onSeeAll: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Mk.c
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader("آخر الحركات", action = "عرض الكل", onAction = onSeeAll)
+        SurfaceCard {
+            data.recent.forEachIndexed { i, t ->
+                if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = c.outlineSoft)
+                TransactionRow(t, showDate = true)
+            }
+            if (data.recent.isEmpty()) Text("لا توجد حركات بعد.", Modifier.padding(20.dp), color = c.inkSoft)
+        }
+    }
+}

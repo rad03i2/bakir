@@ -25,6 +25,16 @@ object Display {
 
     fun typeText(t: TransactionType): String = if (t == TransactionType.Buy) "شراء" else "بيع"
 
+    /**
+     * يعزل نصاً (تاريخ، نسبة...) كي يُعرض من اليسار لليمين داخل جملة عربية.
+     * بدونه تنقلب مجموعات الأرقام: «2026-12-02» تصير «02-12-2026» لأن الأرقام بعد حرف عربي تُعامل كأرقام عربية
+     * والشرطة تفصلها (قواعد يونيكود UAX#9). يستعمل LRI/PDI المدعومة في أندرويد وأفالونيا.
+     */
+    fun ltr(text: String): String = "\u2066$text\u2069"
+
+    /** أول حرف أو رقم من الاسم (لصورة الصنف الرمزية): «بطل 500ml» → «ب». */
+    fun initial(name: String): String = name.trim().firstOrNull { it.isLetterOrDigit() }?.toString() ?: "؟"
+
     /** الإشارة: 1 موجب، -1 سالب، 0 صفر (لتلوين الأرقام). */
     fun sign(v: BigDecimal): Int = Numbers.r2(v).signum()
 }
@@ -41,7 +51,7 @@ data class TransactionItem(
     val priceText: String get() = Display.num(model.price)
     val totalText: String get() = Display.num(model.total)
     val sub: String
-        get() = listOf(model.date.toString(), model.party, model.note).filter { it.isNotBlank() }.joinToString(" · ")
+        get() = listOf(Display.ltr(model.date.toString()), model.party, model.note).filter { it.isNotBlank() }.joinToString(" · ")
 
     companion object {
         fun of(t: Transaction, products: Map<String, Product>): TransactionItem {
@@ -67,4 +77,10 @@ data class InventoryItem(val row: InventoryRow) {
     val profit: String get() = Display.num(row.profit)
     val profitSign: Int get() = Display.sign(row.profit)
     val statusText: String get() = Display.statusText(row.status)
+    val initial: String get() = Display.initial(row.product.name)
+
+    /** نسبة المتوفر من المشترى (0..1) لشريط المستوى. */
+    val fill: Float
+        get() = if (row.boughtQty.signum() <= 0) 0f
+        else row.available.divide(row.boughtQty, 6, java.math.RoundingMode.HALF_UP).toFloat().coerceIn(0f, 1f)
 }
