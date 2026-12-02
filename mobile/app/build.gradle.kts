@@ -22,7 +22,7 @@ android {
     // للنشر العام أنشئ مفتاحاً خاصاً بك.
     signingConfigs {
         create("sideload") {
-            storeFile = rootProject.file("../android/debug.keystore")
+            storeFile = file("sideload.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"

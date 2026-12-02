@@ -3,8 +3,8 @@
 // تشغيل:  node spec/generate.js
 const fs = require('fs');
 const path = require('path');
-const Core = require('../web/js/core.js');
-const Demo = require('../web/js/demo.js');
+const Core = require('../legacy/web/js/core.js');
+const Demo = require('../legacy/web/js/demo.js');
 
 const T0 = 1700000000000;
 const r2 = (n) => Core.r2(n);

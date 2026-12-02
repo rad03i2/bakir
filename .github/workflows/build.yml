@@ -1,0 +1,59 @@
+# يبني ويختبر التطبيقين على خوادم GitHub، ويرفع exe و APK كملفات (Artifacts).
+# ملاحظة: كُتب ونُسخ من البيئة المحلية للتحضير؛ شغّله لأول مرة وراجع النتيجة.
+name: build
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: اختبارات (منطق + ViewModels + Compose)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - run: ./scripts/test-all.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-screenshots
+          path: mobile/app/build/screenshots/
+
+  windows-exe:
+    name: ويندوز (exe)
+    needs: tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet publish desktop/src/Makhzan.App -c Release -r win-x64 -o publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Makhzan-windows-x64
+          path: publish/Makhzan.exe
+
+  android-apk:
+    name: أندرويد (APK)
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - run: ./gradlew :app:assembleRelease
+        working-directory: mobile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Makhzan-android
+          path: mobile/app/build/outputs/apk/release/app-release.apk
