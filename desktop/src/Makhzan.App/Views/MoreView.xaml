@@ -1,0 +1,89 @@
+<UserControl x:Class="Makhzan.App.Views.MoreView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:pages="clr-namespace:Makhzan.Presentation.Pages;assembly=Makhzan.Presentation"
+             xmlns:ed="clr-namespace:Makhzan.Presentation.Editors;assembly=Makhzan.Presentation"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=pages:MoreViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,16">
+        <StackPanel>
+            <TextBlock Text="المزيد" Style="{StaticResource PageTitle}" Margin="0,0,0,14"/>
+            <WrapPanel>
+                <!-- بيانات المحل -->
+                <Border Style="{StaticResource Card}" Width="430" Margin="0,0,14,14">
+                    <StackPanel>
+                        <TextBlock Text="بيانات المحل" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+                        <TextBlock Text="اسم المحل / المخزن" Style="{StaticResource FieldLabel}"/>
+                        <TextBox Text="{Binding ShopName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12"/>
+                        <TextBlock Text="رمز العملة" Style="{StaticResource FieldLabel}"/>
+                        <TextBox Text="{Binding CurrencyText, UpdateSourceTrigger=PropertyChanged}" MaxLength="8" Margin="0,0,0,14"/>
+                        <Button Style="{StaticResource PrimaryButton}" Content="حفظ" Command="{Binding SaveSettingsCommand}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- التصدير والنسخ الاحتياطي -->
+                <Border Style="{StaticResource Card}" Width="430" Margin="0,0,14,14">
+                    <StackPanel>
+                        <TextBlock Text="التصدير والنسخ الاحتياطي" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+                        <Button Content="جدول المخزن (Excel)" Command="{Binding ExportInventoryCommand}" Margin="0,0,0,8"/>
+                        <Button Content="الحركات (Excel)" Command="{Binding ExportTransactionsCommand}" Margin="0,0,0,8"/>
+                        <Button Content="نسخة احتياطية كاملة" Command="{Binding BackupCommand}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- المزامنة -->
+                <Border Style="{StaticResource Card}" Width="430" Margin="0,0,14,14">
+                    <StackPanel>
+                        <TextBlock Text="المزامنة بين الأجهزة" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+                        <Border Background="{DynamicResource PrimaryLightBrush}" CornerRadius="10" Padding="12,10" Margin="0,0,0,12">
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}" FontWeight="SemiBold" FontSize="13" LineHeight="21"
+                                       Text="المزامنة التلقائية عبر الإنترنت ستُضاف قريباً. حالياً: صدّر نسخة احتياطية من أحد الجهازين ثم ادمجها في الآخر — يُدمج الأحدث ولا يضيع شيء."/>
+                        </Border>
+                        <Button Style="{StaticResource PrimaryButton}" Content="دمج نسخة من جهاز آخر" Command="{Binding ImportMergeCommand}"/>
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/><RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="آخر تعديل" Style="{StaticResource MutedText}" Margin="0,2,16,2"/>
+                            <TextBlock Grid.Column="1" Text="{Binding LastChange}" Style="{StaticResource NumText}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                            <TextBlock Grid.Row="1" Text="معرّف هذا الجهاز" Style="{StaticResource MutedText}" Margin="0,2,16,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DeviceShortId}" Style="{StaticResource NumText}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- البيانات والحذف + حول -->
+                <Border Style="{StaticResource Card}" Width="430" Margin="0,0,14,14">
+                    <StackPanel>
+                        <TextBlock Text="بيانات وحذف" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+                        <Button Content="تحميل بيانات تجريبية" Command="{Binding LoadDemoCommand}" Margin="0,0,0,8"
+                                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}"/>
+                        <Button Style="{StaticResource DangerButton}" Content="مسح كل بيانات هذا الجهاز" Command="{Binding ResetCommand}"/>
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/><RowDefinition/><RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="النسخة" Style="{StaticResource MutedText}" Margin="0,2,16,2"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Info.Version}" Style="{StaticResource NumText}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                            <TextBlock Grid.Row="1" Text="المنصة" Style="{StaticResource MutedText}" Margin="0,2,16,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="برنامج ويندوز" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                            <TextBlock Grid.Row="2" Text="ملف البيانات" Style="{StaticResource MutedText}" Margin="0,2,16,2"/>
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Info.DataPath}" Style="{StaticResource NumText}" FontSize="12" FontWeight="SemiBold"
+                                       TextWrapping="Wrap" HorizontalAlignment="Right" TextAlignment="Right"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
