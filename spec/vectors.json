@@ -1,0 +1,5155 @@
+{
+ "meta": {
+  "generatedBy": "spec/generate.js",
+  "note": "لا تعدّل يدوياً. أعد التوليد بعد أي تغيير في المنطق المرجعي."
+ },
+ "compute": [
+  {
+   "name": "demo",
+   "db": {
+    "version": 1,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "name": "بطل 500ml",
+      "unit": "قطعة",
+      "perPallet": 200,
+      "buyPrice": 833,
+      "sellPrice": 935,
+      "color": "#38bdf8",
+      "minStock": 50,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-2",
+      "name": "بطل 420ml",
+      "unit": "قطعة",
+      "perPallet": 220,
+      "buyPrice": 808,
+      "sellPrice": 925,
+      "color": "#facc15",
+      "minStock": 200,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-3",
+      "name": "بطل 330ml",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1598,
+      "sellPrice": 1950,
+      "color": "#94a3b8",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-4",
+      "name": "بطل 1.5L سولاف",
+      "unit": "قطعة",
+      "perPallet": 140,
+      "buyPrice": 933,
+      "sellPrice": 1250,
+      "color": "#fb923c",
+      "minStock": 30,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-5",
+      "name": "كاسة سولاف",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1568,
+      "sellPrice": 2000,
+      "color": "#86efac",
+      "minStock": 20,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-6",
+      "name": "دبة 15L",
+      "unit": "قطعة",
+      "perPallet": 50,
+      "buyPrice": 1598,
+      "sellPrice": 2125,
+      "color": "#cbd5e1",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-7",
+      "name": "كولا",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 8000,
+      "sellPrice": 8500,
+      "color": "#3b82f6",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-8",
+      "name": "كاسة ضفاف 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1550,
+      "sellPrice": 1750,
+      "color": "#ea580c",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-9",
+      "name": "كاسة الضيف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1400,
+      "sellPrice": 1750,
+      "color": "#22c55e",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-10",
+      "name": "كاسة الاين",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1350,
+      "sellPrice": 1750,
+      "color": "#ef4444",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "type": "buy",
+      "productId": "p-1",
+      "qty": 400,
+      "price": 833,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "t-2",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 100,
+      "price": 935,
+      "date": "2026-11-11",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000001,
+      "deleted": false
+     },
+     {
+      "id": "t-3",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 90,
+      "price": 925,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000002,
+      "deleted": false
+     },
+     {
+      "id": "t-4",
+      "type": "buy",
+      "productId": "p-2",
+      "qty": 3960,
+      "price": 808,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000003,
+      "deleted": false
+     },
+     {
+      "id": "t-5",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 355,
+      "price": 925,
+      "date": "2026-11-14",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000004,
+      "deleted": false
+     },
+     {
+      "id": "t-6",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 320,
+      "price": 915,
+      "date": "2026-11-15",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000005,
+      "deleted": false
+     },
+     {
+      "id": "t-7",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 440,
+      "price": 900,
+      "date": "2026-11-16",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000006,
+      "deleted": false
+     },
+     {
+      "id": "t-8",
+      "type": "buy",
+      "productId": "p-4",
+      "qty": 140,
+      "price": 933,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000007,
+      "deleted": false
+     },
+     {
+      "id": "t-9",
+      "type": "sell",
+      "productId": "p-4",
+      "qty": 40,
+      "price": 1250,
+      "date": "2026-11-18",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000008,
+      "deleted": false
+     },
+     {
+      "id": "t-10",
+      "type": "buy",
+      "productId": "p-5",
+      "qty": 90,
+      "price": 1568,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000009,
+      "deleted": false
+     },
+     {
+      "id": "t-11",
+      "type": "sell",
+      "productId": "p-5",
+      "qty": 45,
+      "price": 2000,
+      "date": "2026-11-20",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000010,
+      "deleted": false
+     },
+     {
+      "id": "t-12",
+      "type": "buy",
+      "productId": "p-6",
+      "qty": 100,
+      "price": 1598,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000011,
+      "deleted": false
+     },
+     {
+      "id": "t-13",
+      "type": "buy",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8000,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000012,
+      "deleted": false
+     },
+     {
+      "id": "t-14",
+      "type": "sell",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8500,
+      "date": "2026-11-23",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000013,
+      "deleted": false
+     },
+     {
+      "id": "t-15",
+      "type": "buy",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1400,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000014,
+      "deleted": false
+     },
+     {
+      "id": "t-16",
+      "type": "sell",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1750,
+      "date": "2026-11-10",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000015,
+      "deleted": false
+     },
+     {
+      "id": "t-17",
+      "type": "buy",
+      "productId": "p-10",
+      "qty": 350,
+      "price": 1350,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000016,
+      "deleted": false
+     },
+     {
+      "id": "t-18",
+      "type": "sell",
+      "productId": "p-10",
+      "qty": 25,
+      "price": 1750,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000017,
+      "deleted": false
+     }
+    ]
+   },
+   "expected": {
+    "rows": [
+     {
+      "id": "p-1",
+      "boughtQty": 400,
+      "boughtTotal": 333200,
+      "soldQty": 190,
+      "soldTotal": 176750,
+      "avgBuy": 833,
+      "avgSell": 930.26,
+      "available": 210,
+      "pallets": 1.05,
+      "balance": -156450,
+      "profit": 18480,
+      "stockValue": 174930,
+      "status": "ok"
+     },
+     {
+      "id": "p-2",
+      "boughtQty": 3960,
+      "boughtTotal": 3199680,
+      "soldQty": 1115,
+      "soldTotal": 1017175,
+      "avgBuy": 808,
+      "avgSell": 912.26,
+      "available": 2845,
+      "pallets": 12.93,
+      "balance": -2182505,
+      "profit": 116255,
+      "stockValue": 2298760,
+      "status": "ok"
+     },
+     {
+      "id": "p-3",
+      "boughtQty": 0,
+      "boughtTotal": 0,
+      "soldQty": 0,
+      "soldTotal": 0,
+      "avgBuy": 1598,
+      "avgSell": 1950,
+      "available": 0,
+      "pallets": null,
+      "balance": 0,
+      "profit": 0,
+      "stockValue": 0,
+      "status": "none"
+     },
+     {
+      "id": "p-4",
+      "boughtQty": 140,
+      "boughtTotal": 130620,
+      "soldQty": 40,
+      "soldTotal": 50000,
+      "avgBuy": 933,
+      "avgSell": 1250,
+      "available": 100,
+      "pallets": 0.71,
+      "balance": -80620,
+      "profit": 12680,
+      "stockValue": 93300,
+      "status": "ok"
+     },
+     {
+      "id": "p-5",
+      "boughtQty": 90,
+      "boughtTotal": 141120,
+      "soldQty": 45,
+      "soldTotal": 90000,
+      "avgBuy": 1568,
+      "avgSell": 2000,
+      "available": 45,
+      "pallets": 0.5,
+      "balance": -51120,
+      "profit": 19440,
+      "stockValue": 70560,
+      "status": "ok"
+     },
+     {
+      "id": "p-6",
+      "boughtQty": 100,
+      "boughtTotal": 159800,
+      "soldQty": 0,
+      "soldTotal": 0,
+      "avgBuy": 1598,
+      "avgSell": 2125,
+      "available": 100,
+      "pallets": 2,
+      "balance": -159800,
+      "profit": 0,
+      "stockValue": 159800,
+      "status": "ok"
+     },
+     {
+      "id": "p-7",
+      "boughtQty": 35,
+      "boughtTotal": 280000,
+      "soldQty": 35,
+      "soldTotal": 297500,
+      "avgBuy": 8000,
+      "avgSell": 8500,
+      "available": 0,
+      "pallets": null,
+      "balance": 17500,
+      "profit": 17500,
+      "stockValue": 0,
+      "status": "out"
+     },
+     {
+      "id": "p-8",
+      "boughtQty": 0,
+      "boughtTotal": 0,
+      "soldQty": 0,
+      "soldTotal": 0,
+      "avgBuy": 1550,
+      "avgSell": 1750,
+      "available": 0,
+      "pallets": null,
+      "balance": 0,
+      "profit": 0,
+      "stockValue": 0,
+      "status": "none"
+     },
+     {
+      "id": "p-9",
+      "boughtQty": 317,
+      "boughtTotal": 443800,
+      "soldQty": 317,
+      "soldTotal": 554750,
+      "avgBuy": 1400,
+      "avgSell": 1750,
+      "available": 0,
+      "pallets": null,
+      "balance": 110950,
+      "profit": 110950,
+      "stockValue": 0,
+      "status": "out"
+     },
+     {
+      "id": "p-10",
+      "boughtQty": 350,
+      "boughtTotal": 472500,
+      "soldQty": 25,
+      "soldTotal": 43750,
+      "avgBuy": 1350,
+      "avgSell": 1750,
+      "available": 325,
+      "pallets": 3.61,
+      "balance": -428750,
+      "profit": 10000,
+      "stockValue": 438750,
+      "status": "ok"
+     }
+    ],
+    "totals": {
+     "boughtTotal": 5160720,
+     "soldTotal": 2229925,
+     "balance": -2930795,
+     "profit": 305305,
+     "stockValue": 3236100,
+     "productCount": 10,
+     "lowCount": 0,
+     "outCount": 2
+    }
+   }
+  },
+  {
+   "name": "edge",
+   "db": {
+    "version": 1,
+    "deviceId": "device-E",
+    "settings": {
+     "shopName": "حالات حدّية",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "low",
+      "name": "قارب النفاد",
+      "unit": "قطعة",
+      "perPallet": 20,
+      "buyPrice": 100,
+      "sellPrice": 150,
+      "minStock": 10,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "neg",
+      "name": "كمية سالبة",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 10,
+      "sellPrice": 12,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "none",
+      "name": "بدون حركة",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 500,
+      "sellPrice": 700,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "gone",
+      "name": "صنف محذوف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": true
+     },
+     {
+      "id": "kg",
+      "name": "كغم عشري",
+      "unit": "كغم",
+      "perPallet": 40,
+      "buyPrice": 3000,
+      "sellPrice": 4000,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "out",
+      "name": "نفد",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 5,
+      "sellPrice": 9,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "l1",
+      "type": "buy",
+      "productId": "low",
+      "qty": 100,
+      "price": 100,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "l2",
+      "type": "sell",
+      "productId": "low",
+      "qty": 95,
+      "price": 150,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "n1",
+      "type": "buy",
+      "productId": "neg",
+      "qty": 5,
+      "price": 10,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "n2",
+      "type": "sell",
+      "productId": "neg",
+      "qty": 8,
+      "price": 12,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "g1",
+      "type": "buy",
+      "productId": "gone",
+      "qty": 10,
+      "price": 10,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "k1",
+      "type": "buy",
+      "productId": "kg",
+      "qty": 12.5,
+      "price": 3000.75,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "k2",
+      "type": "sell",
+      "productId": "kg",
+      "qty": 2.25,
+      "price": 4000,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "o1",
+      "type": "buy",
+      "productId": "out",
+      "qty": 10,
+      "price": 5,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "o2",
+      "type": "sell",
+      "productId": "out",
+      "qty": 10,
+      "price": 9,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "d1",
+      "type": "sell",
+      "productId": "out",
+      "qty": 3,
+      "price": 9,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": true
+     },
+     {
+      "id": "m1",
+      "type": "buy",
+      "productId": "missing-product",
+      "qty": 1,
+      "price": 1,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ]
+   },
+   "expected": {
+    "rows": [
+     {
+      "id": "low",
+      "boughtQty": 100,
+      "boughtTotal": 10000,
+      "soldQty": 95,
+      "soldTotal": 14250,
+      "avgBuy": 100,
+      "avgSell": 150,
+      "available": 5,
+      "pallets": 0.25,
+      "balance": 4250,
+      "profit": 4750,
+      "stockValue": 500,
+      "status": "low"
+     },
+     {
+      "id": "neg",
+      "boughtQty": 5,
+      "boughtTotal": 50,
+      "soldQty": 8,
+      "soldTotal": 96,
+      "avgBuy": 10,
+      "avgSell": 12,
+      "available": -3,
+      "pallets": null,
+      "balance": 46,
+      "profit": 16,
+      "stockValue": 0,
+      "status": "negative"
+     },
+     {
+      "id": "none",
+      "boughtQty": 0,
+      "boughtTotal": 0,
+      "soldQty": 0,
+      "soldTotal": 0,
+      "avgBuy": 500,
+      "avgSell": 700,
+      "available": 0,
+      "pallets": null,
+      "balance": 0,
+      "profit": 0,
+      "stockValue": 0,
+      "status": "none"
+     },
+     {
+      "id": "kg",
+      "boughtQty": 12.5,
+      "boughtTotal": 37509.38,
+      "soldQty": 2.25,
+      "soldTotal": 9000,
+      "avgBuy": 3000.75,
+      "avgSell": 4000,
+      "available": 10.25,
+      "pallets": 0.26,
+      "balance": -28509.37,
+      "profit": 2248.31,
+      "stockValue": 30757.69,
+      "status": "ok"
+     },
+     {
+      "id": "out",
+      "boughtQty": 10,
+      "boughtTotal": 50,
+      "soldQty": 10,
+      "soldTotal": 90,
+      "avgBuy": 5,
+      "avgSell": 9,
+      "available": 0,
+      "pallets": null,
+      "balance": 40,
+      "profit": 40,
+      "stockValue": 0,
+      "status": "out"
+     }
+    ],
+    "totals": {
+     "boughtTotal": 47609.38,
+     "soldTotal": 23436,
+     "balance": -24173.37,
+     "profit": 7054.31,
+     "stockValue": 31257.69,
+     "productCount": 5,
+     "lowCount": 1,
+     "outCount": 1
+    }
+   }
+  }
+ ],
+ "csv": [
+  {
+   "db": "demo",
+   "inventory": "المنتج,الكمية المشتراة,متوسط سعر الشراء,سعر الشراء الكلي,الكمية المباعة,متوسط سعر البيع,سعر البيع الكلي,الكمية المتوفرة,عدد الباليتات,الرصيد (مبيعات - شراء),الربح الفعلي,قيمة المخزون\r\nبطل 500ml,400,833,333200,190,930.26,176750,210,1.05,-156450,18480,174930\r\nبطل 420ml,3960,808,3199680,1115,912.26,1017175,2845,12.93,-2182505,116255,2298760\r\nبطل 330ml,0,1598,0,0,1950,0,0,,0,0,0\r\nبطل 1.5L سولاف,140,933,130620,40,1250,50000,100,0.71,-80620,12680,93300\r\nكاسة سولاف,90,1568,141120,45,2000,90000,45,0.5,-51120,19440,70560\r\nدبة 15L,100,1598,159800,0,2125,0,100,2,-159800,0,159800\r\nكولا,35,8000,280000,35,8500,297500,0,,17500,17500,0\r\nكاسة ضفاف 2,0,1550,0,0,1750,0,0,,0,0,0\r\nكاسة الضيف,317,1400,443800,317,1750,554750,0,,110950,110950,0\r\nكاسة الاين,350,1350,472500,25,1750,43750,325,3.61,-428750,10000,438750\r\nالمجموع,,,5160720,,,2229925,,,-2930795,305305,3236100",
+   "transactions": "التاريخ,النوع,المنتج,الكمية,السعر,الإجمالي,الطرف (مورد/زبون),ملاحظة\r\n2026-11-01,شراء,بطل 500ml,400,833,333200,مورد تجريبي,\r\n2026-11-01,شراء,بطل 420ml,3960,808,3199680,مورد تجريبي,\r\n2026-11-01,شراء,بطل 1.5L سولاف,140,933,130620,مورد تجريبي,\r\n2026-11-01,شراء,كاسة سولاف,90,1568,141120,مورد تجريبي,\r\n2026-11-01,شراء,دبة 15L,100,1598,159800,مورد تجريبي,\r\n2026-11-01,شراء,كولا,35,8000,280000,مورد تجريبي,\r\n2026-11-01,شراء,كاسة الضيف,317,1400,443800,مورد تجريبي,\r\n2026-11-01,شراء,كاسة الاين,350,1350,472500,مورد تجريبي,\r\n2026-11-10,بيع,كاسة الضيف,317,1750,554750,زبون تجريبي,\r\n2026-11-11,بيع,بطل 500ml,100,935,93500,زبون تجريبي,\r\n2026-11-12,بيع,بطل 500ml,90,925,83250,زبون تجريبي,\r\n2026-11-12,بيع,كاسة الاين,25,1750,43750,زبون تجريبي,\r\n2026-11-14,بيع,بطل 420ml,355,925,328375,زبون تجريبي,\r\n2026-11-15,بيع,بطل 420ml,320,915,292800,زبون تجريبي,\r\n2026-11-16,بيع,بطل 420ml,440,900,396000,زبون تجريبي,\r\n2026-11-18,بيع,بطل 1.5L سولاف,40,1250,50000,زبون تجريبي,\r\n2026-11-20,بيع,كاسة سولاف,45,2000,90000,زبون تجريبي,\r\n2026-11-23,بيع,كولا,35,8500,297500,زبون تجريبي,"
+  },
+  {
+   "db": "edge",
+   "inventory": "المنتج,الكمية المشتراة,متوسط سعر الشراء,سعر الشراء الكلي,الكمية المباعة,متوسط سعر البيع,سعر البيع الكلي,الكمية المتوفرة,عدد الباليتات,الرصيد (مبيعات - شراء),الربح الفعلي,قيمة المخزون\r\nقارب النفاد,100,100,10000,95,150,14250,5,0.25,4250,4750,500\r\nكمية سالبة,5,10,50,8,12,96,-3,,46,16,0\r\nبدون حركة,0,500,0,0,700,0,0,,0,0,0\r\nكغم عشري,12.5,3000.75,37509.38,2.25,4000,9000,10.25,0.26,-28509.37,2248.31,30757.69\r\nنفد,10,5,50,10,9,90,0,,40,40,0\r\nالمجموع,,,47609.38,,,23436,,,-24173.37,7054.31,31257.69",
+   "transactions": "التاريخ,النوع,المنتج,الكمية,السعر,الإجمالي,الطرف (مورد/زبون),ملاحظة\r\n2026-11-01,شراء,قارب النفاد,100,100,10000,,\r\n2026-11-01,بيع,قارب النفاد,95,150,14250,,\r\n2026-11-01,شراء,كمية سالبة,5,10,50,,\r\n2026-11-01,بيع,كمية سالبة,8,12,96,,\r\n2026-11-01,شراء,صنف محذوف,10,10,100,,\r\n2026-11-01,شراء,كغم عشري,12.5,3000.75,37509.38,,\r\n2026-11-01,بيع,كغم عشري,2.25,4000,9000,,\r\n2026-11-01,شراء,نفد,10,5,50,,\r\n2026-11-01,بيع,نفد,10,9,90,,\r\n2026-11-01,شراء,?,1,1,1,,"
+  }
+ ],
+ "merge": [
+  {
+   "name": "add-update-tombstone",
+   "local": {
+    "version": 1,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "name": "بطل 500ml",
+      "unit": "قطعة",
+      "perPallet": 200,
+      "buyPrice": 833,
+      "sellPrice": 935,
+      "color": "#38bdf8",
+      "minStock": 50,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-2",
+      "name": "بطل 420ml",
+      "unit": "قطعة",
+      "perPallet": 220,
+      "buyPrice": 808,
+      "sellPrice": 925,
+      "color": "#facc15",
+      "minStock": 200,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-3",
+      "name": "بطل 330ml",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1598,
+      "sellPrice": 1950,
+      "color": "#94a3b8",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-4",
+      "name": "بطل 1.5L سولاف",
+      "unit": "قطعة",
+      "perPallet": 140,
+      "buyPrice": 933,
+      "sellPrice": 1250,
+      "color": "#fb923c",
+      "minStock": 30,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-5",
+      "name": "كاسة سولاف",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1568,
+      "sellPrice": 2000,
+      "color": "#86efac",
+      "minStock": 20,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-6",
+      "name": "دبة 15L",
+      "unit": "قطعة",
+      "perPallet": 50,
+      "buyPrice": 1598,
+      "sellPrice": 2125,
+      "color": "#cbd5e1",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-7",
+      "name": "كولا",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 8000,
+      "sellPrice": 8500,
+      "color": "#3b82f6",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-8",
+      "name": "كاسة ضفاف 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1550,
+      "sellPrice": 1750,
+      "color": "#ea580c",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-9",
+      "name": "كاسة الضيف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1400,
+      "sellPrice": 1750,
+      "color": "#22c55e",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-10",
+      "name": "كاسة الاين",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1350,
+      "sellPrice": 1750,
+      "color": "#ef4444",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "type": "buy",
+      "productId": "p-1",
+      "qty": 400,
+      "price": 833,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "t-2",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 100,
+      "price": 935,
+      "date": "2026-11-11",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000001,
+      "deleted": false
+     },
+     {
+      "id": "t-3",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 90,
+      "price": 925,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000002,
+      "deleted": false
+     },
+     {
+      "id": "t-4",
+      "type": "buy",
+      "productId": "p-2",
+      "qty": 3960,
+      "price": 808,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000003,
+      "deleted": false
+     },
+     {
+      "id": "t-5",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 355,
+      "price": 925,
+      "date": "2026-11-14",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000004,
+      "deleted": false
+     },
+     {
+      "id": "t-6",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 320,
+      "price": 915,
+      "date": "2026-11-15",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000005,
+      "deleted": false
+     },
+     {
+      "id": "t-7",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 440,
+      "price": 900,
+      "date": "2026-11-16",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000006,
+      "deleted": false
+     },
+     {
+      "id": "t-8",
+      "type": "buy",
+      "productId": "p-4",
+      "qty": 140,
+      "price": 933,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000007,
+      "deleted": false
+     },
+     {
+      "id": "t-9",
+      "type": "sell",
+      "productId": "p-4",
+      "qty": 40,
+      "price": 1250,
+      "date": "2026-11-18",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000008,
+      "deleted": false
+     },
+     {
+      "id": "t-10",
+      "type": "buy",
+      "productId": "p-5",
+      "qty": 90,
+      "price": 1568,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000009,
+      "deleted": false
+     },
+     {
+      "id": "t-11",
+      "type": "sell",
+      "productId": "p-5",
+      "qty": 45,
+      "price": 2000,
+      "date": "2026-11-20",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000010,
+      "deleted": false
+     },
+     {
+      "id": "t-12",
+      "type": "buy",
+      "productId": "p-6",
+      "qty": 100,
+      "price": 1598,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000011,
+      "deleted": false
+     },
+     {
+      "id": "t-13",
+      "type": "buy",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8000,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000012,
+      "deleted": false
+     },
+     {
+      "id": "t-14",
+      "type": "sell",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8500,
+      "date": "2026-11-23",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000013,
+      "deleted": false
+     },
+     {
+      "id": "t-15",
+      "type": "buy",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1400,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000014,
+      "deleted": false
+     },
+     {
+      "id": "t-16",
+      "type": "sell",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1750,
+      "date": "2026-11-10",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000015,
+      "deleted": false
+     },
+     {
+      "id": "t-17",
+      "type": "buy",
+      "productId": "p-10",
+      "qty": 350,
+      "price": 1350,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000016,
+      "deleted": false
+     },
+     {
+      "id": "t-18",
+      "type": "sell",
+      "productId": "p-10",
+      "qty": 25,
+      "price": 1750,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000017,
+      "deleted": false
+     }
+    ]
+   },
+   "remote": {
+    "version": 1,
+    "deviceId": "device-B",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "name": "بطل 500ml",
+      "unit": "قطعة",
+      "perPallet": 200,
+      "buyPrice": 833,
+      "sellPrice": 935,
+      "color": "#38bdf8",
+      "minStock": 50,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-2",
+      "name": "بطل 420ml",
+      "unit": "قطعة",
+      "perPallet": 220,
+      "buyPrice": 808,
+      "sellPrice": 925,
+      "color": "#facc15",
+      "minStock": 200,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-3",
+      "name": "بطل 330ml",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1598,
+      "sellPrice": 1950,
+      "color": "#94a3b8",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-4",
+      "name": "بطل 1.5L سولاف",
+      "unit": "قطعة",
+      "perPallet": 140,
+      "buyPrice": 933,
+      "sellPrice": 1250,
+      "color": "#fb923c",
+      "minStock": 30,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-5",
+      "name": "كاسة سولاف",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1568,
+      "sellPrice": 2000,
+      "color": "#86efac",
+      "minStock": 20,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-6",
+      "name": "دبة 15L",
+      "unit": "قطعة",
+      "perPallet": 50,
+      "buyPrice": 1598,
+      "sellPrice": 2125,
+      "color": "#cbd5e1",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-7",
+      "name": "كولا",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 8000,
+      "sellPrice": 8500,
+      "color": "#3b82f6",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-8",
+      "name": "كاسة ضفاف 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1550,
+      "sellPrice": 1750,
+      "color": "#ea580c",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-9",
+      "name": "كاسة الضيف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1400,
+      "sellPrice": 1750,
+      "color": "#22c55e",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-10",
+      "name": "كاسة الاين",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1350,
+      "sellPrice": 1750,
+      "color": "#ef4444",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "type": "buy",
+      "productId": "p-1",
+      "qty": 400,
+      "price": 833,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "t-2",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 100,
+      "price": 999,
+      "date": "2026-11-11",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700001000000,
+      "deleted": false
+     },
+     {
+      "id": "t-3",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 90,
+      "price": 925,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700001000000,
+      "deleted": true
+     },
+     {
+      "id": "t-4",
+      "type": "buy",
+      "productId": "p-2",
+      "qty": 3960,
+      "price": 808,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000003,
+      "deleted": false
+     },
+     {
+      "id": "t-5",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 355,
+      "price": 925,
+      "date": "2026-11-14",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000004,
+      "deleted": false
+     },
+     {
+      "id": "t-6",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 320,
+      "price": 915,
+      "date": "2026-11-15",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000005,
+      "deleted": false
+     },
+     {
+      "id": "t-7",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 440,
+      "price": 900,
+      "date": "2026-11-16",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000006,
+      "deleted": false
+     },
+     {
+      "id": "t-8",
+      "type": "buy",
+      "productId": "p-4",
+      "qty": 140,
+      "price": 933,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000007,
+      "deleted": false
+     },
+     {
+      "id": "t-9",
+      "type": "sell",
+      "productId": "p-4",
+      "qty": 40,
+      "price": 1250,
+      "date": "2026-11-18",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000008,
+      "deleted": false
+     },
+     {
+      "id": "t-10",
+      "type": "buy",
+      "productId": "p-5",
+      "qty": 90,
+      "price": 1568,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000009,
+      "deleted": false
+     },
+     {
+      "id": "t-11",
+      "type": "sell",
+      "productId": "p-5",
+      "qty": 45,
+      "price": 2000,
+      "date": "2026-11-20",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000010,
+      "deleted": false
+     },
+     {
+      "id": "t-12",
+      "type": "buy",
+      "productId": "p-6",
+      "qty": 100,
+      "price": 1598,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000011,
+      "deleted": false
+     },
+     {
+      "id": "t-13",
+      "type": "buy",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8000,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000012,
+      "deleted": false
+     },
+     {
+      "id": "t-14",
+      "type": "sell",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8500,
+      "date": "2026-11-23",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000013,
+      "deleted": false
+     },
+     {
+      "id": "t-15",
+      "type": "buy",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1400,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000014,
+      "deleted": false
+     },
+     {
+      "id": "t-16",
+      "type": "sell",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1750,
+      "date": "2026-11-10",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000015,
+      "deleted": false
+     },
+     {
+      "id": "t-17",
+      "type": "buy",
+      "productId": "p-10",
+      "qty": 350,
+      "price": 1350,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000016,
+      "deleted": false
+     },
+     {
+      "id": "t-18",
+      "type": "sell",
+      "productId": "p-10",
+      "qty": 25,
+      "price": 1750,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000017,
+      "deleted": false
+     },
+     {
+      "id": "new-1",
+      "type": "buy",
+      "productId": "p-1",
+      "qty": 10,
+      "price": 800,
+      "date": "2026-12-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700001000000,
+      "deleted": false
+     }
+    ]
+   },
+   "expected": {
+    "added": 1,
+    "updated": 2,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 500ml"
+     },
+     {
+      "id": "p-10",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة الاين"
+     },
+     {
+      "id": "p-2",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 420ml"
+     },
+     {
+      "id": "p-3",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 330ml"
+     },
+     {
+      "id": "p-4",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 1.5L سولاف"
+     },
+     {
+      "id": "p-5",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة سولاف"
+     },
+     {
+      "id": "p-6",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "دبة 15L"
+     },
+     {
+      "id": "p-7",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كولا"
+     },
+     {
+      "id": "p-8",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة ضفاف 2"
+     },
+     {
+      "id": "p-9",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة الضيف"
+     }
+    ],
+    "transactions": [
+     {
+      "id": "new-1",
+      "updatedAt": 1700001000000,
+      "deleted": false,
+      "price": 800,
+      "qty": 10
+     },
+     {
+      "id": "t-1",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "price": 833,
+      "qty": 400
+     },
+     {
+      "id": "t-10",
+      "updatedAt": 1700000000009,
+      "deleted": false,
+      "price": 1568,
+      "qty": 90
+     },
+     {
+      "id": "t-11",
+      "updatedAt": 1700000000010,
+      "deleted": false,
+      "price": 2000,
+      "qty": 45
+     },
+     {
+      "id": "t-12",
+      "updatedAt": 1700000000011,
+      "deleted": false,
+      "price": 1598,
+      "qty": 100
+     },
+     {
+      "id": "t-13",
+      "updatedAt": 1700000000012,
+      "deleted": false,
+      "price": 8000,
+      "qty": 35
+     },
+     {
+      "id": "t-14",
+      "updatedAt": 1700000000013,
+      "deleted": false,
+      "price": 8500,
+      "qty": 35
+     },
+     {
+      "id": "t-15",
+      "updatedAt": 1700000000014,
+      "deleted": false,
+      "price": 1400,
+      "qty": 317
+     },
+     {
+      "id": "t-16",
+      "updatedAt": 1700000000015,
+      "deleted": false,
+      "price": 1750,
+      "qty": 317
+     },
+     {
+      "id": "t-17",
+      "updatedAt": 1700000000016,
+      "deleted": false,
+      "price": 1350,
+      "qty": 350
+     },
+     {
+      "id": "t-18",
+      "updatedAt": 1700000000017,
+      "deleted": false,
+      "price": 1750,
+      "qty": 25
+     },
+     {
+      "id": "t-2",
+      "updatedAt": 1700001000000,
+      "deleted": false,
+      "price": 999,
+      "qty": 100
+     },
+     {
+      "id": "t-3",
+      "updatedAt": 1700001000000,
+      "deleted": true,
+      "price": 925,
+      "qty": 90
+     },
+     {
+      "id": "t-4",
+      "updatedAt": 1700000000003,
+      "deleted": false,
+      "price": 808,
+      "qty": 3960
+     },
+     {
+      "id": "t-5",
+      "updatedAt": 1700000000004,
+      "deleted": false,
+      "price": 925,
+      "qty": 355
+     },
+     {
+      "id": "t-6",
+      "updatedAt": 1700000000005,
+      "deleted": false,
+      "price": 915,
+      "qty": 320
+     },
+     {
+      "id": "t-7",
+      "updatedAt": 1700000000006,
+      "deleted": false,
+      "price": 900,
+      "qty": 440
+     },
+     {
+      "id": "t-8",
+      "updatedAt": 1700000000007,
+      "deleted": false,
+      "price": 933,
+      "qty": 140
+     },
+     {
+      "id": "t-9",
+      "updatedAt": 1700000000008,
+      "deleted": false,
+      "price": 1250,
+      "qty": 40
+     }
+    ]
+   }
+  },
+  {
+   "name": "tie-keeps-local",
+   "local": {
+    "version": 1,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "name": "بطل 500ml",
+      "unit": "قطعة",
+      "perPallet": 200,
+      "buyPrice": 833,
+      "sellPrice": 935,
+      "color": "#38bdf8",
+      "minStock": 50,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-2",
+      "name": "بطل 420ml",
+      "unit": "قطعة",
+      "perPallet": 220,
+      "buyPrice": 808,
+      "sellPrice": 925,
+      "color": "#facc15",
+      "minStock": 200,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-3",
+      "name": "بطل 330ml",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1598,
+      "sellPrice": 1950,
+      "color": "#94a3b8",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-4",
+      "name": "بطل 1.5L سولاف",
+      "unit": "قطعة",
+      "perPallet": 140,
+      "buyPrice": 933,
+      "sellPrice": 1250,
+      "color": "#fb923c",
+      "minStock": 30,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-5",
+      "name": "كاسة سولاف",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1568,
+      "sellPrice": 2000,
+      "color": "#86efac",
+      "minStock": 20,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-6",
+      "name": "دبة 15L",
+      "unit": "قطعة",
+      "perPallet": 50,
+      "buyPrice": 1598,
+      "sellPrice": 2125,
+      "color": "#cbd5e1",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-7",
+      "name": "كولا",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 8000,
+      "sellPrice": 8500,
+      "color": "#3b82f6",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-8",
+      "name": "كاسة ضفاف 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1550,
+      "sellPrice": 1750,
+      "color": "#ea580c",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-9",
+      "name": "كاسة الضيف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1400,
+      "sellPrice": 1750,
+      "color": "#22c55e",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-10",
+      "name": "كاسة الاين",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1350,
+      "sellPrice": 1750,
+      "color": "#ef4444",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "type": "buy",
+      "productId": "p-1",
+      "qty": 400,
+      "price": 833,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "t-2",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 100,
+      "price": 935,
+      "date": "2026-11-11",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000001,
+      "deleted": false
+     },
+     {
+      "id": "t-3",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 90,
+      "price": 925,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000002,
+      "deleted": false
+     },
+     {
+      "id": "t-4",
+      "type": "buy",
+      "productId": "p-2",
+      "qty": 3960,
+      "price": 808,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000003,
+      "deleted": false
+     },
+     {
+      "id": "t-5",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 355,
+      "price": 925,
+      "date": "2026-11-14",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000004,
+      "deleted": false
+     },
+     {
+      "id": "t-6",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 320,
+      "price": 915,
+      "date": "2026-11-15",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000005,
+      "deleted": false
+     },
+     {
+      "id": "t-7",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 440,
+      "price": 900,
+      "date": "2026-11-16",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000006,
+      "deleted": false
+     },
+     {
+      "id": "t-8",
+      "type": "buy",
+      "productId": "p-4",
+      "qty": 140,
+      "price": 933,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000007,
+      "deleted": false
+     },
+     {
+      "id": "t-9",
+      "type": "sell",
+      "productId": "p-4",
+      "qty": 40,
+      "price": 1250,
+      "date": "2026-11-18",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000008,
+      "deleted": false
+     },
+     {
+      "id": "t-10",
+      "type": "buy",
+      "productId": "p-5",
+      "qty": 90,
+      "price": 1568,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000009,
+      "deleted": false
+     },
+     {
+      "id": "t-11",
+      "type": "sell",
+      "productId": "p-5",
+      "qty": 45,
+      "price": 2000,
+      "date": "2026-11-20",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000010,
+      "deleted": false
+     },
+     {
+      "id": "t-12",
+      "type": "buy",
+      "productId": "p-6",
+      "qty": 100,
+      "price": 1598,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000011,
+      "deleted": false
+     },
+     {
+      "id": "t-13",
+      "type": "buy",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8000,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000012,
+      "deleted": false
+     },
+     {
+      "id": "t-14",
+      "type": "sell",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8500,
+      "date": "2026-11-23",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000013,
+      "deleted": false
+     },
+     {
+      "id": "t-15",
+      "type": "buy",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1400,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000014,
+      "deleted": false
+     },
+     {
+      "id": "t-16",
+      "type": "sell",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1750,
+      "date": "2026-11-10",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000015,
+      "deleted": false
+     },
+     {
+      "id": "t-17",
+      "type": "buy",
+      "productId": "p-10",
+      "qty": 350,
+      "price": 1350,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000016,
+      "deleted": false
+     },
+     {
+      "id": "t-18",
+      "type": "sell",
+      "productId": "p-10",
+      "qty": 25,
+      "price": 1750,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000017,
+      "deleted": false
+     }
+    ]
+   },
+   "remote": {
+    "version": 1,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "name": "بطل 500ml",
+      "unit": "قطعة",
+      "perPallet": 200,
+      "buyPrice": 833,
+      "sellPrice": 935,
+      "color": "#38bdf8",
+      "minStock": 50,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-2",
+      "name": "بطل 420ml",
+      "unit": "قطعة",
+      "perPallet": 220,
+      "buyPrice": 808,
+      "sellPrice": 925,
+      "color": "#facc15",
+      "minStock": 200,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-3",
+      "name": "بطل 330ml",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1598,
+      "sellPrice": 1950,
+      "color": "#94a3b8",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-4",
+      "name": "بطل 1.5L سولاف",
+      "unit": "قطعة",
+      "perPallet": 140,
+      "buyPrice": 933,
+      "sellPrice": 1250,
+      "color": "#fb923c",
+      "minStock": 30,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-5",
+      "name": "كاسة سولاف",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1568,
+      "sellPrice": 2000,
+      "color": "#86efac",
+      "minStock": 20,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-6",
+      "name": "دبة 15L",
+      "unit": "قطعة",
+      "perPallet": 50,
+      "buyPrice": 1598,
+      "sellPrice": 2125,
+      "color": "#cbd5e1",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-7",
+      "name": "كولا",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 8000,
+      "sellPrice": 8500,
+      "color": "#3b82f6",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-8",
+      "name": "كاسة ضفاف 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1550,
+      "sellPrice": 1750,
+      "color": "#ea580c",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-9",
+      "name": "كاسة الضيف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1400,
+      "sellPrice": 1750,
+      "color": "#22c55e",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-10",
+      "name": "كاسة الاين",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1350,
+      "sellPrice": 1750,
+      "color": "#ef4444",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "type": "buy",
+      "productId": "p-1",
+      "qty": 400,
+      "price": 1,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "t-2",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 100,
+      "price": 935,
+      "date": "2026-11-11",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000001,
+      "deleted": false
+     },
+     {
+      "id": "t-3",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 90,
+      "price": 925,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000002,
+      "deleted": false
+     },
+     {
+      "id": "t-4",
+      "type": "buy",
+      "productId": "p-2",
+      "qty": 3960,
+      "price": 808,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000003,
+      "deleted": false
+     },
+     {
+      "id": "t-5",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 355,
+      "price": 925,
+      "date": "2026-11-14",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000004,
+      "deleted": false
+     },
+     {
+      "id": "t-6",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 320,
+      "price": 915,
+      "date": "2026-11-15",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000005,
+      "deleted": false
+     },
+     {
+      "id": "t-7",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 440,
+      "price": 900,
+      "date": "2026-11-16",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000006,
+      "deleted": false
+     },
+     {
+      "id": "t-8",
+      "type": "buy",
+      "productId": "p-4",
+      "qty": 140,
+      "price": 933,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000007,
+      "deleted": false
+     },
+     {
+      "id": "t-9",
+      "type": "sell",
+      "productId": "p-4",
+      "qty": 40,
+      "price": 1250,
+      "date": "2026-11-18",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000008,
+      "deleted": false
+     },
+     {
+      "id": "t-10",
+      "type": "buy",
+      "productId": "p-5",
+      "qty": 90,
+      "price": 1568,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000009,
+      "deleted": false
+     },
+     {
+      "id": "t-11",
+      "type": "sell",
+      "productId": "p-5",
+      "qty": 45,
+      "price": 2000,
+      "date": "2026-11-20",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000010,
+      "deleted": false
+     },
+     {
+      "id": "t-12",
+      "type": "buy",
+      "productId": "p-6",
+      "qty": 100,
+      "price": 1598,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000011,
+      "deleted": false
+     },
+     {
+      "id": "t-13",
+      "type": "buy",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8000,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000012,
+      "deleted": false
+     },
+     {
+      "id": "t-14",
+      "type": "sell",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8500,
+      "date": "2026-11-23",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000013,
+      "deleted": false
+     },
+     {
+      "id": "t-15",
+      "type": "buy",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1400,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000014,
+      "deleted": false
+     },
+     {
+      "id": "t-16",
+      "type": "sell",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1750,
+      "date": "2026-11-10",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000015,
+      "deleted": false
+     },
+     {
+      "id": "t-17",
+      "type": "buy",
+      "productId": "p-10",
+      "qty": 350,
+      "price": 1350,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000016,
+      "deleted": false
+     },
+     {
+      "id": "t-18",
+      "type": "sell",
+      "productId": "p-10",
+      "qty": 25,
+      "price": 1750,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000017,
+      "deleted": false
+     }
+    ]
+   },
+   "expected": {
+    "added": 0,
+    "updated": 0,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 500ml"
+     },
+     {
+      "id": "p-10",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة الاين"
+     },
+     {
+      "id": "p-2",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 420ml"
+     },
+     {
+      "id": "p-3",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 330ml"
+     },
+     {
+      "id": "p-4",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 1.5L سولاف"
+     },
+     {
+      "id": "p-5",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة سولاف"
+     },
+     {
+      "id": "p-6",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "دبة 15L"
+     },
+     {
+      "id": "p-7",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كولا"
+     },
+     {
+      "id": "p-8",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة ضفاف 2"
+     },
+     {
+      "id": "p-9",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة الضيف"
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "price": 833,
+      "qty": 400
+     },
+     {
+      "id": "t-10",
+      "updatedAt": 1700000000009,
+      "deleted": false,
+      "price": 1568,
+      "qty": 90
+     },
+     {
+      "id": "t-11",
+      "updatedAt": 1700000000010,
+      "deleted": false,
+      "price": 2000,
+      "qty": 45
+     },
+     {
+      "id": "t-12",
+      "updatedAt": 1700000000011,
+      "deleted": false,
+      "price": 1598,
+      "qty": 100
+     },
+     {
+      "id": "t-13",
+      "updatedAt": 1700000000012,
+      "deleted": false,
+      "price": 8000,
+      "qty": 35
+     },
+     {
+      "id": "t-14",
+      "updatedAt": 1700000000013,
+      "deleted": false,
+      "price": 8500,
+      "qty": 35
+     },
+     {
+      "id": "t-15",
+      "updatedAt": 1700000000014,
+      "deleted": false,
+      "price": 1400,
+      "qty": 317
+     },
+     {
+      "id": "t-16",
+      "updatedAt": 1700000000015,
+      "deleted": false,
+      "price": 1750,
+      "qty": 317
+     },
+     {
+      "id": "t-17",
+      "updatedAt": 1700000000016,
+      "deleted": false,
+      "price": 1350,
+      "qty": 350
+     },
+     {
+      "id": "t-18",
+      "updatedAt": 1700000000017,
+      "deleted": false,
+      "price": 1750,
+      "qty": 25
+     },
+     {
+      "id": "t-2",
+      "updatedAt": 1700000000001,
+      "deleted": false,
+      "price": 935,
+      "qty": 100
+     },
+     {
+      "id": "t-3",
+      "updatedAt": 1700000000002,
+      "deleted": false,
+      "price": 925,
+      "qty": 90
+     },
+     {
+      "id": "t-4",
+      "updatedAt": 1700000000003,
+      "deleted": false,
+      "price": 808,
+      "qty": 3960
+     },
+     {
+      "id": "t-5",
+      "updatedAt": 1700000000004,
+      "deleted": false,
+      "price": 925,
+      "qty": 355
+     },
+     {
+      "id": "t-6",
+      "updatedAt": 1700000000005,
+      "deleted": false,
+      "price": 915,
+      "qty": 320
+     },
+     {
+      "id": "t-7",
+      "updatedAt": 1700000000006,
+      "deleted": false,
+      "price": 900,
+      "qty": 440
+     },
+     {
+      "id": "t-8",
+      "updatedAt": 1700000000007,
+      "deleted": false,
+      "price": 933,
+      "qty": 140
+     },
+     {
+      "id": "t-9",
+      "updatedAt": 1700000000008,
+      "deleted": false,
+      "price": 1250,
+      "qty": 40
+     }
+    ]
+   }
+  },
+  {
+   "name": "settings-and-new-product",
+   "local": {
+    "version": 1,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "name": "بطل 500ml",
+      "unit": "قطعة",
+      "perPallet": 200,
+      "buyPrice": 833,
+      "sellPrice": 935,
+      "color": "#38bdf8",
+      "minStock": 50,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-2",
+      "name": "بطل 420ml",
+      "unit": "قطعة",
+      "perPallet": 220,
+      "buyPrice": 808,
+      "sellPrice": 925,
+      "color": "#facc15",
+      "minStock": 200,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-3",
+      "name": "بطل 330ml",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1598,
+      "sellPrice": 1950,
+      "color": "#94a3b8",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-4",
+      "name": "بطل 1.5L سولاف",
+      "unit": "قطعة",
+      "perPallet": 140,
+      "buyPrice": 933,
+      "sellPrice": 1250,
+      "color": "#fb923c",
+      "minStock": 30,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-5",
+      "name": "كاسة سولاف",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1568,
+      "sellPrice": 2000,
+      "color": "#86efac",
+      "minStock": 20,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-6",
+      "name": "دبة 15L",
+      "unit": "قطعة",
+      "perPallet": 50,
+      "buyPrice": 1598,
+      "sellPrice": 2125,
+      "color": "#cbd5e1",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-7",
+      "name": "كولا",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 8000,
+      "sellPrice": 8500,
+      "color": "#3b82f6",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-8",
+      "name": "كاسة ضفاف 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1550,
+      "sellPrice": 1750,
+      "color": "#ea580c",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-9",
+      "name": "كاسة الضيف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1400,
+      "sellPrice": 1750,
+      "color": "#22c55e",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-10",
+      "name": "كاسة الاين",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1350,
+      "sellPrice": 1750,
+      "color": "#ef4444",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "type": "buy",
+      "productId": "p-1",
+      "qty": 400,
+      "price": 833,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "t-2",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 100,
+      "price": 935,
+      "date": "2026-11-11",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000001,
+      "deleted": false
+     },
+     {
+      "id": "t-3",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 90,
+      "price": 925,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000002,
+      "deleted": false
+     },
+     {
+      "id": "t-4",
+      "type": "buy",
+      "productId": "p-2",
+      "qty": 3960,
+      "price": 808,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000003,
+      "deleted": false
+     },
+     {
+      "id": "t-5",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 355,
+      "price": 925,
+      "date": "2026-11-14",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000004,
+      "deleted": false
+     },
+     {
+      "id": "t-6",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 320,
+      "price": 915,
+      "date": "2026-11-15",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000005,
+      "deleted": false
+     },
+     {
+      "id": "t-7",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 440,
+      "price": 900,
+      "date": "2026-11-16",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000006,
+      "deleted": false
+     },
+     {
+      "id": "t-8",
+      "type": "buy",
+      "productId": "p-4",
+      "qty": 140,
+      "price": 933,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000007,
+      "deleted": false
+     },
+     {
+      "id": "t-9",
+      "type": "sell",
+      "productId": "p-4",
+      "qty": 40,
+      "price": 1250,
+      "date": "2026-11-18",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000008,
+      "deleted": false
+     },
+     {
+      "id": "t-10",
+      "type": "buy",
+      "productId": "p-5",
+      "qty": 90,
+      "price": 1568,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000009,
+      "deleted": false
+     },
+     {
+      "id": "t-11",
+      "type": "sell",
+      "productId": "p-5",
+      "qty": 45,
+      "price": 2000,
+      "date": "2026-11-20",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000010,
+      "deleted": false
+     },
+     {
+      "id": "t-12",
+      "type": "buy",
+      "productId": "p-6",
+      "qty": 100,
+      "price": 1598,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000011,
+      "deleted": false
+     },
+     {
+      "id": "t-13",
+      "type": "buy",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8000,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000012,
+      "deleted": false
+     },
+     {
+      "id": "t-14",
+      "type": "sell",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8500,
+      "date": "2026-11-23",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000013,
+      "deleted": false
+     },
+     {
+      "id": "t-15",
+      "type": "buy",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1400,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000014,
+      "deleted": false
+     },
+     {
+      "id": "t-16",
+      "type": "sell",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1750,
+      "date": "2026-11-10",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000015,
+      "deleted": false
+     },
+     {
+      "id": "t-17",
+      "type": "buy",
+      "productId": "p-10",
+      "qty": 350,
+      "price": 1350,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000016,
+      "deleted": false
+     },
+     {
+      "id": "t-18",
+      "type": "sell",
+      "productId": "p-10",
+      "qty": 25,
+      "price": 1750,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000017,
+      "deleted": false
+     }
+    ]
+   },
+   "remote": {
+    "version": 1,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "اسم جديد",
+     "currency": "USD",
+     "updatedAt": 1700001000000
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "name": "بطل 500ml",
+      "unit": "قطعة",
+      "perPallet": 200,
+      "buyPrice": 833,
+      "sellPrice": 935,
+      "color": "#38bdf8",
+      "minStock": 50,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-2",
+      "name": "بطل 420ml",
+      "unit": "قطعة",
+      "perPallet": 220,
+      "buyPrice": 808,
+      "sellPrice": 925,
+      "color": "#facc15",
+      "minStock": 200,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-3",
+      "name": "بطل 330ml",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1598,
+      "sellPrice": 1950,
+      "color": "#94a3b8",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-4",
+      "name": "بطل 1.5L سولاف",
+      "unit": "قطعة",
+      "perPallet": 140,
+      "buyPrice": 933,
+      "sellPrice": 1250,
+      "color": "#fb923c",
+      "minStock": 30,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-5",
+      "name": "كاسة سولاف",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1568,
+      "sellPrice": 2000,
+      "color": "#86efac",
+      "minStock": 20,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-6",
+      "name": "دبة 15L",
+      "unit": "قطعة",
+      "perPallet": 50,
+      "buyPrice": 1598,
+      "sellPrice": 2125,
+      "color": "#cbd5e1",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-7",
+      "name": "كولا",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 8000,
+      "sellPrice": 8500,
+      "color": "#3b82f6",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-8",
+      "name": "كاسة ضفاف 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1550,
+      "sellPrice": 1750,
+      "color": "#ea580c",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-9",
+      "name": "كاسة الضيف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1400,
+      "sellPrice": 1750,
+      "color": "#22c55e",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-10",
+      "name": "كاسة الاين",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1350,
+      "sellPrice": 1750,
+      "color": "#ef4444",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-new",
+      "name": "صنف من جهاز آخر",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700001000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "type": "buy",
+      "productId": "p-1",
+      "qty": 400,
+      "price": 833,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "t-2",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 100,
+      "price": 935,
+      "date": "2026-11-11",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000001,
+      "deleted": false
+     },
+     {
+      "id": "t-3",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 90,
+      "price": 925,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000002,
+      "deleted": false
+     },
+     {
+      "id": "t-4",
+      "type": "buy",
+      "productId": "p-2",
+      "qty": 3960,
+      "price": 808,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000003,
+      "deleted": false
+     },
+     {
+      "id": "t-5",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 355,
+      "price": 925,
+      "date": "2026-11-14",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000004,
+      "deleted": false
+     },
+     {
+      "id": "t-6",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 320,
+      "price": 915,
+      "date": "2026-11-15",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000005,
+      "deleted": false
+     },
+     {
+      "id": "t-7",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 440,
+      "price": 900,
+      "date": "2026-11-16",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000006,
+      "deleted": false
+     },
+     {
+      "id": "t-8",
+      "type": "buy",
+      "productId": "p-4",
+      "qty": 140,
+      "price": 933,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000007,
+      "deleted": false
+     },
+     {
+      "id": "t-9",
+      "type": "sell",
+      "productId": "p-4",
+      "qty": 40,
+      "price": 1250,
+      "date": "2026-11-18",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000008,
+      "deleted": false
+     },
+     {
+      "id": "t-10",
+      "type": "buy",
+      "productId": "p-5",
+      "qty": 90,
+      "price": 1568,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000009,
+      "deleted": false
+     },
+     {
+      "id": "t-11",
+      "type": "sell",
+      "productId": "p-5",
+      "qty": 45,
+      "price": 2000,
+      "date": "2026-11-20",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000010,
+      "deleted": false
+     },
+     {
+      "id": "t-12",
+      "type": "buy",
+      "productId": "p-6",
+      "qty": 100,
+      "price": 1598,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000011,
+      "deleted": false
+     },
+     {
+      "id": "t-13",
+      "type": "buy",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8000,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000012,
+      "deleted": false
+     },
+     {
+      "id": "t-14",
+      "type": "sell",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8500,
+      "date": "2026-11-23",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000013,
+      "deleted": false
+     },
+     {
+      "id": "t-15",
+      "type": "buy",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1400,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000014,
+      "deleted": false
+     },
+     {
+      "id": "t-16",
+      "type": "sell",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1750,
+      "date": "2026-11-10",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000015,
+      "deleted": false
+     },
+     {
+      "id": "t-17",
+      "type": "buy",
+      "productId": "p-10",
+      "qty": 350,
+      "price": 1350,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000016,
+      "deleted": false
+     },
+     {
+      "id": "t-18",
+      "type": "sell",
+      "productId": "p-10",
+      "qty": 25,
+      "price": 1750,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000017,
+      "deleted": false
+     }
+    ]
+   },
+   "expected": {
+    "added": 1,
+    "updated": 0,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "اسم جديد",
+     "currency": "USD",
+     "updatedAt": 1700001000000
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 500ml"
+     },
+     {
+      "id": "p-10",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة الاين"
+     },
+     {
+      "id": "p-2",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 420ml"
+     },
+     {
+      "id": "p-3",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 330ml"
+     },
+     {
+      "id": "p-4",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 1.5L سولاف"
+     },
+     {
+      "id": "p-5",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة سولاف"
+     },
+     {
+      "id": "p-6",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "دبة 15L"
+     },
+     {
+      "id": "p-7",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كولا"
+     },
+     {
+      "id": "p-8",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة ضفاف 2"
+     },
+     {
+      "id": "p-9",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة الضيف"
+     },
+     {
+      "id": "p-new",
+      "updatedAt": 1700001000000,
+      "deleted": false,
+      "name": "صنف من جهاز آخر"
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "price": 833,
+      "qty": 400
+     },
+     {
+      "id": "t-10",
+      "updatedAt": 1700000000009,
+      "deleted": false,
+      "price": 1568,
+      "qty": 90
+     },
+     {
+      "id": "t-11",
+      "updatedAt": 1700000000010,
+      "deleted": false,
+      "price": 2000,
+      "qty": 45
+     },
+     {
+      "id": "t-12",
+      "updatedAt": 1700000000011,
+      "deleted": false,
+      "price": 1598,
+      "qty": 100
+     },
+     {
+      "id": "t-13",
+      "updatedAt": 1700000000012,
+      "deleted": false,
+      "price": 8000,
+      "qty": 35
+     },
+     {
+      "id": "t-14",
+      "updatedAt": 1700000000013,
+      "deleted": false,
+      "price": 8500,
+      "qty": 35
+     },
+     {
+      "id": "t-15",
+      "updatedAt": 1700000000014,
+      "deleted": false,
+      "price": 1400,
+      "qty": 317
+     },
+     {
+      "id": "t-16",
+      "updatedAt": 1700000000015,
+      "deleted": false,
+      "price": 1750,
+      "qty": 317
+     },
+     {
+      "id": "t-17",
+      "updatedAt": 1700000000016,
+      "deleted": false,
+      "price": 1350,
+      "qty": 350
+     },
+     {
+      "id": "t-18",
+      "updatedAt": 1700000000017,
+      "deleted": false,
+      "price": 1750,
+      "qty": 25
+     },
+     {
+      "id": "t-2",
+      "updatedAt": 1700000000001,
+      "deleted": false,
+      "price": 935,
+      "qty": 100
+     },
+     {
+      "id": "t-3",
+      "updatedAt": 1700000000002,
+      "deleted": false,
+      "price": 925,
+      "qty": 90
+     },
+     {
+      "id": "t-4",
+      "updatedAt": 1700000000003,
+      "deleted": false,
+      "price": 808,
+      "qty": 3960
+     },
+     {
+      "id": "t-5",
+      "updatedAt": 1700000000004,
+      "deleted": false,
+      "price": 925,
+      "qty": 355
+     },
+     {
+      "id": "t-6",
+      "updatedAt": 1700000000005,
+      "deleted": false,
+      "price": 915,
+      "qty": 320
+     },
+     {
+      "id": "t-7",
+      "updatedAt": 1700000000006,
+      "deleted": false,
+      "price": 900,
+      "qty": 440
+     },
+     {
+      "id": "t-8",
+      "updatedAt": 1700000000007,
+      "deleted": false,
+      "price": 933,
+      "qty": 140
+     },
+     {
+      "id": "t-9",
+      "updatedAt": 1700000000008,
+      "deleted": false,
+      "price": 1250,
+      "qty": 40
+     }
+    ]
+   }
+  },
+  {
+   "name": "older-remote-ignored",
+   "local": {
+    "version": 1,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "name": "بطل 500ml",
+      "unit": "قطعة",
+      "perPallet": 200,
+      "buyPrice": 833,
+      "sellPrice": 935,
+      "color": "#38bdf8",
+      "minStock": 50,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-2",
+      "name": "بطل 420ml",
+      "unit": "قطعة",
+      "perPallet": 220,
+      "buyPrice": 808,
+      "sellPrice": 925,
+      "color": "#facc15",
+      "minStock": 200,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-3",
+      "name": "بطل 330ml",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1598,
+      "sellPrice": 1950,
+      "color": "#94a3b8",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-4",
+      "name": "بطل 1.5L سولاف",
+      "unit": "قطعة",
+      "perPallet": 140,
+      "buyPrice": 933,
+      "sellPrice": 1250,
+      "color": "#fb923c",
+      "minStock": 30,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-5",
+      "name": "كاسة سولاف",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1568,
+      "sellPrice": 2000,
+      "color": "#86efac",
+      "minStock": 20,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-6",
+      "name": "دبة 15L",
+      "unit": "قطعة",
+      "perPallet": 50,
+      "buyPrice": 1598,
+      "sellPrice": 2125,
+      "color": "#cbd5e1",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-7",
+      "name": "كولا",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 8000,
+      "sellPrice": 8500,
+      "color": "#3b82f6",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-8",
+      "name": "كاسة ضفاف 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1550,
+      "sellPrice": 1750,
+      "color": "#ea580c",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-9",
+      "name": "كاسة الضيف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1400,
+      "sellPrice": 1750,
+      "color": "#22c55e",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-10",
+      "name": "كاسة الاين",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1350,
+      "sellPrice": 1750,
+      "color": "#ef4444",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "type": "buy",
+      "productId": "p-1",
+      "qty": 400,
+      "price": 833,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "t-2",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 100,
+      "price": 935,
+      "date": "2026-11-11",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000001,
+      "deleted": false
+     },
+     {
+      "id": "t-3",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 90,
+      "price": 925,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000002,
+      "deleted": false
+     },
+     {
+      "id": "t-4",
+      "type": "buy",
+      "productId": "p-2",
+      "qty": 3960,
+      "price": 808,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000003,
+      "deleted": false
+     },
+     {
+      "id": "t-5",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 355,
+      "price": 925,
+      "date": "2026-11-14",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000004,
+      "deleted": false
+     },
+     {
+      "id": "t-6",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 320,
+      "price": 915,
+      "date": "2026-11-15",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000005,
+      "deleted": false
+     },
+     {
+      "id": "t-7",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 440,
+      "price": 900,
+      "date": "2026-11-16",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000006,
+      "deleted": false
+     },
+     {
+      "id": "t-8",
+      "type": "buy",
+      "productId": "p-4",
+      "qty": 140,
+      "price": 933,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000007,
+      "deleted": false
+     },
+     {
+      "id": "t-9",
+      "type": "sell",
+      "productId": "p-4",
+      "qty": 40,
+      "price": 1250,
+      "date": "2026-11-18",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000008,
+      "deleted": false
+     },
+     {
+      "id": "t-10",
+      "type": "buy",
+      "productId": "p-5",
+      "qty": 90,
+      "price": 1568,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000009,
+      "deleted": false
+     },
+     {
+      "id": "t-11",
+      "type": "sell",
+      "productId": "p-5",
+      "qty": 45,
+      "price": 2000,
+      "date": "2026-11-20",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000010,
+      "deleted": false
+     },
+     {
+      "id": "t-12",
+      "type": "buy",
+      "productId": "p-6",
+      "qty": 100,
+      "price": 1598,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000011,
+      "deleted": false
+     },
+     {
+      "id": "t-13",
+      "type": "buy",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8000,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000012,
+      "deleted": false
+     },
+     {
+      "id": "t-14",
+      "type": "sell",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8500,
+      "date": "2026-11-23",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000013,
+      "deleted": false
+     },
+     {
+      "id": "t-15",
+      "type": "buy",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1400,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000014,
+      "deleted": false
+     },
+     {
+      "id": "t-16",
+      "type": "sell",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1750,
+      "date": "2026-11-10",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000015,
+      "deleted": false
+     },
+     {
+      "id": "t-17",
+      "type": "buy",
+      "productId": "p-10",
+      "qty": 350,
+      "price": 1350,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000016,
+      "deleted": false
+     },
+     {
+      "id": "t-18",
+      "type": "sell",
+      "productId": "p-10",
+      "qty": 25,
+      "price": 1750,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000017,
+      "deleted": false
+     }
+    ]
+   },
+   "remote": {
+    "version": 1,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "name": "بطل 500ml",
+      "unit": "قطعة",
+      "perPallet": 200,
+      "buyPrice": 833,
+      "sellPrice": 935,
+      "color": "#38bdf8",
+      "minStock": 50,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-2",
+      "name": "بطل 420ml",
+      "unit": "قطعة",
+      "perPallet": 220,
+      "buyPrice": 808,
+      "sellPrice": 925,
+      "color": "#facc15",
+      "minStock": 200,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-3",
+      "name": "بطل 330ml",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1598,
+      "sellPrice": 1950,
+      "color": "#94a3b8",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-4",
+      "name": "بطل 1.5L سولاف",
+      "unit": "قطعة",
+      "perPallet": 140,
+      "buyPrice": 933,
+      "sellPrice": 1250,
+      "color": "#fb923c",
+      "minStock": 30,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-5",
+      "name": "كاسة سولاف",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1568,
+      "sellPrice": 2000,
+      "color": "#86efac",
+      "minStock": 20,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-6",
+      "name": "دبة 15L",
+      "unit": "قطعة",
+      "perPallet": 50,
+      "buyPrice": 1598,
+      "sellPrice": 2125,
+      "color": "#cbd5e1",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-7",
+      "name": "كولا",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 8000,
+      "sellPrice": 8500,
+      "color": "#3b82f6",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-8",
+      "name": "كاسة ضفاف 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1550,
+      "sellPrice": 1750,
+      "color": "#ea580c",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-9",
+      "name": "كاسة الضيف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1400,
+      "sellPrice": 1750,
+      "color": "#22c55e",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-10",
+      "name": "كاسة الاين",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1350,
+      "sellPrice": 1750,
+      "color": "#ef4444",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "type": "buy",
+      "productId": "p-1",
+      "qty": 400,
+      "price": 7,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1699999999995,
+      "deleted": false
+     },
+     {
+      "id": "t-2",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 100,
+      "price": 935,
+      "date": "2026-11-11",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000001,
+      "deleted": false
+     },
+     {
+      "id": "t-3",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 90,
+      "price": 925,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000002,
+      "deleted": false
+     },
+     {
+      "id": "t-4",
+      "type": "buy",
+      "productId": "p-2",
+      "qty": 3960,
+      "price": 808,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000003,
+      "deleted": false
+     },
+     {
+      "id": "t-5",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 355,
+      "price": 925,
+      "date": "2026-11-14",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000004,
+      "deleted": false
+     },
+     {
+      "id": "t-6",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 320,
+      "price": 915,
+      "date": "2026-11-15",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000005,
+      "deleted": false
+     },
+     {
+      "id": "t-7",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 440,
+      "price": 900,
+      "date": "2026-11-16",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000006,
+      "deleted": false
+     },
+     {
+      "id": "t-8",
+      "type": "buy",
+      "productId": "p-4",
+      "qty": 140,
+      "price": 933,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000007,
+      "deleted": false
+     },
+     {
+      "id": "t-9",
+      "type": "sell",
+      "productId": "p-4",
+      "qty": 40,
+      "price": 1250,
+      "date": "2026-11-18",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000008,
+      "deleted": false
+     },
+     {
+      "id": "t-10",
+      "type": "buy",
+      "productId": "p-5",
+      "qty": 90,
+      "price": 1568,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000009,
+      "deleted": false
+     },
+     {
+      "id": "t-11",
+      "type": "sell",
+      "productId": "p-5",
+      "qty": 45,
+      "price": 2000,
+      "date": "2026-11-20",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000010,
+      "deleted": false
+     },
+     {
+      "id": "t-12",
+      "type": "buy",
+      "productId": "p-6",
+      "qty": 100,
+      "price": 1598,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000011,
+      "deleted": false
+     },
+     {
+      "id": "t-13",
+      "type": "buy",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8000,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000012,
+      "deleted": false
+     },
+     {
+      "id": "t-14",
+      "type": "sell",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8500,
+      "date": "2026-11-23",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000013,
+      "deleted": false
+     },
+     {
+      "id": "t-15",
+      "type": "buy",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1400,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000014,
+      "deleted": false
+     },
+     {
+      "id": "t-16",
+      "type": "sell",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1750,
+      "date": "2026-11-10",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000015,
+      "deleted": false
+     },
+     {
+      "id": "t-17",
+      "type": "buy",
+      "productId": "p-10",
+      "qty": 350,
+      "price": 1350,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000016,
+      "deleted": false
+     },
+     {
+      "id": "t-18",
+      "type": "sell",
+      "productId": "p-10",
+      "qty": 25,
+      "price": 1750,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000017,
+      "deleted": false
+     }
+    ]
+   },
+   "expected": {
+    "added": 0,
+    "updated": 0,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 500ml"
+     },
+     {
+      "id": "p-10",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة الاين"
+     },
+     {
+      "id": "p-2",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 420ml"
+     },
+     {
+      "id": "p-3",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 330ml"
+     },
+     {
+      "id": "p-4",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 1.5L سولاف"
+     },
+     {
+      "id": "p-5",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة سولاف"
+     },
+     {
+      "id": "p-6",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "دبة 15L"
+     },
+     {
+      "id": "p-7",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كولا"
+     },
+     {
+      "id": "p-8",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة ضفاف 2"
+     },
+     {
+      "id": "p-9",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة الضيف"
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "price": 833,
+      "qty": 400
+     },
+     {
+      "id": "t-10",
+      "updatedAt": 1700000000009,
+      "deleted": false,
+      "price": 1568,
+      "qty": 90
+     },
+     {
+      "id": "t-11",
+      "updatedAt": 1700000000010,
+      "deleted": false,
+      "price": 2000,
+      "qty": 45
+     },
+     {
+      "id": "t-12",
+      "updatedAt": 1700000000011,
+      "deleted": false,
+      "price": 1598,
+      "qty": 100
+     },
+     {
+      "id": "t-13",
+      "updatedAt": 1700000000012,
+      "deleted": false,
+      "price": 8000,
+      "qty": 35
+     },
+     {
+      "id": "t-14",
+      "updatedAt": 1700000000013,
+      "deleted": false,
+      "price": 8500,
+      "qty": 35
+     },
+     {
+      "id": "t-15",
+      "updatedAt": 1700000000014,
+      "deleted": false,
+      "price": 1400,
+      "qty": 317
+     },
+     {
+      "id": "t-16",
+      "updatedAt": 1700000000015,
+      "deleted": false,
+      "price": 1750,
+      "qty": 317
+     },
+     {
+      "id": "t-17",
+      "updatedAt": 1700000000016,
+      "deleted": false,
+      "price": 1350,
+      "qty": 350
+     },
+     {
+      "id": "t-18",
+      "updatedAt": 1700000000017,
+      "deleted": false,
+      "price": 1750,
+      "qty": 25
+     },
+     {
+      "id": "t-2",
+      "updatedAt": 1700000000001,
+      "deleted": false,
+      "price": 935,
+      "qty": 100
+     },
+     {
+      "id": "t-3",
+      "updatedAt": 1700000000002,
+      "deleted": false,
+      "price": 925,
+      "qty": 90
+     },
+     {
+      "id": "t-4",
+      "updatedAt": 1700000000003,
+      "deleted": false,
+      "price": 808,
+      "qty": 3960
+     },
+     {
+      "id": "t-5",
+      "updatedAt": 1700000000004,
+      "deleted": false,
+      "price": 925,
+      "qty": 355
+     },
+     {
+      "id": "t-6",
+      "updatedAt": 1700000000005,
+      "deleted": false,
+      "price": 915,
+      "qty": 320
+     },
+     {
+      "id": "t-7",
+      "updatedAt": 1700000000006,
+      "deleted": false,
+      "price": 900,
+      "qty": 440
+     },
+     {
+      "id": "t-8",
+      "updatedAt": 1700000000007,
+      "deleted": false,
+      "price": 933,
+      "qty": 140
+     },
+     {
+      "id": "t-9",
+      "updatedAt": 1700000000008,
+      "deleted": false,
+      "price": 1250,
+      "qty": 40
+     }
+    ]
+   }
+  },
+  {
+   "name": "empty-local",
+   "local": {
+    "version": 1,
+    "deviceId": "device-Z",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [],
+    "transactions": []
+   },
+   "remote": {
+    "version": 1,
+    "deviceId": "device-A",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "name": "بطل 500ml",
+      "unit": "قطعة",
+      "perPallet": 200,
+      "buyPrice": 833,
+      "sellPrice": 935,
+      "color": "#38bdf8",
+      "minStock": 50,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-2",
+      "name": "بطل 420ml",
+      "unit": "قطعة",
+      "perPallet": 220,
+      "buyPrice": 808,
+      "sellPrice": 925,
+      "color": "#facc15",
+      "minStock": 200,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-3",
+      "name": "بطل 330ml",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1598,
+      "sellPrice": 1950,
+      "color": "#94a3b8",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-4",
+      "name": "بطل 1.5L سولاف",
+      "unit": "قطعة",
+      "perPallet": 140,
+      "buyPrice": 933,
+      "sellPrice": 1250,
+      "color": "#fb923c",
+      "minStock": 30,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-5",
+      "name": "كاسة سولاف",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1568,
+      "sellPrice": 2000,
+      "color": "#86efac",
+      "minStock": 20,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-6",
+      "name": "دبة 15L",
+      "unit": "قطعة",
+      "perPallet": 50,
+      "buyPrice": 1598,
+      "sellPrice": 2125,
+      "color": "#cbd5e1",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-7",
+      "name": "كولا",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 8000,
+      "sellPrice": 8500,
+      "color": "#3b82f6",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-8",
+      "name": "كاسة ضفاف 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1550,
+      "sellPrice": 1750,
+      "color": "#ea580c",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-9",
+      "name": "كاسة الضيف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 1400,
+      "sellPrice": 1750,
+      "color": "#22c55e",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p-10",
+      "name": "كاسة الاين",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 1350,
+      "sellPrice": 1750,
+      "color": "#ef4444",
+      "minStock": 0,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "type": "buy",
+      "productId": "p-1",
+      "qty": 400,
+      "price": 833,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "t-2",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 100,
+      "price": 935,
+      "date": "2026-11-11",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000001,
+      "deleted": false
+     },
+     {
+      "id": "t-3",
+      "type": "sell",
+      "productId": "p-1",
+      "qty": 90,
+      "price": 925,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000002,
+      "deleted": false
+     },
+     {
+      "id": "t-4",
+      "type": "buy",
+      "productId": "p-2",
+      "qty": 3960,
+      "price": 808,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000003,
+      "deleted": false
+     },
+     {
+      "id": "t-5",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 355,
+      "price": 925,
+      "date": "2026-11-14",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000004,
+      "deleted": false
+     },
+     {
+      "id": "t-6",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 320,
+      "price": 915,
+      "date": "2026-11-15",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000005,
+      "deleted": false
+     },
+     {
+      "id": "t-7",
+      "type": "sell",
+      "productId": "p-2",
+      "qty": 440,
+      "price": 900,
+      "date": "2026-11-16",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000006,
+      "deleted": false
+     },
+     {
+      "id": "t-8",
+      "type": "buy",
+      "productId": "p-4",
+      "qty": 140,
+      "price": 933,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000007,
+      "deleted": false
+     },
+     {
+      "id": "t-9",
+      "type": "sell",
+      "productId": "p-4",
+      "qty": 40,
+      "price": 1250,
+      "date": "2026-11-18",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000008,
+      "deleted": false
+     },
+     {
+      "id": "t-10",
+      "type": "buy",
+      "productId": "p-5",
+      "qty": 90,
+      "price": 1568,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000009,
+      "deleted": false
+     },
+     {
+      "id": "t-11",
+      "type": "sell",
+      "productId": "p-5",
+      "qty": 45,
+      "price": 2000,
+      "date": "2026-11-20",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000010,
+      "deleted": false
+     },
+     {
+      "id": "t-12",
+      "type": "buy",
+      "productId": "p-6",
+      "qty": 100,
+      "price": 1598,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000011,
+      "deleted": false
+     },
+     {
+      "id": "t-13",
+      "type": "buy",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8000,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000012,
+      "deleted": false
+     },
+     {
+      "id": "t-14",
+      "type": "sell",
+      "productId": "p-7",
+      "qty": 35,
+      "price": 8500,
+      "date": "2026-11-23",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000013,
+      "deleted": false
+     },
+     {
+      "id": "t-15",
+      "type": "buy",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1400,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000014,
+      "deleted": false
+     },
+     {
+      "id": "t-16",
+      "type": "sell",
+      "productId": "p-9",
+      "qty": 317,
+      "price": 1750,
+      "date": "2026-11-10",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000015,
+      "deleted": false
+     },
+     {
+      "id": "t-17",
+      "type": "buy",
+      "productId": "p-10",
+      "qty": 350,
+      "price": 1350,
+      "date": "2026-11-01",
+      "party": "مورد تجريبي",
+      "note": "",
+      "updatedAt": 1700000000016,
+      "deleted": false
+     },
+     {
+      "id": "t-18",
+      "type": "sell",
+      "productId": "p-10",
+      "qty": 25,
+      "price": 1750,
+      "date": "2026-11-12",
+      "party": "زبون تجريبي",
+      "note": "",
+      "updatedAt": 1700000000017,
+      "deleted": false
+     }
+    ]
+   },
+   "expected": {
+    "added": 28,
+    "updated": 0,
+    "deviceId": "device-Z",
+    "settings": {
+     "shopName": "المخزن",
+     "currency": "IQD",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p-1",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 500ml"
+     },
+     {
+      "id": "p-10",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة الاين"
+     },
+     {
+      "id": "p-2",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 420ml"
+     },
+     {
+      "id": "p-3",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 330ml"
+     },
+     {
+      "id": "p-4",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "بطل 1.5L سولاف"
+     },
+     {
+      "id": "p-5",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة سولاف"
+     },
+     {
+      "id": "p-6",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "دبة 15L"
+     },
+     {
+      "id": "p-7",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كولا"
+     },
+     {
+      "id": "p-8",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة ضفاف 2"
+     },
+     {
+      "id": "p-9",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "name": "كاسة الضيف"
+     }
+    ],
+    "transactions": [
+     {
+      "id": "t-1",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "price": 833,
+      "qty": 400
+     },
+     {
+      "id": "t-10",
+      "updatedAt": 1700000000009,
+      "deleted": false,
+      "price": 1568,
+      "qty": 90
+     },
+     {
+      "id": "t-11",
+      "updatedAt": 1700000000010,
+      "deleted": false,
+      "price": 2000,
+      "qty": 45
+     },
+     {
+      "id": "t-12",
+      "updatedAt": 1700000000011,
+      "deleted": false,
+      "price": 1598,
+      "qty": 100
+     },
+     {
+      "id": "t-13",
+      "updatedAt": 1700000000012,
+      "deleted": false,
+      "price": 8000,
+      "qty": 35
+     },
+     {
+      "id": "t-14",
+      "updatedAt": 1700000000013,
+      "deleted": false,
+      "price": 8500,
+      "qty": 35
+     },
+     {
+      "id": "t-15",
+      "updatedAt": 1700000000014,
+      "deleted": false,
+      "price": 1400,
+      "qty": 317
+     },
+     {
+      "id": "t-16",
+      "updatedAt": 1700000000015,
+      "deleted": false,
+      "price": 1750,
+      "qty": 317
+     },
+     {
+      "id": "t-17",
+      "updatedAt": 1700000000016,
+      "deleted": false,
+      "price": 1350,
+      "qty": 350
+     },
+     {
+      "id": "t-18",
+      "updatedAt": 1700000000017,
+      "deleted": false,
+      "price": 1750,
+      "qty": 25
+     },
+     {
+      "id": "t-2",
+      "updatedAt": 1700000000001,
+      "deleted": false,
+      "price": 935,
+      "qty": 100
+     },
+     {
+      "id": "t-3",
+      "updatedAt": 1700000000002,
+      "deleted": false,
+      "price": 925,
+      "qty": 90
+     },
+     {
+      "id": "t-4",
+      "updatedAt": 1700000000003,
+      "deleted": false,
+      "price": 808,
+      "qty": 3960
+     },
+     {
+      "id": "t-5",
+      "updatedAt": 1700000000004,
+      "deleted": false,
+      "price": 925,
+      "qty": 355
+     },
+     {
+      "id": "t-6",
+      "updatedAt": 1700000000005,
+      "deleted": false,
+      "price": 915,
+      "qty": 320
+     },
+     {
+      "id": "t-7",
+      "updatedAt": 1700000000006,
+      "deleted": false,
+      "price": 900,
+      "qty": 440
+     },
+     {
+      "id": "t-8",
+      "updatedAt": 1700000000007,
+      "deleted": false,
+      "price": 933,
+      "qty": 140
+     },
+     {
+      "id": "t-9",
+      "updatedAt": 1700000000008,
+      "deleted": false,
+      "price": 1250,
+      "qty": 40
+     }
+    ]
+   }
+  }
+ ],
+ "parseNum": [
+  [
+   "١٢٣٤",
+   1234
+  ],
+  [
+   "1,234.5",
+   1234.5
+  ],
+  [
+   "١٬٢٣٤٫٥",
+   1234.5
+  ],
+  [
+   "abc",
+   0
+  ],
+  [
+   "",
+   0
+  ],
+  [
+   "  12 ",
+   12
+  ],
+  [
+   "۱۲۳",
+   123
+  ],
+  [
+   "-5",
+   -5
+  ]
+ ],
+ "fmt": [
+  [
+   1234567,
+   "1,234,567"
+  ],
+  [
+   -156450,
+   "-156,450"
+  ],
+  [
+   -0.001,
+   "0"
+  ],
+  [
+   1234.5,
+   "1,234.5"
+  ],
+  [
+   1234.567,
+   "1,234.57"
+  ],
+  [
+   0,
+   "0"
+  ],
+  [
+   2845,
+   "2,845"
+  ]
+ ],
+ "availableFor": [
+  {
+   "db": "demo",
+   "productId": "p-7",
+   "exclude": null,
+   "expected": 0
+  },
+  {
+   "db": "demo",
+   "productId": "p-7",
+   "exclude": "t-14",
+   "expected": 35
+  },
+  {
+   "db": "edge",
+   "productId": "kg",
+   "exclude": null,
+   "expected": 10.25
+  }
+ ],
+ "lastPrice": [
+  {
+   "db": "demo",
+   "productId": "p-2",
+   "type": "sell",
+   "expected": 900
+  },
+  {
+   "db": "demo",
+   "productId": "p-2",
+   "type": "buy",
+   "expected": 808
+  },
+  {
+   "db": "demo",
+   "productId": "p-3",
+   "type": "buy",
+   "expected": null
+  }
+ ]
+}

@@ -1,0 +1,77 @@
+using Makhzan.Core.Model;
+
+namespace Makhzan.Core.Logic;
+
+/// <summary>قواعد دفتر الحركات: المتوفر، آخر سعر، ومنع الكميات السالبة.</summary>
+public static class Ledger
+{
+    /// <summary>المتوفر لصنف مع استثناء حركة (عند تعديلها).</summary>
+    public static decimal AvailableFor(Database db, string productId, string? excludeTransactionId = null)
+    {
+        decimal q = 0;
+        foreach (var t in db.Transactions)
+        {
+            if (t.Deleted || t.ProductId != productId || t.Id == excludeTransactionId)
+            {
+                continue;
+            }
+
+            q += t.Type == TransactionType.Buy ? t.Qty : -t.Qty;
+        }
+
+        return Numbers.R2(q);
+    }
+
+    /// <summary>آخر سعر استُعمل لصنف ونوع حركة (الأحدث تعديلاً)، أو null.</summary>
+    public static decimal? LastPrice(Database db, string productId, TransactionType type)
+    {
+        Transaction? best = null;
+        foreach (var t in db.Transactions)
+        {
+            if (t.Deleted || t.ProductId != productId || t.Type != type)
+            {
+                continue;
+            }
+
+            if (best is null || t.UpdatedAt >= best.UpdatedAt)
+            {
+                best = t;
+            }
+        }
+
+        return best?.Price;
+    }
+
+    /// <summary>
+    /// هل تجعل هذه الحركة (بعد إضافتها/تعديلها/حذفها) متوفر أي صنف سالباً؟
+    /// يُرجع معرّف أول صنف يصبح سالباً، أو null إن كان كل شيء سليماً.
+    /// </summary>
+    /// <param name="candidate">النسخة الجديدة للحركة (Deleted=true لحالة الحذف).</param>
+    /// <param name="oldProductId">صنف الحركة قبل التعديل إن تغيّر الصنف.</param>
+    public static string? ProductGoingNegative(Database db, Transaction candidate, string? oldProductId = null)
+    {
+        var list = db.Transactions.Where(t => !t.Deleted && t.Id != candidate.Id).ToList();
+        if (!candidate.Deleted)
+        {
+            list.Add(candidate);
+        }
+
+        var ids = new List<string> { candidate.ProductId };
+        if (oldProductId is not null && !ids.Contains(oldProductId))
+        {
+            ids.Add(oldProductId);
+        }
+
+        foreach (var id in ids)
+        {
+            var q = list.Where(t => t.ProductId == id)
+                .Sum(t => t.Type == TransactionType.Buy ? t.Qty : -t.Qty);
+            if (Numbers.R2(q) < 0)
+            {
+                return id;
+            }
+        }
+
+        return null;
+    }
+}

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Makhzan.Core</RootNamespace>
+    <AssemblyName>Makhzan.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Makhzan.Core.Tests" />
+  </ItemGroup>
+</Project>
