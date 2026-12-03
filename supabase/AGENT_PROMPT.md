@@ -56,7 +56,7 @@ Database → Extensions: enable **`pg_cron`** and **`pg_net`** (keep the default
 
 ## Step 3 — Install the backend
 SQL Editor → New query → load `BASE/setup_all.sql` (see "How to get a file in") → Run.
-Expected: `Success. No rows returned`. (NOTICE messages are fine.) If it fails: report the exact error and STOP the steps that depend on it (4–11 all do); you may re-run once (it is transactional and idempotent).
+Expected: `Success. No rows returned`. (NOTICE messages are fine.) If it fails: report the exact error and STOP the steps that depend on it (5–11; Steps 2 and 4 do not); you may re-run once (it is transactional and idempotent).
 Then run this sanity query:
 ```sql
 select (select count(*) from information_schema.tables where table_schema = 'app') as app_tables,
