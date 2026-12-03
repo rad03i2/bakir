@@ -2,6 +2,7 @@ package com.bakir.makhzan.presentation
 
 import com.bakir.makhzan.core.cloud.Access
 import com.bakir.makhzan.core.cloud.MeInfo
+import com.bakir.makhzan.core.cloud.ReceiptNumbers
 import com.bakir.makhzan.core.cloud.SyncHost
 import com.bakir.makhzan.core.cloud.SyncState
 import com.bakir.makhzan.core.cloud.SyncStateStore
@@ -11,7 +12,10 @@ import com.bakir.makhzan.core.logic.InventoryCalculator
 import com.bakir.makhzan.core.logic.InventoryReport
 import com.bakir.makhzan.core.model.Database
 import com.bakir.makhzan.core.model.Money
+import com.bakir.makhzan.core.model.Customer
 import com.bakir.makhzan.core.model.Product
+import com.bakir.makhzan.core.model.Truck
+import java.math.BigDecimal
 import com.bakir.makhzan.core.storage.DatabaseStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +49,14 @@ data class AppState(val db: Database, val report: InventoryReport, val access: A
     val currency: String get() = Money.SYMBOL
     val activeProducts: List<Product> get() = db.products.filter { !it.deleted }
     fun product(id: String): Product? = db.products.firstOrNull { it.id == id && !it.deleted }
+    fun customer(id: String): Customer? = db.customers.firstOrNull { it.id == id && !it.deleted }
+    fun truck(id: String): Truck? = db.trucks.firstOrNull { it.id == id && !it.deleted }
+    val activeCustomers: List<Customer> get() = db.customers.filter { !it.deleted }
+    val me: MeInfo? get() = access.me
+    val shopName: String get() = db.settings.shopName
+
+    fun accountOf(customerId: String): CustomerAccount =
+        accounts[customerId] ?: CustomerAccount(customerId, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null, null, null, 0)
 
     /** حسابات الزبائن (تُحسب عند أول طلب فقط لأنها أثقل من تقرير المخزن). */
     val accounts: Map<String, CustomerAccount> by lazy { CustomerAccounts.computeAll(db, today).associateBy { it.customerId } }
@@ -81,6 +93,32 @@ class AppModel(
     fun now(): Long = synchronized(lock) {
         lastStamp = maxOf(clock.nowMs() + offset, lastStamp + 1)
         lastStamp
+    }
+
+    /** رقم وصل جديد «رمز-الجهاز-0001». */
+    fun nextReceiptNo(): String = ReceiptNumbers.next(db, syncState)
+
+    /** بيانات محلية قديمة (قبل الحسابات): هل فيها سجلات؟ */
+    val hasLocalRecords: Boolean
+        get() = db.products.isNotEmpty() || db.customers.isNotEmpty() || db.trucks.isNotEmpty() || db.transactions.isNotEmpty() || db.payments.isNotEmpty()
+
+    /** أول دخول مع بيانات قديمة على الجهاز: يعلّم كل سجل للرفع إلى السحابة. */
+    fun adoptLocalData(): Unit = synchronized(lock) {
+        syncState.markDiff(Database.empty(db.deviceId), db)
+        syncStore?.save(syncState)
+    }
+
+    /** يمسح كل بيانات المحل من هذا الجهاز (عند الخروج من الحساب). */
+    fun wipe(): String? = synchronized(lock) {
+        syncState.reset()
+        syncStore?.save(syncState)
+        _state.value = AppState.of(Database.empty(db.deviceId), Access.NONE, clock.today())
+        try {
+            store.save(db)
+            null
+        } catch (e: IOException) {
+            "تعذّر حفظ البيانات: ${e.message}"
+        }
     }
 
     /** يطبّق تغييراً من المستخدم ويحفظ. يُرجع رسالة خطأ إن فشل الحفظ (البيانات تبقى محدّثة في الذاكرة). */

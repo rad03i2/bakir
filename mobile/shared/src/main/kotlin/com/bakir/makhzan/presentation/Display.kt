@@ -35,6 +35,28 @@ object Display {
     /** أول حرف أو رقم من الاسم (لصورة الصنف الرمزية): «بطل 500ml» → «ب». */
     fun initial(name: String): String = name.trim().firstOrNull { it.isLetterOrDigit() }?.toString() ?: "؟"
 
+    /** مبلغ مع رمز العملة: «9,000 د.ع». */
+    fun money(v: BigDecimal): String = Numbers.format(v) + " " + com.bakir.makhzan.core.model.Money.SYMBOL
+
+    fun date(d: java.time.LocalDate): String = d.toString()
+
+    /** اسم الدخول للعرض: البريد الداخلي لأسماء المستخدمين يُعرض اسماً فقط. */
+    fun login(email: String): String {
+        val suffix = "@" + com.bakir.makhzan.core.cloud.CloudConfig.USERNAME_DOMAIN
+        return if (email.endsWith(suffix, ignoreCase = true)) email.dropLast(suffix.length) else email
+    }
+
+    /** ok / low / out / none: يحدد لون الشارات. */
+    fun statusKind(s: StockStatus): String = when (s) {
+        StockStatus.Ok -> "ok"
+        StockStatus.Low -> "low"
+        StockStatus.Out, StockStatus.Negative -> "out"
+        StockStatus.None -> "none"
+    }
+
+    /** pos / neg / zero: لون الأرقام. */
+    fun signKind(v: BigDecimal): String = when (sign(v)) { 1 -> "pos"; -1 -> "neg"; else -> "zero" }
+
     /** الإشارة: 1 موجب، -1 سالب، 0 صفر (لتلوين الأرقام). */
     fun sign(v: BigDecimal): Int = Numbers.r2(v).signum()
 }

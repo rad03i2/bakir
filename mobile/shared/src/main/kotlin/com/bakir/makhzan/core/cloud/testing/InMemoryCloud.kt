@@ -45,6 +45,9 @@ class InMemoryCloud {
     private var deviceCount = 0
 
     @Volatile var online = true
+
+    /** خطأ يُرمى من كل الطلبات (لمحاكاة جلسة منتهية أو حساب معطَّل). */
+    @Volatile var failure: CloudException? = null
     var pushCalls = 0
     var pullCalls = 0
     var serverOffsetMs = 0L
@@ -96,6 +99,7 @@ class InMemoryCloud {
         private val me: MeInfo get() = users.getValue(email)
 
         private fun gate() {
+            failure?.let { throw it }
             if (!online) throw CloudException(CloudErrorKind.Network, "offline")
         }
 

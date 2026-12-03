@@ -39,6 +39,8 @@ private class FakeClock : Clock {
 private fun model(demo: Boolean = false, store: MemoryStore = MemoryStore()): AppModel {
     val clock = FakeClock()
     val m = AppModel.load(store, clock)
+    // مدير بكل الصلاحيات (يرى الأسعار المالية)
+    m.setMe(com.bakir.makhzan.core.cloud.MeInfo(userId = "u", role = "manager", effectivePermissions = listOf("finance.view", "products.view", "sales.create", "purchases.create")))
     if (demo) m.commit { SampleData.addTo(it, m.now(), m.clock.today()) }
     return m
 }

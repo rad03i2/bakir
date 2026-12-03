@@ -4,6 +4,7 @@ import com.bakir.makhzan.core.logic.Ledger
 import com.bakir.makhzan.core.logic.Numbers
 import com.bakir.makhzan.core.model.Database
 import com.bakir.makhzan.core.model.Product
+import com.bakir.makhzan.core.model.Truck
 import com.bakir.makhzan.core.model.Transaction
 import com.bakir.makhzan.core.model.TransactionType
 import java.math.BigDecimal
@@ -45,7 +46,7 @@ data class ProductFormResult(val product: Product? = null, val nameError: String
 
 object ProductFormLogic {
     /** يتحقق من النموذج ويبني الصنف (جديداً أو معدّلاً). لا يحفظ شيئاً. */
-    fun validate(form: ProductForm, db: Database, editing: Product?, now: Long, newId: () -> String): ProductFormResult {
+    fun validate(form: ProductForm, db: Database, editing: Product?, now: Long, newId: () -> String, showBuyPrice: Boolean = true): ProductFormResult {
         val name = form.name.trim()
         if (name.isEmpty()) return ProductFormResult(nameError = "اكتب اسم الصنف")
         if (db.products.any { !it.deleted && it.id != editing?.id && it.name.trim() == name }) {
@@ -57,7 +58,7 @@ object ProductFormLogic {
                 name = name,
                 unit = form.unit.trim().ifEmpty { "قطعة" },
                 perPallet = Numbers.parse(form.perPallet),
-                buyPrice = Numbers.parse(form.buyPrice),
+                buyPrice = if (showBuyPrice) Numbers.parse(form.buyPrice) else editing?.buyPrice ?: BigDecimal.ZERO,
                 sellPrice = Numbers.parse(form.sellPrice),
                 minStock = Numbers.parse(form.minStock),
                 color = form.color,
@@ -73,6 +74,13 @@ object ProductFormLogic {
 
 // ------------------------------------------------------------------ الحركة
 
+/** خيار «زبون نقدي» (بلا حساب) في قائمة الزبائن عند البيع. */
+data class CustomerChoice(val id: String?, val name: String)
+
+/**
+ * نموذج الشراء/البيع. في البيع يمكن اختيار زبون مسجَّل ودفع جزء من الإجمالي (الباقي دين عليه): [paid] فارغ = دفع كامل.
+ * في وضع «بند شاحنة» ([truckId]) يُسجَّل شراءً مرتبطاً بالشاحنة (تاريخه ومورده منها) فيدخل المخزون تلقائياً.
+ */
 data class TransactionForm(
     val type: TransactionType = TransactionType.Buy,
     val productId: String? = null,
@@ -81,10 +89,13 @@ data class TransactionForm(
     val date: LocalDate = LocalDate.now(),
     val party: String = "",
     val note: String = "",
+    val customerId: String? = null,
+    val paid: String = "",
+    val truckId: String? = null,
 )
 
-data class TransactionFormErrors(val product: String? = null, val qty: String? = null, val price: String? = null) {
-    val any: Boolean get() = product != null || qty != null || price != null
+data class TransactionFormErrors(val product: String? = null, val qty: String? = null, val price: String? = null, val paid: String? = null) {
+    val any: Boolean get() = product != null || qty != null || price != null || paid != null
 }
 
 data class TransactionFormResult(val transaction: Transaction? = null, val errors: TransactionFormErrors = TransactionFormErrors()) {
@@ -93,21 +104,50 @@ data class TransactionFormResult(val transaction: Transaction? = null, val error
 
 object TransactionFormLogic {
     /** نموذج جديد على صنف (أو أول صنف) بسعره الافتراضي. */
-    fun newForm(state: AppState, type: TransactionType, productId: String?, today: LocalDate): TransactionForm {
+    fun newForm(state: AppState, type: TransactionType, productId: String?, today: LocalDate, customerId: String? = null, truck: Truck? = null): TransactionForm {
         val p = state.activeProducts.firstOrNull { it.id == productId } ?: state.activeProducts.firstOrNull()
-        return TransactionForm(type = type, productId = p?.id, price = p?.let { defaultPrice(state.db, it, type) } ?: "", date = today)
+        val t = if (truck != null) TransactionType.Buy else type
+        return TransactionForm(
+            type = t, productId = p?.id, price = p?.let { defaultPrice(state, it, t) } ?: "", date = truck?.arrivedOn ?: today,
+            customerId = if (t == TransactionType.Sell) customerId else null, truckId = truck?.id,
+        )
     }
 
     fun fromTransaction(t: Transaction) = TransactionForm(
         type = t.type, productId = t.productId, qty = Numbers.plain(t.qty), price = Numbers.plain(t.price),
-        date = t.date, party = t.party, note = t.note,
+        date = t.date, party = t.party, note = t.note, customerId = t.customerId, paid = t.paidAmount?.let { Numbers.plain(it) } ?: "", truckId = t.truckId,
     )
 
-    /** آخر سعر استُعمل لهذا الصنف/النوع، وإلا السعر الافتراضي للصنف. */
-    fun defaultPrice(db: Database, p: Product, type: TransactionType): String =
-        opt(Ledger.lastPrice(db, p.id, type) ?: if (type == TransactionType.Buy) p.buyPrice else p.sellPrice)
+    /** سعر الشراء يُدخَل لمن يملك finance.view فقط (غيره يسجّل الكمية بسعر صفر). */
+    fun showPrice(state: AppState, form: TransactionForm): Boolean = form.type == TransactionType.Sell || state.access.canSeeFinance
 
-    fun total(form: TransactionForm): BigDecimal = Numbers.parse(form.qty) * Numbers.parse(form.price)
+    /** آخر سعر استُعمل لهذا الصنف/النوع، وإلا السعر الافتراضي للصنف (بلا سعر شراء لمن لا يرى المالية). */
+    fun defaultPrice(state: AppState, p: Product, type: TransactionType): String =
+        if (type == TransactionType.Buy && !state.access.canSeeFinance) ""
+        else opt(Ledger.lastPrice(state.db, p.id, type) ?: if (type == TransactionType.Buy) p.buyPrice else p.sellPrice)
+
+    fun total(form: TransactionForm): BigDecimal = Numbers.r2(Numbers.parse(form.qty) * Numbers.parse(form.price))
+
+    /** المدفوع الفعلي: الإجمالي إن تُرك الحقل فارغاً. */
+    fun paidOf(form: TransactionForm): BigDecimal = if (form.paid.isBlank()) total(form) else Numbers.parse(form.paid)
+
+    fun remaining(form: TransactionForm): BigDecimal = (total(form) - paidOf(form)).max(BigDecimal.ZERO)
+
+    /** عرض خانة الزبون/المدفوع: بيع لزبون مسجَّل ولمن يرى الزبائن. */
+    fun showCustomer(state: AppState, form: TransactionForm): Boolean =
+        form.type == TransactionType.Sell && form.truckId == null && state.access.canViewCustomers && state.activeCustomers.isNotEmpty()
+
+    fun customerChoices(state: AppState): List<CustomerChoice> =
+        listOf(CustomerChoice(null, "زبون نقدي (بلا حساب)")) + state.activeCustomers.sortedBy { it.name.lowercase() }.map { CustomerChoice(it.id, it.name) }
+
+    /** تحذير تجاوز حدّ الدين (لا يمنع الحفظ). */
+    fun creditWarning(state: AppState, form: TransactionForm, editing: Transaction?): String? {
+        val cid = form.customerId ?: return null
+        val c = state.customer(cid) ?: return null
+        if (c.creditLimit.signum() <= 0 || form.type != TransactionType.Sell) return null
+        val current = state.accountOf(cid).balance - (if (editing?.customerId == cid) editing.remaining else BigDecimal.ZERO)
+        return if (current + remaining(form) > c.creditLimit) "يتجاوز حدّ الدين المسموح لهذا الزبون (${Display.num(c.creditLimit)} ${state.currency})" else null
+    }
 
     fun available(db: Database, form: TransactionForm, editingId: String?): BigDecimal? =
         form.productId?.let { Ledger.availableFor(db, it, editingId) }
@@ -119,17 +159,36 @@ object TransactionFormLogic {
 
     fun partyLabel(type: TransactionType) = if (type == TransactionType.Buy) "المورد (اختياري)" else "الزبون (اختياري)"
 
-    fun validate(state: AppState, form: TransactionForm, editing: Transaction?, now: Long, newId: () -> String): TransactionFormResult {
+    fun validate(
+        state: AppState, form: TransactionForm, editing: Transaction?, now: Long, newId: () -> String,
+        newReceiptNo: () -> String = { "" },
+    ): TransactionFormResult {
         val db = state.db
         val product = form.productId?.let { state.product(it) } ?: return TransactionFormResult(errors = TransactionFormErrors(product = "اختر الصنف"))
         val qty = Numbers.parse(form.qty)
-        val price = Numbers.parse(form.price)
+        val showPrice = showPrice(state, form)
+        val price = if (showPrice) Numbers.parse(form.price) else BigDecimal.ZERO
         if (qty.signum() <= 0) return TransactionFormResult(errors = TransactionFormErrors(qty = "اكتب كمية أكبر من صفر"))
-        if (form.price.isBlank() || price.signum() < 0) return TransactionFormResult(errors = TransactionFormErrors(price = "اكتب السعر"))
+        if (showPrice && (form.price.isBlank() || price.signum() < 0)) return TransactionFormResult(errors = TransactionFormErrors(price = "اكتب السعر"))
 
+        val total = Numbers.r2(qty * price)
+        val truck = form.truckId?.let { state.truck(it) }
+        val customerId = if (form.type == TransactionType.Sell && truck == null) form.customerId else null
+        var paidAmount: BigDecimal? = null
+        if (customerId != null && form.paid.isNotBlank()) {
+            val paid = Numbers.parse(form.paid)
+            if (paid.signum() < 0) return TransactionFormResult(errors = TransactionFormErrors(paid = "المبلغ المدفوع لا يكون سالباً"))
+            if (paid > total) return TransactionFormResult(errors = TransactionFormErrors(paid = "المدفوع أكبر من إجمالي الفاتورة"))
+            paidAmount = if (paid.compareTo(total) == 0) null else paid
+        }
+        val customerName = customerId?.let { state.customer(it)?.name }
+        val receipt = editing?.receiptNo?.takeIf { it.isNotEmpty() } ?: if (form.type == TransactionType.Sell) newReceiptNo() else ""
         val tx = Transaction(
             id = editing?.id ?: newId(), type = form.type, productId = product.id, qty = qty, price = price,
-            date = form.date, party = form.party.trim(), note = form.note.trim(), updatedAt = now,
+            date = truck?.arrivedOn ?: form.date,
+            party = if (truck != null) truck.supplier else customerName ?: form.party.trim(),
+            note = form.note.trim(), customerId = customerId, paidAmount = paidAmount,
+            truckId = truck?.id ?: editing?.truckId, receiptNo = receipt, deviceId = editing?.deviceId, updatedAt = now,
         )
         Ledger.productGoingNegative(db, tx, editing?.productId)?.let { pid ->
             val name = state.product(pid)?.name
