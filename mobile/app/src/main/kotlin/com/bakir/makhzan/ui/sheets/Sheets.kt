@@ -79,7 +79,7 @@ import java.time.ZoneOffset
 // ================================================================== غلاف مشترك
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditorSheet(
+internal fun EditorSheet(
     title: String,
     subtitle: String?,
     onDismiss: () -> Unit,
@@ -116,7 +116,7 @@ private fun EditorSheet(
 }
 
 @Composable
-private fun PrimaryButton(text: String, @DrawableRes icon: Int, onClick: () -> Unit, color: Color = Mk.c.brand) {
+internal fun PrimaryButton(text: String, @DrawableRes icon: Int, onClick: () -> Unit, color: Color = Mk.c.brand) {
     Button(
         onClick = onClick, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
@@ -128,7 +128,7 @@ private fun PrimaryButton(text: String, @DrawableRes icon: Int, onClick: () -> U
 }
 
 @Composable
-private fun DangerLink(text: String, onClick: () -> Unit) {
+internal fun DangerLink(text: String, onClick: () -> Unit) {
     val c = Mk.c
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.negSoft).clickable(onClick = onClick).padding(vertical = 14.dp),
@@ -150,6 +150,7 @@ fun ProductSheet(
     onSave: (ProductForm) -> ProductFormResult,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    showBuyPrice: Boolean = true,
 ) {
     val c = Mk.c
     var form by remember { mutableStateOf(initial) }
@@ -180,7 +181,7 @@ fun ProductSheet(
             ProductUnits.forEach { u -> FilterPill(u, form.unit == u, { form = form.copy(unit = u) }) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MkField(form.buyPrice, { form = form.copy(buyPrice = it) }, "سعر الشراء", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true, suffix = currency)
+            if (showBuyPrice) MkField(form.buyPrice, { form = form.copy(buyPrice = it) }, "سعر الشراء", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true, suffix = currency)
             MkField(form.sellPrice, { form = form.copy(sellPrice = it) }, "سعر البيع", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true, suffix = currency)
         }
         MkField(form.minStock, { form = form.copy(minStock = it) }, "حد التنبيه (اختياري)", keyboard = DecimalKeyboard, numeric = true, leading = Ph.Bell)
@@ -211,39 +212,61 @@ fun TransactionSheet(
     state: AppState,
     editing: Transaction?,
     initial: TransactionForm,
-    onSave: (TransactionForm) -> TransactionFormResult,
+    onSave: (TransactionForm, Boolean) -> TransactionFormResult,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
 ) {
     val c = Mk.c
     var form by remember { mutableStateOf(initial) }
     var errors by remember { mutableStateOf(TransactionFormErrors()) }
-    var pickDate by remember { mutableStateOf(false) }
+    var paidTouched by remember { mutableStateOf(initial.paid.isNotBlank()) }
 
+    val truck = form.truckId?.let { state.truck(it) }
     val product = form.productId?.let { state.product(it) }
     val available = TransactionFormLogic.available(state.db, form, editing?.id)
     val overdraw = TransactionFormLogic.isOverdraw(state.db, form, editing?.id)
     val isBuy = form.type == TransactionType.Buy
     val accent = if (isBuy) c.purchase else c.sale
+    val showPrice = TransactionFormLogic.showPrice(state, form)
+    val showCustomer = TransactionFormLogic.showCustomer(state, form)
+    val customerPicked = showCustomer && form.customerId != null
+    val warning = TransactionFormLogic.creditWarning(state, form, editing)
+    val canToggleType = truck == null && editing == null && state.access.canSell && state.access.canBuy
 
     fun repriced(f: TransactionForm): TransactionForm {
         val p = f.productId?.let { state.product(it) } ?: return f
-        return f.copy(price = TransactionFormLogic.defaultPrice(state.db, p, f.type))
+        return f.copy(price = TransactionFormLogic.defaultPrice(state, p, f.type))
     }
 
     EditorSheet(
-        title, if (isBuy) "تسجيل شراء بضاعة جديدة" else "تسجيل عملية بيع", onDismiss,
+        title,
+        when {
+            truck != null -> "بند من شاحنة ${truck.truckNo.ifEmpty { Display.date(truck.arrivedOn) }} — يدخل المخزن تلقائياً"
+            isBuy -> "تسجيل شراء بضاعة جديدة"
+            else -> "تسجيل عملية بيع"
+        },
+        onDismiss,
         footer = {
-            PrimaryButton(if (isBuy) "حفظ الشراء" else "حفظ البيع", if (isBuy) Ph.ShoppingCart else Ph.HandCoins, {
-                val r = onSave(form)
-                if (r.ok) onDismiss() else errors = r.errors
-            }, color = accent)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PrimaryButton(if (isBuy) "حفظ الشراء" else "حفظ البيع", if (isBuy) Ph.ShoppingCart else Ph.HandCoins, {
+                    val r = onSave(form, false)
+                    if (r.ok) onDismiss() else errors = r.errors
+                }, color = accent)
+                if (customerPicked) {
+                    OutlinedSheetButton("حفظ وإرسال الوصل", Ph.Receipt) {
+                        val r = onSave(form, true)
+                        if (r.ok) onDismiss() else errors = r.errors
+                    }
+                }
+            }
         },
     ) {
-        SegmentedControl(
-            listOf(TransactionType.Buy to "شراء", TransactionType.Sell to "بيع"), form.type, { form = repriced(form.copy(type = it)) },
-            thumbColor = { if (it == TransactionType.Buy) c.purchase else c.sale },
-        )
+        if (canToggleType) {
+            SegmentedControl(
+                listOf(TransactionType.Buy to "شراء", TransactionType.Sell to "بيع"), form.type, { form = repriced(form.copy(type = it, customerId = null, paid = "")) },
+                thumbColor = { if (it == TransactionType.Buy) c.purchase else c.sale },
+            )
+        }
 
         // اختيار الصنف
         var menu by remember { mutableStateOf(false) }
@@ -282,31 +305,79 @@ fun TransactionSheet(
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MkField(form.qty, { form = form.copy(qty = it); errors = errors.copy(qty = null) }, "الكمية", Modifier.weight(1f), error = errors.qty, keyboard = DecimalKeyboard, numeric = true, leading = Ph.Stack)
-            MkField(form.price, { form = form.copy(price = it); errors = errors.copy(price = null) }, "السعر للوحدة", Modifier.weight(1f), error = errors.price, keyboard = DecimalKeyboard, numeric = true, suffix = state.currency)
+            if (showPrice) {
+                MkField(form.price, { form = form.copy(price = it); errors = errors.copy(price = null) }, "السعر للوحدة", Modifier.weight(1f), error = errors.price, keyboard = DecimalKeyboard, numeric = true, suffix = state.currency)
+            }
         }
 
         // الإجمالي
-        val totalBg = if (overdraw) c.negSoft else if (isBuy) c.purchaseSoft else c.saleSoft
-        val totalFg = if (overdraw) c.neg else accent
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(totalBg).padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("الإجمالي", style = MaterialTheme.typography.labelMedium, color = totalFg.copy(alpha = 0.8f))
-                if (overdraw) Text("أكبر من المتوفر", style = MaterialTheme.typography.labelSmall, color = c.neg)
+        if (showPrice) {
+            val totalBg = if (overdraw) c.negSoft else if (isBuy) c.purchaseSoft else c.saleSoft
+            val totalFg = if (overdraw) c.neg else accent
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(totalBg).padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("الإجمالي", style = MaterialTheme.typography.labelMedium, color = totalFg.copy(alpha = 0.8f))
+                    if (overdraw) Text("أكبر من المتوفر", style = MaterialTheme.typography.labelSmall, color = c.neg)
+                }
+                NumText(Display.num(TransactionFormLogic.total(form)), color = totalFg, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.width(6.dp))
+                Text(state.currency, color = totalFg.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
             }
-            NumText(Display.num(TransactionFormLogic.total(form)), color = totalFg, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.width(6.dp))
-            Text(state.currency, color = totalFg.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1f)) {
-                MkField(form.date.toString(), {}, "التاريخ", readOnly = true, leading = Ph.CalendarBlank, numeric = true)
-                Box(Modifier.matchParentSizeCompat().clickable { pickDate = true })
+        // زبون مسجَّل ودفعة جزئية (الباقي دين)
+        if (showCustomer) {
+            val choices = TransactionFormLogic.customerChoices(state)
+            var cmenu by remember { mutableStateOf(false) }
+            val chosen = choices.firstOrNull { it.id == form.customerId } ?: choices.first()
+            Box {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surfaceAlt).clickable { cmenu = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    IconTile(Ph.Users, c.brand, c.brandSoft, size = 44.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text("الزبون", style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
+                        Text(chosen.name, style = MaterialTheme.typography.titleSmall, color = c.ink)
+                    }
+                    Ic(Ph.CaretDown, size = 18.dp, tint = c.inkFaint)
+                }
+                DropdownMenu(expanded = cmenu, onDismissRequest = { cmenu = false }) {
+                    choices.forEach { ch ->
+                        DropdownMenuItem(text = { Text(ch.name) }, onClick = { form = form.copy(customerId = ch.id, paid = if (ch.id == null) "" else form.paid); cmenu = false })
+                    }
+                }
             }
-            MkField(form.party, { form = form.copy(party = it) }, TransactionFormLogic.partyLabel(form.type), Modifier.weight(1f), leading = Ph.User)
+        }
+        if (customerPicked && showPrice) {
+            val total = TransactionFormLogic.total(form)
+            val paidText = if (paidTouched) form.paid else if (total.signum() == 0) "" else com.bakir.makhzan.core.logic.Numbers.plain(total)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MkField(paidText, { paidTouched = true; form = form.copy(paid = it); errors = errors.copy(paid = null) }, "المدفوع الآن", Modifier.weight(1f), error = errors.paid, keyboard = DecimalKeyboard, numeric = true, suffix = state.currency)
+                Column(
+                    Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp)).background(if (TransactionFormLogic.remaining(form.copy(paid = paidText)).signum() > 0) c.negSoft else c.saleSoft).padding(horizontal = 14.dp),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text("المتبقي دين", style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
+                    NumText(Display.num(TransactionFormLogic.remaining(form.copy(paid = paidText))), fontWeight = FontWeight.Bold, color = c.ink, style = MaterialTheme.typography.titleSmall)
+                }
+            }
+            warning?.let {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.warnSoft).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Ic(Ph.Warning, size = 20.dp, tint = c.warn)
+                    Text(it, color = c.ink, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+
+        if (truck == null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DateField(form.date, { form = form.copy(date = it) }, "التاريخ", Modifier.weight(1f))
+                if (!customerPicked) MkField(form.party, { form = form.copy(party = it) }, TransactionFormLogic.partyLabel(form.type), Modifier.weight(1f), leading = Ph.User)
+            }
         }
         MkField(form.note, { form = form.copy(note = it) }, "ملاحظة (اختياري)", leading = Ph.NotePencil)
 
@@ -315,35 +386,63 @@ fun TransactionSheet(
             DangerLink("حذف هذه الحركة", onDelete)
         }
     }
+}
 
-    if (pickDate) {
-        val ps = rememberDatePickerState(initialSelectedDateMillis = form.date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+/** حقل تاريخ للقراءة فقط ينقر فيفتح منتقي التاريخ. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DateField(value: java.time.LocalDate, onChange: (java.time.LocalDate) -> Unit, label: String, modifier: Modifier = Modifier) {
+    var pick by remember { mutableStateOf(false) }
+    Box(modifier) {
+        MkField(value.toString(), {}, label, readOnly = true, leading = Ph.CalendarBlank, numeric = true)
+        Box(Modifier.matchParentSizeCompat().clickable { pick = true })
+    }
+    if (pick) {
+        val ps = rememberDatePickerState(initialSelectedDateMillis = value.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
         DatePickerDialog(
-            onDismissRequest = { pickDate = false },
+            onDismissRequest = { pick = false },
             confirmButton = {
                 TextButton(onClick = {
-                    ps.selectedDateMillis?.let { ms -> form = form.copy(date = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()) }
-                    pickDate = false
+                    ps.selectedDateMillis?.let { ms -> onChange(Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()) }
+                    pick = false
                 }) { Text("موافق", fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = { pickDate = false }) { Text("إلغاء") } },
+            dismissButton = { TextButton(onClick = { pick = false }) { Text("إلغاء") } },
         ) { DatePicker(state = ps) }
+    }
+}
+
+@Composable
+internal fun OutlinedSheetButton(text: String, @DrawableRes icon: Int, onClick: () -> Unit) {
+    val c = Mk.c
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        Modifier.fillMaxWidth().height(52.dp).clip(shape).border(1.5.dp, c.brand, shape).clickable(onClick = onClick),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Ic(icon, size = 21.dp, tint = c.brand)
+        Spacer(Modifier.width(10.dp))
+        Text(text, color = c.brand, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     }
 }
 
 /** يغطي حقل التاريخ كاملاً بطبقة قابلة للنقر (الحقل للقراءة فقط). */
 @Composable
-private fun Modifier.matchParentSizeCompat(): Modifier = this.fillMaxWidth().height(56.dp)
+internal fun Modifier.matchParentSizeCompat(): Modifier = this.fillMaxWidth().height(56.dp)
 
 // ================================================================== قائمة الإضافة السريعة
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuickAddSheet(onBuy: () -> Unit, onSell: () -> Unit, onProduct: () -> Unit, onDismiss: () -> Unit) {
+fun QuickAddSheet(state: AppState, onTruck: () -> Unit, onBuy: () -> Unit, onSell: () -> Unit, onPayment: () -> Unit, onCustomer: () -> Unit, onProduct: () -> Unit, onDismiss: () -> Unit) {
     val c = Mk.c
+    val a = state.access
     EditorSheet("إضافة سريعة", "ماذا تريد أن تسجّل الآن؟", onDismiss, footer = {}) {
-        QuickRow("تسجيل شراء", "بضاعة جديدة دخلت المخزن", Ph.ShoppingCart, c.purchase, c.purchaseSoft, onBuy)
-        QuickRow("تسجيل بيع", "عملية بيع لزبون", Ph.HandCoins, c.sale, c.saleSoft, onSell)
-        QuickRow("صنف جديد", "أضف منتجاً إلى قائمة الأصناف", Ph.Package, c.brand, c.brandSoft, onProduct)
+        if (a.canCreateTrucks) QuickRow("شاحنة وصلت", "سجّل الشاحنة ثم أضف بنودها", Ph.Truck, c.purchase, c.purchaseSoft, onTruck)
+        if (a.canSell) QuickRow("تسجيل بيع", "عملية بيع لزبون نقدي أو بالآجل", Ph.HandCoins, c.sale, c.saleSoft, onSell)
+        if (a.canBuy) QuickRow("تسجيل شراء", "بضاعة جديدة دخلت المخزن", Ph.ShoppingCart, c.purchase, c.purchaseSoft, onBuy)
+        if (a.canCreatePayments && a.canViewCustomers) QuickRow("تسديد من زبون", "سجّل مبلغاً قبضته من دين زبون", Ph.Receipt, c.brand, c.brandSoft, onPayment)
+        if (a.canCreateCustomers) QuickRow("زبون جديد", "اسمه وهاتفه ودينه السابق", Ph.UserPlus, c.brand, c.brandSoft, onCustomer)
+        if (a.canCreateProducts) QuickRow("صنف جديد", "أضف منتجاً إلى قائمة الأصناف", Ph.Package, c.warn, c.warnSoft, onProduct)
         Spacer(Modifier.height(8.dp))
     }
 }

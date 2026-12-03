@@ -58,7 +58,7 @@ import com.bakir.makhzan.ui.theme.Ph
 import java.math.BigDecimal
 import java.time.LocalDate
 
-class TransactionsActions(val onEdit: (Transaction) -> Unit, val onExport: () -> Unit)
+class TransactionsActions(val onEdit: (Transaction) -> Unit, val onBack: () -> Unit)
 
 private val HPad = 18.dp
 
@@ -68,15 +68,14 @@ fun TransactionsScreen(state: AppState, today: LocalDate, actions: TransactionsA
     var type by rememberSaveable { mutableStateOf(TypeFilter.All) }
     var productId by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
+    val finance = state.access.canSeeFinance
     val filter = TransactionFilter(type, productId, query)
     val groups = remember(state, filter, today) { TransactionList.groups(state, filter, today) }
     val summary = remember(state, filter) { TransactionList.build(state, filter).summary }
 
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            ScreenHeader("الحركات", summary, Modifier.statusBarsPadding()) {
-                RoundIconButton(Ph.DownloadSimple, "تصدير", actions.onExport)
-            }
+            ScreenHeader("الحركات", if (finance) summary else "${Display.num(BigDecimal(groups.sumOf { it.items.size }))} حركة", Modifier.statusBarsPadding(), onBack = actions.onBack)
         }
         item {
             SegmentedControl(
@@ -99,12 +98,12 @@ fun TransactionsScreen(state: AppState, today: LocalDate, actions: TransactionsA
             }
         }
         groups.forEach { g ->
-            item(key = "h-${g.date}") { GroupHeader(g, state.currency, Modifier.padding(horizontal = HPad + 4.dp)) }
+            item(key = "h-${g.date}") { GroupHeader(g, state.currency, finance, Modifier.padding(horizontal = HPad + 4.dp)) }
             item(key = "c-${g.date}") {
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
                     g.items.forEachIndexed { i, t ->
                         if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = c.outlineSoft)
-                        TransactionRow(t, onClick = { actions.onEdit(t.model) })
+                        TransactionRow(t, onClick = { actions.onEdit(t.model) }, showFinance = finance)
                     }
                 }
             }
@@ -113,13 +112,14 @@ fun TransactionsScreen(state: AppState, today: LocalDate, actions: TransactionsA
 }
 
 @Composable
-private fun GroupHeader(g: TransactionGroup, currency: String, modifier: Modifier) {
+private fun GroupHeader(g: TransactionGroup, currency: String, finance: Boolean, modifier: Modifier) {
     val c = Mk.c
     Row(modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(g.label, style = MaterialTheme.typography.titleSmall, color = c.ink)
         Spacer(Modifier.width(8.dp))
         Pill(Display.num(BigDecimal(g.items.size)), c.inkSoft, c.surfaceAlt)
         Spacer(Modifier.weight(1f))
+        if (!finance) return@Row
         val net = g.net
         val color = if (net.signum() > 0) c.sale else if (net.signum() < 0) c.neg else c.inkSoft
         NumText((if (net.signum() > 0) "+" else "") + Display.num(net) + " " + currency, color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Right)

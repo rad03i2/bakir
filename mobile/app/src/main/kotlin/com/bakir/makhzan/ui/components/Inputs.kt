@@ -46,6 +46,7 @@ fun MkField(
     placeholder: String? = null,
     suffix: String? = null,
     numeric: Boolean = false,
+    visual: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
 ) {
     val c = Mk.c
     val source = remember { MutableInteractionSource() }
@@ -62,7 +63,7 @@ fun MkField(
             placeholder = placeholder?.let { { Text(it) } },
             leadingIcon = leading?.let { { Ic(it, size = 20.dp, tint = if (focused) c.brand else c.inkSoft) } },
             trailingIcon = suffix?.let { { Text(it, color = c.inkFaint, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 4.dp)) } },
-            keyboardOptions = keyboard, interactionSource = source, shape = shape,
+            keyboardOptions = keyboard, interactionSource = source, shape = shape, visualTransformation = visual,
             textStyle = MaterialTheme.typography.bodyLarge.copy(
                 textDirection = if (numeric) TextDirection.Ltr else TextDirection.Content,
                 textAlign = if (numeric) TextAlign.Right else TextAlign.Unspecified,

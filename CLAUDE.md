@@ -18,7 +18,7 @@ releases/  ملفات exe و APK الجاهزة + SHA256SUMS.txt
 ```
 
 ## القاعدة الذهبية: تطابق اللغتين
-أي تغيير في **الحسابات أو الدمج أو CSV أو قواعد التحقق** يجب أن يُطبَّق في C# **و** Kotlin **و** المنطق المرجعي
+أي تغيير في **الحسابات أو الدمج أو الوصولات والتذكيرات أو قواعد التحقق** يجب أن يُطبَّق في C# **و** Kotlin **و** المنطق المرجعي
 (`legacy/web/js/core.js`)، ثم `node spec/generate.js` لتحديث `spec/vectors.json`.
 اختبارات اللغتين (`GoldenTests.cs` و`GoldenTest.kt`) تقرأ نفس الملف فيكشف أي اختلاف فوراً.
 الأرقام المالية بـ `decimal` (C#) و`BigDecimal` (Kotlin) — لا `double`. التقريب: نصف للأعلى (`Numbers.R2`).
@@ -35,7 +35,7 @@ supabase/tests/run_local.sh      # الباكند: الهجرات مرتين + 1
 supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql بعد أي تعديل على migrations/
 ```
 متطلبات: .NET 10 SDK، JDK 17+، Android SDK (`ANDROID_HOME`، منصة 36 وbuild-tools 35)، node.
-الإصدار في مكانين يجب أن يتطابقا: `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
+الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.4.0؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
 
 ## اختبارات الواجهة (تعمل كلها على لينكس)
 - **ويندوز / Avalonia**: `desktop/tests/Makhzan.App.Tests` يفتح `MainWindow` الحقيقي بلا شاشة (Avalonia.Headless + Skia).

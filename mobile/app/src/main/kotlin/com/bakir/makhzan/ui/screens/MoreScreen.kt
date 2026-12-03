@@ -2,204 +2,228 @@ package com.bakir.makhzan.ui.screens
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.bakir.makhzan.presentation.AppState
-import com.bakir.makhzan.presentation.lastChangeText
+import com.bakir.makhzan.presentation.SyncStatus
+import com.bakir.makhzan.presentation.SyncUi
+import com.bakir.makhzan.presentation.UpdateState
+import com.bakir.makhzan.presentation.UpdateUi
 import com.bakir.makhzan.ui.components.Ic
 import com.bakir.makhzan.ui.components.IconTile
-import com.bakir.makhzan.ui.components.MkField
 import com.bakir.makhzan.ui.components.NumText
 import com.bakir.makhzan.ui.components.Pill
 import com.bakir.makhzan.ui.components.ScreenHeader
 import com.bakir.makhzan.ui.components.SectionHeader
 import com.bakir.makhzan.ui.components.SurfaceCard
+import com.bakir.makhzan.ui.components.pressable
+import com.bakir.makhzan.ui.sheets.OutlinedSheetButton
+import com.bakir.makhzan.ui.sheets.PrimaryButton
 import com.bakir.makhzan.ui.theme.Mk
 import com.bakir.makhzan.ui.theme.Ph
 
 class MoreActions(
-    val onSaveSettings: (String, String) -> Unit,
-    val onExportInventory: () -> Unit,
-    val onExportTransactions: () -> Unit,
-    val onBackup: () -> Unit,
-    val onShareBackup: () -> Unit,
-    val onImport: () -> Unit,
-    val onLoadDemo: () -> Unit,
-    val onReset: () -> Unit,
+    val onSyncNow: () -> Unit,
+    val onFullResync: () -> Unit,
+    val onCheckUpdate: () -> Unit,
+    val onInstallUpdate: () -> Unit,
+    val onLogout: () -> Unit,
+    val onOpenTransactions: () -> Unit,
+    val onOpenTrucks: () -> Unit,
+    val onOpenUsers: () -> Unit,
+    val onOpenReminders: () -> Unit,
 )
 
 private val HPad = 18.dp
 
-/** رقم النسخة الحقيقي من الحزمة (versionName في build.gradle.kts) — لا نص مكتوب باليد يتقادم. */
+/**
+ * «المزيد»: الحساب وحالة المزامنة، روابط الصفحات الثانوية (الحركات، الشاحنات، المستخدمون، التذكيرات)،
+ * تحديث التطبيق، وتسجيل الخروج. لا تصدير ولا نسخ يدوي ولا بيانات محل: كل شيء سحابي ومزامَن تلقائياً.
+ */
 @Composable
-private fun rememberAppVersion(): String {
-    val context = LocalContext.current
-    return remember(context) {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0.3.0"
-    }
-}
-
-@Composable
-fun MoreScreen(state: AppState, dataPath: String, actions: MoreActions, modifier: Modifier = Modifier, version: String = rememberAppVersion(), listState: LazyListState = rememberLazyListState()) {
+fun MoreScreen(
+    state: AppState,
+    sync: SyncUi,
+    update: UpdateUi,
+    version: String,
+    deviceCode: String,
+    actions: MoreActions,
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+) {
     val c = Mk.c
-    var shop by rememberSaveable(state.db.settings.shopName) { mutableStateOf(state.db.settings.shopName) }
-    var cur by rememberSaveable(state.db.settings.currency) { mutableStateOf(state.db.settings.currency) }
-    val isEmpty = state.activeProducts.isEmpty()
-    val changed = shop.trim() != state.db.settings.shopName || cur.trim() != state.db.settings.currency
-
+    val me = state.me
+    val acc = state.access
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { ScreenHeader("المزيد", "الإعدادات والنسخ الاحتياطي والمزامنة", Modifier.statusBarsPadding()) }
+        item { ScreenHeader("المزيد", state.shopName, Modifier.statusBarsPadding()) }
 
+        // الحساب
         item {
             SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        IconTile(Ph.StorefrontFill, c.brand, c.brandSoft, size = 46.dp, radius = 15.dp)
-                        Column {
-                            Text("بيانات المحل", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                            Text("الاسم ورمز العملة يظهران في كل الشاشات", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
-                        }
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    IconTile(Ph.UserCircle, c.brand, c.brandSoft, size = 52.dp, radius = 17.dp, iconSize = 28.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(me?.fullName?.ifEmpty { null } ?: "حسابي", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                        Text(me?.email?.let { com.bakir.makhzan.presentation.Display.login(it) } ?: "", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
                     }
-                    MkField(shop, { shop = it }, "اسم المحل / المخزن", leading = Ph.Storefront)
-                    MkField(cur, { if (it.length <= 8) cur = it }, "رمز العملة", leading = Ph.CurrencyCircleDollar)
-                    Button(
-                        onClick = { actions.onSaveSettings(shop, cur) }, enabled = changed, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(vertical = 14.dp),
-                    ) { Text("حفظ التغييرات", fontWeight = FontWeight.Bold) }
+                    Pill(if (acc.isManager) "مدير" else "مشرف", if (acc.isManager) c.purchase else c.inkSoft, if (acc.isManager) c.purchaseSoft else c.surfaceAlt)
                 }
             }
         }
 
-        item {
-            Group("التصدير والنسخ الاحتياطي") {
-                SettingRow(Ph.FileCsv, "جدول المخزن (Excel)", "ملف CSV يفتح في إكسل بالعربية", c.sale, c.saleSoft, actions.onExportInventory)
-                Divider()
-                SettingRow(Ph.FileCsv, "الحركات (Excel)", "كل عمليات الشراء والبيع", c.sale, c.saleSoft, actions.onExportTransactions)
-                Divider()
-                SettingRow(Ph.FloppyDisk, "نسخة احتياطية كاملة", "ملف JSON بكل بياناتك في التنزيلات", c.brand, c.brandSoft, actions.onBackup)
-                Divider()
-                SettingRow(Ph.ShareNetwork, "مشاركة النسخة", "أرسلها عبر واتساب أو البريد", c.purchase, c.purchaseSoft, actions.onShareBackup)
-            }
-        }
-
+        // المزامنة
         item {
             SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        IconTile(Ph.Devices, c.purchase, c.purchaseSoft, size = 46.dp, radius = 15.dp)
-                        Column {
-                            Text("المزامنة بين الأجهزة", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                            Text("هاتفك وحاسوبك ببيانات واحدة", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                        val (tint, soft) = when (sync.status) {
+                            SyncStatus.Error -> c.neg to c.negSoft
+                            SyncStatus.Offline -> c.warn to c.warnSoft
+                            else -> if (sync.pending > 0) c.warn to c.warnSoft else c.sale to c.saleSoft
                         }
-                    }
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.brandSoft).padding(14.dp)) {
-                        Text(
-                            "المزامنة التلقائية عبر الإنترنت ستُضاف قريباً. حالياً: صدّر نسخة احتياطية من أحد الجهازين ثم ادمجها في الآخر — يُدمج الأحدث ولا يضيع شيء.",
-                            color = c.onBrandSoft, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 21.sp), fontWeight = FontWeight.Medium,
+                        IconTile(
+                            when (sync.status) { SyncStatus.Syncing -> Ph.ArrowsClockwise; SyncStatus.Offline -> Ph.CloudSlash; SyncStatus.Error -> Ph.WarningCircle; else -> if (sync.pending > 0) Ph.CloudArrowUp else Ph.CloudCheck },
+                            tint, soft, size = 46.dp,
                         )
+                        Column(Modifier.weight(1f)) {
+                            Text("المزامنة السحابية", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                            Text(sync.statusText, style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                        }
                     }
-                    Button(onClick = actions.onImport, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 14.dp)) {
-                        Ic(Ph.ArrowsClockwise, size = 20.dp, tint = Color.White); Spacer(Modifier.width(8.dp)); Text("دمج نسخة من جهاز آخر", fontWeight = FontWeight.Bold)
+                    Text("بياناتك محفوظة في السحابة وتتزامن تلقائياً بين كل الأجهزة. تعمل أيضاً دون إنترنت وتُرفع التعديلات عند عودته.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("آخر مزامنة", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = c.inkSoft)
+                        NumText(sync.lastSyncText(), color = c.ink, style = MaterialTheme.typography.labelMedium)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Pill("آخر تعديل: ${com.bakir.makhzan.presentation.Display.ltr(lastChangeText(state.db))}", c.inkSoft, c.surfaceAlt)
-                        Pill("الجهاز: ${com.bakir.makhzan.presentation.Display.ltr(state.db.deviceId.take(8))}", c.inkSoft, c.surfaceAlt)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f)) { PrimaryButton("مزامنة الآن", Ph.ArrowsClockwise, actions.onSyncNow) }
+                        Column(Modifier.weight(1f)) { OutlinedSheetButton("مطابقة كاملة", Ph.CloudCheck, actions.onFullResync) }
                     }
                 }
             }
         }
 
-        item {
-            Group("البيانات") {
-                if (isEmpty) {
-                    SettingRow(Ph.SparkleFill, "تحميل بيانات تجريبية", "من نموذج الإكسل لتجربة التطبيق", c.warn, c.warnSoft, actions.onLoadDemo)
-                    Divider()
-                }
-                SettingRow(Ph.Trash, "مسح كل بيانات هذا الجهاز", "لا يمكن التراجع — خذ نسخة احتياطية أولاً", c.neg, c.negSoft, actions.onReset, danger = true)
-            }
-        }
-
+        // الصفحات الثانوية
         item {
             SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    InfoLine("النسخة", version)
-                    InfoLine("المنصة", "تطبيق أندرويد", numeric = false)
-                    InfoLine("ملف البيانات", dataPath, small = true)
+                val rows = buildList<Triple<String, Int, () -> Unit>> {
+                    if (acc.canViewTransactions) add(Triple("الحركات", Ph.ArrowsLeftRight, actions.onOpenTransactions))
+                    if (acc.canViewTrucks) add(Triple("الشاحنات", Ph.Truck, actions.onOpenTrucks))
+                    if (acc.canSendReminders) add(Triple("تذكيرات الديون", Ph.Bell, actions.onOpenReminders))
+                    if (acc.canManageUsers) add(Triple("المستخدمون والصلاحيات", Ph.UserGear, actions.onOpenUsers))
                 }
+                rows.forEachIndexed { i, (label, icon, click) ->
+                    if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = c.outlineSoft)
+                    NavRow(label, icon, click)
+                }
+                if (rows.isEmpty()) Text("لا صفحات إضافية لحسابك.", Modifier.padding(18.dp), color = c.inkSoft)
+            }
+        }
+
+        // التحديث
+        item { UpdateCard(update, version, actions, Modifier.padding(horizontal = HPad)) }
+
+        // حول
+        item {
+            SurfaceCard(Modifier.padding(horizontal = HPad)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        IconTile(Ph.Info, c.inkSoft, c.surfaceAlt, size = 40.dp, radius = 13.dp, iconSize = 21.dp)
+                        Text("عن التطبيق", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                    }
+                    InfoRow("الإصدار", version)
+                    InfoRow("رمز هذا الجهاز", deviceCode)
+                    InfoRow("العملة", "${com.bakir.makhzan.core.model.Money.SYMBOL} (دينار عراقي)")
+                }
+            }
+        }
+
+        item {
+            Column(Modifier.padding(horizontal = HPad)) {
+                OutlinedSheetButton("تسجيل الخروج", Ph.SignOut, actions.onLogout)
+                Text("تُمسح بيانات المحل من هذا الجهاز عند الخروج (تبقى محفوظة في السحابة).", Modifier.padding(top = 8.dp, start = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
             }
         }
     }
 }
 
 @Composable
-private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.padding(horizontal = HPad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionHeader(title)
-        SurfaceCard(content = content)
-    }
-}
-
-@Composable
-private fun Divider() = HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Mk.c.outlineSoft)
-
-@Composable
-private fun SettingRow(@DrawableRes icon: Int, title: String, subtitle: String, tint: Color, soft: Color, onClick: () -> Unit, danger: Boolean = false) {
+private fun NavRow(label: String, @DrawableRes icon: Int, onClick: () -> Unit) {
     val c = Mk.c
+    val shape = RoundedCornerShape(22.dp)
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().pressable(shape = shape, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        IconTile(icon, tint, soft, size = 44.dp)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = if (danger) c.neg else c.ink)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
-        }
+        IconTile(icon, c.brand, c.brandSoft, size = 42.dp, radius = 14.dp, iconSize = 22.dp)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = c.ink)
         Ic(Ph.CaretLeft, size = 18.dp, tint = c.inkFaint)
     }
 }
 
 @Composable
-private fun InfoLine(label: String, value: String, small: Boolean = false, numeric: Boolean = true) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Text(label, color = Mk.c.inkSoft, style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.width(12.dp))
-        val st = if (small) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium
-        if (numeric) NumText(value, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = Mk.c.ink, style = st, textAlign = TextAlign.Right)
-        else Text(value, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = Mk.c.ink, style = st, textAlign = TextAlign.Left)
+private fun InfoRow(label: String, value: String) {
+    val c = Mk.c
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = c.inkSoft)
+        NumText(value, color = c.ink, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+// ================================================================== تحديث التطبيق
+@Composable
+private fun UpdateCard(update: UpdateUi, version: String, actions: MoreActions, modifier: Modifier) {
+    val c = Mk.c
+    SurfaceCard(modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconTile(Ph.DownloadSimple, if (update.isAvailable) c.sale else c.brand, if (update.isAvailable) c.saleSoft else c.brandSoft, size = 46.dp)
+                Column(Modifier.weight(1f)) {
+                    Text("تحديث التطبيق", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("النسخة الحالية", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                        NumText(version, color = c.inkSoft, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            if (update.message.isNotEmpty()) {
+                Text(
+                    update.message, style = MaterialTheme.typography.bodyMedium,
+                    color = when (update.state) { UpdateState.Error -> c.neg; UpdateState.Available -> c.sale; else -> c.inkSoft }, fontWeight = FontWeight.Medium,
+                )
+            }
+            if (update.isAvailable && update.notes.isNotBlank()) {
+                Text(update.notes.lines().take(8).joinToString("\n"), style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+            }
+            if (update.isDownloading) {
+                LinearProgressIndicator(progress = { update.progress.toFloat() }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = c.brand, trackColor = c.surfaceAlt)
+            }
+            if (update.isAvailable) PrimaryButton("تنزيل وتثبيت ${update.latestVersion}", Ph.DownloadSimple, actions.onInstallUpdate, color = c.sale)
+            if (!update.isBusy) OutlinedSheetButton(if (update.isAvailable) "إعادة البحث" else "البحث عن تحديث", Ph.ArrowsClockwise, actions.onCheckUpdate)
+        }
     }
 }

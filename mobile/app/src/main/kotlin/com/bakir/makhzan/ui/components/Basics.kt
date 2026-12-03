@@ -309,8 +309,12 @@ fun EmptyState(@DrawableRes icon: Int, title: String, text: String, modifier: Mo
 
 /** رأس شاشة موحّد: عنوان + عنوان فرعي + إجراءات. */
 @Composable
-fun ScreenHeader(title: String, subtitle: String?, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {}) {
+fun ScreenHeader(title: String, subtitle: String?, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}) {
     Row(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            RoundIconButton(Ph.ArrowRight, "رجوع", onBack)
+            Spacer(Modifier.width(12.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.headlineMedium, color = Mk.c.ink)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Mk.c.inkSoft)

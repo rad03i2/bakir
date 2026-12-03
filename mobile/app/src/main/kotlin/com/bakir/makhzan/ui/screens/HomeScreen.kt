@@ -2,6 +2,7 @@ package com.bakir.makhzan.ui.screens
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +46,11 @@ import androidx.compose.ui.unit.sp
 import com.bakir.makhzan.presentation.AlertItem
 import com.bakir.makhzan.presentation.AppState
 import com.bakir.makhzan.presentation.ArabicDates
+import com.bakir.makhzan.presentation.CustomerList
+import com.bakir.makhzan.presentation.CustomerStats
 import com.bakir.makhzan.presentation.DashboardBuilder
+import com.bakir.makhzan.presentation.SyncStatus
+import com.bakir.makhzan.presentation.SyncUi
 import com.bakir.makhzan.presentation.DashboardData
 import com.bakir.makhzan.presentation.Display
 import com.bakir.makhzan.ui.components.Dot
@@ -75,48 +80,53 @@ class HomeActions(
     val onBuy: () -> Unit,
     val onSell: () -> Unit,
     val onNewProduct: () -> Unit,
-    val onExport: () -> Unit,
+    val onNewTruck: () -> Unit,
+    val onPayment: () -> Unit,
     val onOpenSettings: () -> Unit,
     val onSeeTransactions: () -> Unit,
-    val onLoadDemo: () -> Unit,
+    val onSeeCustomers: () -> Unit,
+    val onSeeTrucks: () -> Unit,
 )
 
 private val HPad = 18.dp
 
 @Composable
-fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState()) {
+fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState(), sync: SyncUi = SyncUi()) {
     val data = remember(state, today) { DashboardBuilder.build(state, today) }
+    val finance = state.access.canSeeFinance
+    val debts = remember(state, today) { if (state.access.canViewCustomers) CustomerList.stats(state.db, state.accounts, today) else null }
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        item { HomeHeader(state.db.settings.shopName, today, actions.onOpenSettings) }
+        item { HomeHeader(state.shopName, today, actions.onOpenSettings, sync) }
         if (!data.hasProducts) {
             item {
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                    EmptyState(Ph.PackageFill, "ابدأ بإضافة أصنافك", "أضف الأصناف التي تتاجر بها ثم سجّل عمليات الشراء والبيع، وسيحسب التطبيق المتوفر والباليتات والأرباح تلقائياً.") {
-                        Button(onClick = actions.onNewProduct, shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
-                            Ic(Ph.Plus, size = 18.dp, tint = Color.White); Spacer(Modifier.width(8.dp)); Text("إضافة صنف", fontWeight = FontWeight.SemiBold)
-                        }
-                        OutlinedButton(onClick = actions.onLoadDemo, shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
-                            Text("تحميل بيانات تجريبية", fontWeight = FontWeight.SemiBold)
+                    EmptyState(Ph.PackageFill, "ابدأ بإضافة أصنافك", "أضف الأصناف التي تتاجر بها ثم سجّل الشاحنات الواصلة وعمليات البيع، وسيحسب التطبيق المتوفر والديون والأرباح تلقائياً.") {
+                        if (state.access.canCreateProducts) {
+                            Button(onClick = actions.onNewProduct, shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
+                                Ic(Ph.Plus, size = 18.dp, tint = Color.White); Spacer(Modifier.width(8.dp)); Text("إضافة صنف", fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }
             }
+            item { QuickActions(state, actions, Modifier.padding(horizontal = HPad)) }
             return@LazyColumn
         }
 
-        item { HeroCard(data, state, Modifier.padding(horizontal = HPad)) }
-        item { QuickActions(actions, Modifier.padding(horizontal = HPad)) }
-        item { StatRow(state, Modifier.padding(horizontal = HPad)) }
-        item { WeekCard(data, Modifier.padding(horizontal = HPad)) }
+        if (finance) item { HeroCard(data, state, Modifier.padding(horizontal = HPad)) }
+        item { QuickActions(state, actions, Modifier.padding(horizontal = HPad)) }
+        if (debts != null && debts.total > 0) item { DebtsCard(debts, state.currency, actions.onSeeCustomers, Modifier.padding(horizontal = HPad)) }
+        if (finance) item { StatRow(state, Modifier.padding(horizontal = HPad)) }
+        if (finance) item { WeekCard(data, Modifier.padding(horizontal = HPad)) }
         item { AlertsSection(data.alerts) }
-        item { DistributionCard(data, state, Modifier.padding(horizontal = HPad)) }
-        item { RecentCard(data, actions.onSeeTransactions, Modifier.padding(horizontal = HPad)) }
+        if (finance) item { DistributionCard(data, state, Modifier.padding(horizontal = HPad)) }
+        if (state.access.canViewTransactions) item { RecentCard(data, finance, actions.onSeeTransactions, Modifier.padding(horizontal = HPad)) }
     }
 }
 
 // ---------------------------------------------------------------- الرأس
 @Composable
-private fun HomeHeader(shop: String, today: LocalDate, onSettings: () -> Unit) {
+private fun HomeHeader(shop: String, today: LocalDate, onSettings: () -> Unit, sync: SyncUi) {
     val c = Mk.c
     Row(Modifier.statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         IconTile(Ph.StorefrontFill, c.brand, c.brandSoft, size = 48.dp, radius = 16.dp, iconSize = 25.dp)
@@ -125,7 +135,9 @@ private fun HomeHeader(shop: String, today: LocalDate, onSettings: () -> Unit) {
             Text(shop, style = MaterialTheme.typography.titleLarge, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(ArabicDates.dateLine(today), style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
         }
-        RoundIconButton(Ph.GearSix, "الإعدادات", onSettings)
+        SyncBadge(sync, onSettings)
+        Spacer(Modifier.width(8.dp))
+        RoundIconButton(Ph.GearSix, "المزيد", onSettings)
     }
 }
 
@@ -193,13 +205,20 @@ private fun HeroStat(label: String, value: BigDecimal, @DrawableRes icon: Int, m
 
 // ---------------------------------------------------------------- إجراءات سريعة
 @Composable
-private fun QuickActions(actions: HomeActions, modifier: Modifier = Modifier) {
+private fun QuickActions(state: AppState, actions: HomeActions, modifier: Modifier = Modifier) {
     val c = Mk.c
+    val a = state.access
+    // شاحنة وصلت أولاً (الأكثر استعمالاً)، ثم بيع وشراء وتسديد؛ بحسب الصلاحيات (الباقي من زر «+»)
+    val items = buildList {
+        if (a.canCreateTrucks) add(Triple("شاحنة وصلت", Ph.Truck, actions.onNewTruck) to (c.purchase to c.purchaseSoft))
+        if (a.canSell) add(Triple("بيع", Ph.HandCoins, actions.onSell) to (c.sale to c.saleSoft))
+        if (a.canBuy) add(Triple("شراء", Ph.ShoppingCart, actions.onBuy) to (c.purchase to c.purchaseSoft))
+        if (a.canCreatePayments && a.canViewCustomers) add(Triple("تسديد", Ph.Receipt, actions.onPayment) to (c.brand to c.brandSoft))
+        if (a.canCreateProducts) add(Triple("صنف جديد", Ph.Package, actions.onNewProduct) to (c.warn to c.warnSoft))
+    }.take(4)
+    if (items.isEmpty()) return
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        QuickAction("شراء", Ph.ShoppingCart, c.purchase, c.purchaseSoft, actions.onBuy)
-        QuickAction("بيع", Ph.HandCoins, c.sale, c.saleSoft, actions.onSell)
-        QuickAction("صنف جديد", Ph.Package, c.brand, c.brandSoft, actions.onNewProduct)
-        QuickAction("تصدير", Ph.DownloadSimple, c.warn, c.warnSoft, actions.onExport)
+        items.forEach { (info, colors) -> QuickAction(info.first, info.second, colors.first, colors.second, info.third) }
     }
 }
 
@@ -362,16 +381,64 @@ private fun DistributionCard(data: DashboardData, state: AppState, modifier: Mod
     }
 }
 
+// ---------------------------------------------------------------- ديون الزبائن
+@Composable
+private fun DebtsCard(stats: CustomerStats, currency: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Mk.c
+    SurfaceCard(modifier, shape = RoundedCornerShape(26.dp), onClick = onOpen) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconTile(Ph.Wallet, c.neg, c.negSoft, size = 46.dp, radius = 15.dp)
+                Column(Modifier.weight(1f)) {
+                    Text("ديون الزبائن", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                    Text("${Display.num(BigDecimal(stats.withDebt))} زبون عليهم دين", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                }
+                Ic(Ph.CaretLeft, size = 18.dp, tint = c.inkFaint)
+            }
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                NumText(countUp("debts", stats.receivable), color = c.neg, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text(currency, style = MaterialTheme.typography.labelMedium, color = c.inkFaint, modifier = Modifier.padding(bottom = 5.dp))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MiniTotal("المقبوض هذا الشهر", stats.collectedThisMonth, c.sale, c.saleSoft, Modifier.weight(1f))
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(c.warnSoft).padding(horizontal = 14.dp, vertical = 11.dp)) {
+                    Text("متأخرون عن السداد", style = MaterialTheme.typography.labelSmall, color = c.warn.copy(alpha = 0.9f))
+                    NumText(Display.num(BigDecimal(stats.overdue)), color = c.warn, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SyncBadge(sync: SyncUi, onClick: () -> Unit) {
+    val c = Mk.c
+    val (tint, bg) = when (sync.status) {
+        SyncStatus.Error -> c.neg to c.negSoft
+        SyncStatus.Offline -> c.warn to c.warnSoft
+        else -> if (sync.pending > 0) c.warn to c.warnSoft else c.sale to c.saleSoft
+    }
+    val icon = when (sync.status) {
+        SyncStatus.Syncing -> Ph.ArrowsClockwise
+        SyncStatus.Offline -> Ph.CloudSlash
+        SyncStatus.Error -> Ph.WarningCircle
+        SyncStatus.Idle -> if (sync.pending > 0) Ph.CloudArrowUp else Ph.CloudCheck
+    }
+    Box(Modifier.size(44.dp).clip(CircleShape).background(bg).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Ic(icon, size = 22.dp, tint = tint, description = sync.statusText)
+    }
+}
+
 // ---------------------------------------------------------------- آخر الحركات
 @Composable
-private fun RecentCard(data: DashboardData, onSeeAll: () -> Unit, modifier: Modifier = Modifier) {
+private fun RecentCard(data: DashboardData, showFinance: Boolean, onSeeAll: () -> Unit, modifier: Modifier = Modifier) {
     val c = Mk.c
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader("آخر الحركات", action = "عرض الكل", onAction = onSeeAll)
         SurfaceCard {
             data.recent.forEachIndexed { i, t ->
                 if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = c.outlineSoft)
-                TransactionRow(t, showDate = true)
+                TransactionRow(t, showDate = true, showFinance = showFinance)
             }
             if (data.recent.isEmpty()) Text("لا توجد حركات بعد.", Modifier.padding(20.dp), color = c.inkSoft)
         }

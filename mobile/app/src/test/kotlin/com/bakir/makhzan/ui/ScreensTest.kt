@@ -17,7 +17,48 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
-import com.bakir.makhzan.core.logic.DemoData
+import com.bakir.makhzan.core.cloud.Access
+import com.bakir.makhzan.core.cloud.CloudUser
+import com.bakir.makhzan.core.cloud.MeInfo
+import com.bakir.makhzan.core.cloud.PermissionCatalog
+import com.bakir.makhzan.core.cloud.PermissionGroup
+import com.bakir.makhzan.core.cloud.PermissionItem
+import com.bakir.makhzan.core.cloud.PermissionPreset
+import com.bakir.makhzan.core.model.OutboundMessage
+import com.bakir.makhzan.core.model.PaymentKind
+import com.bakir.makhzan.core.testing.SampleData
+import com.bakir.makhzan.presentation.CustomerForm
+import com.bakir.makhzan.presentation.CustomerFormLogic
+import com.bakir.makhzan.presentation.PaymentForm
+import com.bakir.makhzan.presentation.PaymentFormLogic
+import com.bakir.makhzan.presentation.SyncStatus
+import com.bakir.makhzan.presentation.SyncUi
+import com.bakir.makhzan.presentation.TruckForm
+import com.bakir.makhzan.presentation.TruckFormLogic
+import com.bakir.makhzan.presentation.UpdateState
+import com.bakir.makhzan.presentation.UpdateUi
+import com.bakir.makhzan.presentation.UserItem
+import com.bakir.makhzan.presentation.ComposedMessage
+import com.bakir.makhzan.UsersUi
+import com.bakir.makhzan.ui.screens.CustomerActions
+import com.bakir.makhzan.ui.screens.CustomerDetailActions
+import com.bakir.makhzan.ui.screens.CustomerDetailScreen
+import com.bakir.makhzan.ui.screens.CustomersScreen
+import com.bakir.makhzan.ui.screens.LoginScreen
+import com.bakir.makhzan.ui.screens.RemindersActions
+import com.bakir.makhzan.ui.screens.RemindersScreen
+import com.bakir.makhzan.ui.screens.TruckActions
+import com.bakir.makhzan.ui.screens.TruckDetailActions
+import com.bakir.makhzan.ui.screens.TruckDetailScreen
+import com.bakir.makhzan.ui.screens.TrucksScreen
+import com.bakir.makhzan.ui.screens.UsersActions
+import com.bakir.makhzan.ui.screens.UsersScreen
+import com.bakir.makhzan.ui.sheets.CustomerSheet
+import com.bakir.makhzan.ui.sheets.MessageSheet
+import com.bakir.makhzan.ui.sheets.PaymentSheet
+import com.bakir.makhzan.ui.sheets.TruckSheet
+import com.bakir.makhzan.ui.sheets.UserSheet
+import androidx.compose.ui.test.onNodeWithText as nodeText
 import com.bakir.makhzan.core.model.Database
 import com.bakir.makhzan.core.model.TransactionType
 import com.bakir.makhzan.presentation.AppState
@@ -63,13 +104,33 @@ class ScreensTest {
     val rule = createComposeRule()
 
     private val today = LocalDate.of(2026, 12, 2)
-    private val demo: AppState by lazy { AppState.of(DemoData.addTo(Database.empty("test"), 1_800_000_000_000, today)) }
+    private val allPerms = listOf(
+        "products.view", "products.create", "products.edit", "products.delete", "sales.view", "sales.create", "sales.edit", "sales.delete",
+        "purchases.view", "purchases.create", "purchases.edit", "purchases.delete", "trucks.view", "trucks.create", "trucks.edit", "trucks.delete",
+        "customers.view", "customers.create", "customers.edit", "customers.delete", "payments.view", "payments.create", "payments.edit", "payments.delete",
+        "reminders.send", "reminders.manage", "finance.view", "reports.view", "settings.edit", "users.manage",
+    )
+    private val manager = MeInfo(userId = "u1", email = "m@x", fullName = "مدير المحل", role = "manager", shopId = "s", shopName = "مياه الينابيع", effectivePermissions = allPerms)
+    private val supervisor = MeInfo(
+        userId = "u2", email = "ali@users.makhzan.invalid", fullName = "علي", role = "supervisor", shopId = "s", shopName = "مياه الينابيع",
+        effectivePermissions = listOf("products.view", "sales.view", "sales.create", "customers.view", "customers.create", "payments.view", "payments.create", "trucks.view", "trucks.create"),
+    )
+    private val db by lazy {
+        SampleData.addCustomersAndTrucks(
+            SampleData.addTo(Database.empty("test").copy(settings = com.bakir.makhzan.core.model.Settings(shopName = "مياه الينابيع")), 1_800_000_000_000, today),
+            1_800_000_000_000, today,
+        )
+    }
+    private val demo: AppState by lazy { AppState.of(db, Access(manager), today) }
+    private val limited: AppState by lazy { AppState.of(db, Access(supervisor), today) }
     private val shots = File("build/screenshots").apply { mkdirs() }
 
-    private val noHome = HomeActions({}, {}, {}, {}, {}, {}, {})
-    private val noInventory = InventoryActions({}, {}, {}, {}, {})
+    private val noHome = HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {})
+    private val noInventory = InventoryActions({}, {}, {}, {})
     private val noTransactions = TransactionsActions({}, {})
-    private val noMore = MoreActions({ _, _ -> }, {}, {}, {}, {}, {}, {}, {})
+    private val noCustomers = CustomerActions({}, {}, {}, {}, {})
+    private val noDetail = CustomerDetailActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    private val noMore = MoreActions({}, {}, {}, {}, {}, {}, {}, {}, {})
 
     @Composable
     private fun Host(dark: Boolean = false, content: @Composable () -> Unit) = MakhzanTheme(dark = dark) {
@@ -91,61 +152,71 @@ class ScreensTest {
 
     // ------------------------------------------------------------ الرئيسية
     @Test
-    fun home_shows_the_excel_totals() {
-        rule.setContent { Host { HomeScreen(demo, today, noHome) } }
-        rule.onNodeWithText("5,160,720").assertIsDisplayed()   // إجمالي الشراء
-        rule.onNodeWithText("2,229,925").assertIsDisplayed()   // إجمالي المبيعات
-        rule.onNodeWithText("3,236,100").assertIsDisplayed()   // قيمة المخزون (البطل)
-        rule.onNodeWithText("استرجعتَ ${Display.ltr("43%")} من رأس المال").assertIsDisplayed()
+    fun home_shows_totals_quick_actions_and_debts() {
+        var truck = 0
+        rule.setContent { Host { HomeScreen(demo, today, HomeActions({}, {}, {}, { truck++ }, {}, {}, {}, {}, {}), sync = SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000)) } }
+        rule.onNodeWithText(Display.num(demo.report.totals.stockValue)).assertIsDisplayed()
+        rule.onNodeWithText("شاحنة وصلت").assertIsDisplayed()
+        rule.onNodeWithText("شاحنة وصلت").performClick()
+        assert(truck == 1)
         shot("home-1")
         scrollTo(3)
-        rule.onNodeWithText("-2,930,795").assertIsDisplayed()  // الرصيد
-        rule.onNodeWithText("305,305").assertIsDisplayed()     // الربح الفعلي
+        rule.onNodeWithText("ديون الزبائن").assertIsDisplayed()
         shot("home-2")
-        scrollTo(4)
-        shot("home-3")
         scrollTo(5)
-        shot("home-4")
+        shot("home-3")
         scrollTo(7)
-        shot("home-5")
+        shot("home-4")
     }
 
     @Test
     fun home_in_dark_mode() {
-        rule.setContent { Host(dark = true) { HomeScreen(demo, today, noHome) } }
-        rule.onNodeWithText("3,236,100").assertIsDisplayed()
+        rule.setContent { Host(dark = true) { HomeScreen(demo, today, noHome, sync = SyncUi(SyncStatus.Offline, 3)) } }
+        rule.onNodeWithText(Display.num(demo.report.totals.stockValue)).assertIsDisplayed()
         shot("home-dark-1")
-        scrollTo(5)
+        scrollTo(3)
         shot("home-dark-2")
     }
 
     @Test
+    fun home_for_a_supervisor_hides_finance() {
+        rule.setContent { Host { HomeScreen(limited, today, noHome) } }
+        rule.onAllNodesWithText("قيمة المخزون الحالية").assertCountEquals(0)
+        rule.onNodeWithText("شاحنة وصلت").assertIsDisplayed()
+        shot("home-supervisor")
+    }
+
+    @Test
     fun home_when_empty_offers_onboarding() {
-        var demoLoaded = false
-        rule.setContent { Host { HomeScreen(AppState.of(Database.empty("t")), today, HomeActions({}, {}, {}, {}, {}, {}, { demoLoaded = true })) } }
+        rule.setContent { Host { HomeScreen(AppState.of(Database.empty("t"), Access(manager)), today, noHome) } }
         rule.onNodeWithText("ابدأ بإضافة أصنافك").assertIsDisplayed()
-        rule.onNodeWithText("تحميل بيانات تجريبية").performClick()
-        assert(demoLoaded)
+        rule.onAllNodesWithText("تحميل بيانات تجريبية").assertCountEquals(0) // لا عرض تجريبي في الإصدار الجديد
         shot("home-empty")
     }
 
     // ------------------------------------------------------------ المخزن
     @Test
-    fun inventory_shows_the_corrected_420ml_row() {
+    fun inventory_shows_stock_rows() {
         rule.setContent { Host { InventoryScreen(demo, noInventory) } }
+        rule.onNodeWithText("بطل 500ml").assertIsDisplayed()
         shot("inventory-1")
         scrollTo(4)
         rule.onNodeWithText("بطل 420ml").assertIsDisplayed()
-        rule.onNodeWithText("2,845", substring = true).assertIsDisplayed() // الإكسل يعرض 3,605 (خطأ)
-        rule.onNodeWithText("12.93").assertIsDisplayed()
-        rule.onNodeWithText("-2,182,505").assertIsDisplayed()  // الإكسل يعرض -2,871,305 (خطأ)
         shot("inventory-2")
     }
 
     @Test
-    fun inventory_search_and_filter_and_quick_buttons() {
+    fun inventory_for_a_supervisor_has_no_buy_prices() {
+        rule.setContent { Host { InventoryScreen(limited, noInventory) } }
+        rule.onAllNodesWithText("الربح الفعلي").assertCountEquals(0)
+        rule.onAllNodesWithText("شراء", substring = false).assertCountEquals(0) // لا زر شراء بلا صلاحية purchases.create
+        shot("inventory-supervisor")
+    }
+
+    @Test
+    fun inventory_search_and_quick_buttons() {
         var bought: String? = null
-        rule.setContent { Host { InventoryScreen(demo, InventoryActions({ bought = it }, {}, {}, {}, {})) } }
+        rule.setContent { Host { InventoryScreen(demo, InventoryActions({ bought = it }, {}, {}, {})) } }
         rule.onNodeWithText("ابحث عن صنف…").performTextInput("كولا")
         rule.onAllNodesWithText("كولا").assertCountEquals(2) // حقل البحث + بطاقة الصنف
         rule.onAllNodesWithText("بطل 420ml").assertCountEquals(0)
@@ -158,7 +229,6 @@ class ScreensTest {
         rule.setContent { Host { InventoryScreen(demo, noInventory) } }
         rule.onNodeWithText("نفد").performClick()
         rule.onAllNodesWithText("كولا").assertCountEquals(1)
-        rule.onAllNodesWithText("كاسة الضيف").assertCountEquals(1)
         rule.onAllNodesWithText("بطل 420ml").assertCountEquals(0)
         shot("inventory-filter-out")
     }
@@ -173,13 +243,134 @@ class ScreensTest {
         shot("transactions-2")
     }
 
-    // ------------------------------------------------------------ المزيد
+    // ------------------------------------------------------------ الزبائن
     @Test
-    fun more_screen_renders() {
-        rule.setContent { Host { MoreScreen(demo, "/data/data/x/files/data.json", noMore) } }
-        rule.onNodeWithText("بيانات المحل").assertIsDisplayed()
+    fun customers_list_search_and_actions() {
+        var opened: String? = null
+        var paid: String? = null
+        rule.setContent { Host { CustomersScreen(demo, today, CustomerActions({ opened = it }, {}, {}, { paid = it }, {})) } }
+        rule.onNodeWithText("مطعم الرافدين").assertIsDisplayed()
+        rule.onNodeWithText("إجمالي الديون").assertIsDisplayed()
+        shot("customers-1")
+        rule.onNodeWithText("اسم، هاتف، منطقة، ملاحظة…").performTextInput("بغداد")
+        rule.onAllNodesWithText("مطعم الرافدين").assertCountEquals(0)
+        rule.onNodeWithText("سوبرماركت بغداد").performClick()
+        assert(opened == "c-baghdad")
+        shot("customers-search")
+    }
+
+    @Test
+    fun customers_filter_clear_hides_debtors() {
+        rule.setContent { Host(dark = true) { CustomersScreen(demo, today, noCustomers) } }
+        rule.onNodeWithText("مسدَّدون").performClick()
+        rule.onAllNodesWithText("مطعم الرافدين").assertCountEquals(0)
+        rule.onNodeWithText("كافتريا النور").assertIsDisplayed()
+        shot("customers-dark-clear")
+    }
+
+    @Test
+    fun customer_detail_shows_balance_and_statement() {
+        var paid = 0
+        rule.setContent { Host { CustomerDetailScreen(demo, "c-rafidain", CustomerDetailActions({}, {}, { paid++ }, {}, {}, {}, {}, {}, {}, {})) } }
+        rule.onNodeWithText("دين على الزبون").assertIsDisplayed()
+        rule.onNodeWithText("تسجيل تسديد").performClick()
+        assert(paid == 1)
+        shot("customer-detail-1")
+        scrollTo(4)
+        rule.onAllNodesWithText("كشف الحساب").assertCountEquals(2) // زر الإرسال + عنوان القسم
+        shot("customer-detail-2")
+    }
+
+    @Test
+    fun customer_detail_dark() {
+        rule.setContent { Host(dark = true) { CustomerDetailScreen(demo, "c-ahmed", noDetail) } }
+        rule.onNodeWithText("دين على الزبون").assertIsDisplayed()
+        shot("customer-detail-dark")
+    }
+
+    @Test
+    fun reminders_queue_and_settings() {
+        val msgs = listOf(
+            OutboundMessage(id = "m1", status = "queued", customerId = "c-rafidain", phoneWa = "9647701234567", body = "السلام عليكم مطعم الرافدين، رصيدكم المستحق 268,050 د.ع", balanceSnapshot = java.math.BigDecimal(268050)),
+            OutboundMessage(id = "m2", status = "queued", customerId = "c-ahmed", phoneWa = "", body = "تذكير", balanceSnapshot = java.math.BigDecimal(100000)),
+            OutboundMessage(id = "m3", status = "sent", mode = "auto", customerId = "c-baghdad", phoneWa = "9647815550102", body = "تم إرسال التذكير", updatedAt = 5),
+        )
+        val st = AppState.of(db.copy(messages = msgs), Access(manager), today)
+        var sent: String? = null
+        rule.setContent { Host { RemindersScreen(st, RemindersActions({}, { sent = it.message.id }, {}, {}, {})) } }
+        rule.onNodeWithText("2 تذكير بانتظار الإرسال").assertIsDisplayed()
+        rule.onNodeWithText("إرسال").performClick()
+        assert(sent == "m1")
+        shot("reminders-1")
+        scrollTo(4)
+        shot("reminders-2")
+    }
+
+    // ------------------------------------------------------------ الشاحنات
+    @Test
+    fun trucks_list_and_detail() {
+        var opened: String? = null
+        rule.setContent { Host { TrucksScreen(demo, TruckActions({ opened = it }, {}, {})) } }
+        rule.onNodeWithText("شاحنة ${Display.ltr("12")}").assertIsDisplayed()
+        shot("trucks-1")
+        rule.onNodeWithText("شاحنة ${Display.ltr("12")}").performClick()
+        assert(opened == "t-1")
+    }
+
+    @Test
+    fun truck_detail_shows_the_grand_total() {
+        rule.setContent { Host { TruckDetailScreen(demo, "t-1", TruckDetailActions({}, {}, {}, {})) } }
+        rule.onNodeWithText("الإجمالي الكلي").assertIsDisplayed()
+        shot("truck-detail")
+    }
+
+    @Test
+    fun truck_detail_hides_prices_for_a_supervisor() {
+        rule.setContent { Host(dark = true) { TruckDetailScreen(limited, "t-1", TruckDetailActions({}, {}, {}, {})) } }
+        rule.onAllNodesWithText("الإجمالي الكلي").assertCountEquals(0)
+        rule.onNodeWithText("البنود", substring = true).assertIsDisplayed()
+        shot("truck-detail-supervisor-dark")
+    }
+
+    // ------------------------------------------------------------ المستخدمون والدخول والمزيد
+    @Test
+    fun users_screen_lists_managers_and_supervisors() {
+        val users = listOf(
+            CloudUser(id = "u1", email = "m@x", fullName = "مدير المحل", role = "manager", active = true, devices = 2, lastSignInAt = "2026-12-01T10:00:00Z"),
+            CloudUser(id = "u2", email = "ali@users.makhzan.invalid", fullName = "علي كاشير", role = "supervisor", preset = "cashier", permissions = listOf("sales.view", "sales.create")),
+            CloudUser(id = "u3", email = "hasan@users.makhzan.invalid", fullName = "حسن (معطّل)", role = "supervisor", preset = "custom", permissions = listOf("sales.view"), active = false),
+        )
+        rule.setContent { Host { UsersScreen(UsersUi(UserItem.sorted(users, "u1"), loaded = true), UsersActions({}, {}, {}, {}, {}, {})) } }
+        rule.onNodeWithText("علي كاشير").assertIsDisplayed()
+        rule.onAllNodesWithText("كاشير").assertCountEquals(1)
+        shot("users-1")
+    }
+
+    @Test
+    fun login_screen_shows_the_error() {
+        var attempted: Pair<String, String>? = null
+        rule.setContent { Host { LoginScreen("اسم المستخدم أو كلمة المرور غير صحيحة", false, { a, b -> attempted = a to b }) } }
+        rule.onNodeWithText("اسم المستخدم أو كلمة المرور غير صحيحة").assertIsDisplayed()
+        rule.onNodeWithText("اسم المستخدم أو البريد").performTextInput("ahmed")
+        rule.onNodeWithText("كلمة المرور").performTextInput("secret123")
+        rule.onNodeWithText("تسجيل الدخول").performClick()
+        assert(attempted == "ahmed" to "secret123")
+        shot("login")
+    }
+
+    @Test
+    fun more_screen_has_sync_update_and_no_export_or_shop_settings() {
+        rule.setContent {
+            Host {
+                MoreScreen(demo, SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000), UpdateUi(UpdateState.Available, "يتوفر إصدار جديد: 0.5.0", latestVersion = "0.5.0", notes = "- تحسينات"), "0.4.0", "A", noMore)
+            }
+        }
+        rule.onNodeWithText("المزامنة السحابية").assertIsDisplayed()
+        rule.onNodeWithText("تحديث التطبيق").assertIsDisplayed()
+        rule.onAllNodesWithText("بيانات المحل").assertCountEquals(0)
+        rule.onAllNodesWithText("تصدير", substring = true).assertCountEquals(0)
         shot("more-1")
-        scrollTo(3)
+        scrollTo(4)
         shot("more-2")
     }
 
@@ -189,7 +380,7 @@ class ScreensTest {
         var saved = 0
         rule.setContent {
             Host {
-                ProductSheet("صنف جديد", ProductForm.empty(demo.db), "IQD", onSave = {
+                ProductSheet("صنف جديد", ProductForm.empty(demo.db), "د.ع", onSave = {
                     val r = ProductFormLogic.validate(it, demo.db, null, 1, { "id" })
                     if (r.ok) saved++
                     r
@@ -211,8 +402,8 @@ class ScreensTest {
                 TransactionSheet(
                     "حركة جديدة", demo, null,
                     TransactionFormLogic.newForm(demo, TransactionType.Sell, cola.id, today).copy(qty = "5"),
-                    onSave = {
-                        val r = TransactionFormLogic.validate(demo, it, null, 1, { "id" })
+                    onSave = { f, _ ->
+                        val r = TransactionFormLogic.validate(demo, f, null, 1, { "id" })
                         if (r.ok) saved++
                         r
                     },
@@ -227,35 +418,126 @@ class ScreensTest {
     }
 
     @Test
-    fun transaction_sheet_buy_mode_and_quick_add() {
-        val p = demo.db.products.single { it.name == "بطل 500ml" }
+    fun transaction_sheet_credit_sale_to_a_customer() {
+        val cup = demo.db.products.single { it.name == "كاسة سولاف" }
+        var receipts = 0
         rule.setContent {
             Host {
                 TransactionSheet(
                     "حركة جديدة", demo, null,
-                    TransactionFormLogic.newForm(demo, TransactionType.Buy, p.id, today).copy(qty = "120", party = "مورد المياه"),
-                    onSave = { TransactionFormLogic.validate(demo, it, null, 1, { "id" }) }, onDismiss = {},
+                    TransactionFormLogic.newForm(demo, TransactionType.Sell, cup.id, today, customerId = "c-noor").copy(qty = "5", price = "2000", paid = "4000"),
+                    onSave = { f, r ->
+                        if (r) receipts++
+                        TransactionFormLogic.validate(demo, f, null, 1, { "id" }) { "A-9" }
+                    },
+                    onDismiss = {},
+                )
+            }
+        }
+        rule.onNodeWithText("المدفوع الآن").assertIsDisplayed()
+        rule.onNodeWithText("حفظ وإرسال الوصل").assertIsDisplayed()
+        shot("transaction-sheet-credit")
+        rule.onNodeWithText("حفظ وإرسال الوصل").performClick()
+        assert(receipts == 1)
+    }
+
+    @Test
+    fun transaction_sheet_buy_mode_for_a_truck_item_hides_prices_without_finance() {
+        val truck = limited.truck("t-2")!!
+        val p = limited.activeProducts.first()
+        rule.setContent {
+            Host {
+                TransactionSheet(
+                    "إضافة بند للشاحنة", limited, null,
+                    TransactionFormLogic.newForm(limited, TransactionType.Buy, p.id, today, truck = truck).copy(qty = "120"),
+                    onSave = { f, _ -> TransactionFormLogic.validate(limited, f, null, 1, { "id" }) }, onDismiss = {},
                 )
             }
         }
         rule.onNodeWithText("حفظ الشراء").assertIsDisplayed()
-        rule.onNodeWithText("99,960").assertIsDisplayed() // 120 × 833
-        shot("transaction-sheet-buy")
+        rule.onAllNodesWithText("السعر للوحدة").assertCountEquals(0)
+        shot("transaction-sheet-truck-item")
     }
 
     @Test
-    fun quick_add_sheet_lists_three_actions() {
-        rule.setContent { Host { QuickAddSheet({}, {}, {}, {}) } }
-        rule.onNodeWithText("تسجيل شراء").assertIsDisplayed()
+    fun customer_sheet_validates_and_saves() {
+        var saved = 0
+        rule.setContent {
+            Host {
+                CustomerSheet("زبون جديد", CustomerForm.empty(today), "د.ع", onSave = {
+                    val r = CustomerFormLogic.validate(it, demo.db, null, 1, { "id" })
+                    if (r.ok) saved++
+                    r
+                }, onDismiss = {})
+            }
+        }
+        rule.onNodeWithText("حفظ الزبون").performClick()
+        rule.onNodeWithText("اكتب اسم الزبون").assertIsDisplayed()
+        shot("customer-sheet-error")
+    }
+
+    @Test
+    fun payment_sheet_shows_the_balance_after() {
+        val c = demo.customer("c-ahmed")!!
+        rule.setContent {
+            Host { PaymentSheet(demo, c, null, PaymentForm.new(demo, c.id, PaymentKind.Payment, today), { PaymentFormLogic.validate(it, c.id, null, 1, { "p" }) { "A-1" } }, {}) }
+        }
+        rule.onNodeWithText("تسديد من الزبون").assertIsDisplayed()
+        rule.onNodeWithText("الرصيد بعد العملية: 0 د.ع").assertIsDisplayed()
+        shot("payment-sheet")
+    }
+
+    @Test
+    fun truck_sheet_and_message_sheet() {
+        rule.setContent { Host { TruckSheet("شاحنة جديدة", TruckForm.empty(today), "د.ع", true, { TruckFormLogic.validate(it, null, true, 1, { "t" }) }, {}) } }
+        rule.onNodeWithText("حفظ الشاحنة").assertIsDisplayed()
+        shot("truck-sheet")
+    }
+
+    @Test
+    fun message_sheet_previews_the_text() {
+        val m = ComposedMessage(OutboundMessage.RECEIPT, "وصل قبض", "*مياه الينابيع*\nوصل قبض رقم A-0003", "0770 123 4567", "c-rafidain", "payment", "p-1", java.math.BigDecimal(1000))
+        var copied: String? = null
+        rule.setContent { Host { MessageSheet(m, { true }, { copied = it }, {}) } }
+        rule.onNodeWithText("إرسال عبر واتساب").assertIsDisplayed()
+        rule.onNodeWithText("نسخ النص").performClick()
+        assert(copied?.contains("وصل قبض رقم A-0003") == true)
+        shot("message-sheet")
+    }
+
+    @Test
+    fun user_sheet_lists_permission_groups() {
+        val catalog = PermissionCatalog(
+            listOf(PermissionGroup("p", "الأصناف", listOf(PermissionItem("products.view", "عرض الأصناف"), PermissionItem("products.create", "إضافة الأصناف")))),
+            listOf(PermissionPreset("cashier", "كاشير", listOf("products.view"))),
+        )
+        rule.setContent { Host { UserSheet(null, catalog, { null to null }, {}) } }
+        rule.onNodeWithText("مستخدم جديد").assertIsDisplayed()
+        rule.onNodeWithText("عرض الأصناف").assertIsDisplayed()
+        shot("user-sheet")
+    }
+
+    @Test
+    fun quick_add_sheet_lists_the_allowed_actions() {
+        rule.setContent { Host { QuickAddSheet(demo, {}, {}, {}, {}, {}, {}, {}) } }
+        rule.onNodeWithText("شاحنة وصلت").assertIsDisplayed()
         rule.onNodeWithText("تسجيل بيع").assertIsDisplayed()
-        rule.onNodeWithText("صنف جديد").assertIsDisplayed()
+        rule.onNodeWithText("تسجيل شراء").assertIsDisplayed()
         shot("quick-add")
+    }
+
+    @Test
+    fun quick_add_for_a_supervisor_has_no_purchase() {
+        rule.setContent { Host { QuickAddSheet(limited, {}, {}, {}, {}, {}, {}, {}) } }
+        rule.onAllNodesWithText("تسجيل شراء").assertCountEquals(0)
+        rule.onNodeWithText("شاحنة وصلت").assertIsDisplayed()
+        shot("quick-add-supervisor")
     }
 
     // ------------------------------------------------------------ شريط التنقل
     private val tabs = listOf(
         NavTab("الرئيسية", Ph.House, Ph.HouseFill), NavTab("المخزن", Ph.Package, Ph.PackageFill),
-        NavTab("الحركات", Ph.ArrowsLeftRight, Ph.ArrowsLeftRightFill), NavTab("المزيد", Ph.GearSix, Ph.GearSixFill),
+        NavTab("الزبائن", Ph.Users, Ph.UsersFill), NavTab("المزيد", Ph.GearSix, Ph.GearSixFill),
     )
 
     @Test
@@ -270,7 +552,7 @@ class ScreensTest {
             }
         }
         rule.onNodeWithText("المخزن").assertIsDisplayed()
-        rule.onNodeWithText("الحركات").performClick()
+        rule.onNodeWithText("الزبائن").performClick()
         assert(selected == 2)
         rule.onNodeWithContentDescription("إضافة").performClick()
         assert(added == 1)

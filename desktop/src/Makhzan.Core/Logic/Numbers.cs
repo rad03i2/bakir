@@ -11,7 +11,7 @@ public static partial class Numbers
     /// <summary>تقريب لخانتين عشريتين (نصف يُقرَّب للأعلى، مطابقاً لسلوك JavaScript المرجعي).</summary>
     public static decimal R2(decimal value) => Math.Floor((value * 100m) + 0.5m) / 100m;
 
-    /// <summary>تنسيق للعرض: فواصل آلاف وأرقام لاتينية كما في ملف الإكسل (مثال: 1,234,567).</summary>
+    /// <summary>تنسيق للعرض: فواصل آلاف وأرقام لاتينية (مثال: 1,234,567).</summary>
     public static string Format(decimal value, int maxFraction = 2)
     {
         var v = Math.Round(R2(value), Math.Clamp(maxFraction, 0, 2), MidpointRounding.AwayFromZero);
@@ -22,7 +22,7 @@ public static partial class Numbers
     /// <summary>تنسيق عدد بخانتين ثابتتين (للباليتات: 0.50).</summary>
     public static string Fixed2(decimal value) => R2(value).ToString("0.00", Inv);
 
-    /// <summary>نص عادي بلا فواصل وبلا أصفار زائدة (لملفات CSV).</summary>
+    /// <summary>نص عادي بلا فواصل وبلا أصفار زائدة (للحقول الرقمية).</summary>
     public static string Plain(decimal value) => value.ToString("0.############################", Inv);
 
     /// <summary>

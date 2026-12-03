@@ -68,7 +68,6 @@ class InventoryActions(
     val onSell: (String) -> Unit,
     val onEdit: (String) -> Unit,
     val onNewProduct: () -> Unit,
-    val onExport: () -> Unit,
 )
 
 private val HPad = 18.dp
@@ -80,15 +79,15 @@ fun InventoryScreen(state: AppState, actions: InventoryActions, modifier: Modifi
     val counts = remember(state) { InventoryList.counts(state) }
     val rows = remember(state, query, filter) { InventoryList.rows(state, query, filter) }
     val t = state.report.totals
+    val finance = state.access.canSeeFinance
 
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             ScreenHeader(
-                "المخزن", "${Display.num(BigDecimal(counts.all))} صنف · قيمة المخزون ${Display.num(t.stockValue)} ${state.currency}",
+                "المخزن", "${Display.num(BigDecimal(counts.all))} صنف" + if (finance) " · قيمة المخزون ${Display.num(t.stockValue)} ${state.currency}" else "",
                 Modifier.statusBarsPadding(),
             ) {
-                RoundIconButton(Ph.DownloadSimple, "تصدير", actions.onExport)
-                RoundIconButton(Ph.Plus, "صنف جديد", actions.onNewProduct, tint = Color.White, bg = Mk.c.brand)
+                if (state.access.canCreateProducts) RoundIconButton(Ph.Plus, "صنف جديد", actions.onNewProduct, tint = Color.White, bg = Mk.c.brand)
             }
         }
         if (state.report.rows.isEmpty()) {
@@ -112,14 +111,14 @@ fun InventoryScreen(state: AppState, actions: InventoryActions, modifier: Modifi
             item { Text("لا نتائج مطابقة.", Modifier.fillMaxWidth().padding(28.dp), textAlign = TextAlign.Center, color = Mk.c.inkSoft) }
         }
         items(rows, key = { it.productId }) { r ->
-            InventoryCard(r, state.currency, actions, Modifier.padding(horizontal = HPad))
+            InventoryCard(r, state.currency, finance, state.access.canBuy, state.access.canSell, actions, Modifier.padding(horizontal = HPad))
         }
-        item { TotalsCard(state, Modifier.padding(horizontal = HPad)) }
+        if (finance) item { TotalsCard(state, Modifier.padding(horizontal = HPad)) }
     }
 }
 
 @Composable
-private fun InventoryCard(r: InventoryItem, currency: String, actions: InventoryActions, modifier: Modifier) {
+private fun InventoryCard(r: InventoryItem, currency: String, finance: Boolean, canBuy: Boolean, canSell: Boolean, actions: InventoryActions, modifier: Modifier) {
     val c = Mk.c
     val (fg, bg) = c.status(r.row.status)
     SurfaceCard(modifier, onClick = { actions.onEdit(r.productId) }) {
@@ -129,7 +128,8 @@ private fun InventoryCard(r: InventoryItem, currency: String, actions: Inventory
                 Column(Modifier.weight(1f)) {
                     Text(r.name, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // نص مختلط (عربي + أرقام): اتجاه افتراضي RTL، لا NumText
-                    Text("شراء ${r.avgBuy}  ·  بيع ${r.avgSell}  $currency", style = MaterialTheme.typography.bodySmall, color = c.inkSoft, maxLines = 1)
+                    if (finance) Text("شراء ${r.avgBuy}  ·  بيع ${r.avgSell}  $currency", style = MaterialTheme.typography.bodySmall, color = c.inkSoft, maxLines = 1)
+                    else Text("بيع ${r.avgSell}  $currency", style = MaterialTheme.typography.bodySmall, color = c.inkSoft, maxLines = 1)
                 }
                 Pill(r.statusText, fg, bg, dot = true)
             }
@@ -150,13 +150,14 @@ private fun InventoryCard(r: InventoryItem, currency: String, actions: Inventory
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Metric("الباليتات", r.pallets, c.ink, Modifier.weight(1f))
-                Metric("الرصيد", r.balance, c.signed(r.balanceSign), Modifier.weight(1f))
-                Metric("الربح الفعلي", r.profit, c.signed(r.profitSign), Modifier.weight(1f))
+                if (finance) Metric("الرصيد", r.balance, c.signed(r.balanceSign), Modifier.weight(1f))
+                if (finance) Metric("الربح الفعلي", r.profit, c.signed(r.profitSign), Modifier.weight(1f))
+                if (!finance) Metric("المباع", r.soldQty, c.ink, Modifier.weight(1f))
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ActionButton("شراء", Ph.ShoppingCart, c.purchase, c.purchaseSoft, { actions.onBuy(r.productId) }, Modifier.weight(1f))
-                ActionButton("بيع", Ph.HandCoins, c.sale, c.saleSoft, { actions.onSell(r.productId) }, Modifier.weight(1f))
+            if (canBuy || canSell) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (canBuy) ActionButton("شراء", Ph.ShoppingCart, c.purchase, c.purchaseSoft, { actions.onBuy(r.productId) }, Modifier.weight(1f))
+                if (canSell) ActionButton("بيع", Ph.HandCoins, c.sale, c.saleSoft, { actions.onSell(r.productId) }, Modifier.weight(1f))
             }
         }
     }

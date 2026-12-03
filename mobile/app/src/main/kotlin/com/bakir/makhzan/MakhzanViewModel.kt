@@ -3,26 +3,62 @@ package com.bakir.makhzan
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.bakir.makhzan.core.logic.CsvExporter
-import com.bakir.makhzan.core.logic.DemoData
-import com.bakir.makhzan.core.logic.MergeResult
+import com.bakir.makhzan.core.cloud.CloudConfig
+import com.bakir.makhzan.core.cloud.CloudErrorKind
+import com.bakir.makhzan.core.cloud.CloudException
+import com.bakir.makhzan.core.cloud.CloudUser
+import com.bakir.makhzan.core.cloud.FileSyncStateStore
+import com.bakir.makhzan.core.cloud.ICloud
+import com.bakir.makhzan.core.cloud.ICloudAuth
+import com.bakir.makhzan.core.cloud.MeInfo
+import com.bakir.makhzan.core.cloud.PermissionCatalog
+import com.bakir.makhzan.core.cloud.ReminderSettings
+import com.bakir.makhzan.core.cloud.ShopPatch
+import com.bakir.makhzan.core.cloud.SupabaseCloud
+import com.bakir.makhzan.core.cloud.SyncEngine
+import com.bakir.makhzan.core.cloud.SyncOptions
+import com.bakir.makhzan.core.cloud.UrlConnectionTransport
+import com.bakir.makhzan.core.model.Customer
 import com.bakir.makhzan.core.model.Database
+import com.bakir.makhzan.core.model.OutboundMessage
+import com.bakir.makhzan.core.model.Payment
+import com.bakir.makhzan.core.model.PaymentKind
 import com.bakir.makhzan.core.model.Product
 import com.bakir.makhzan.core.model.Transaction
+import com.bakir.makhzan.core.model.Truck
 import com.bakir.makhzan.core.storage.DataCorruptedException
 import com.bakir.makhzan.core.storage.FileDatabaseStore
-import com.bakir.makhzan.core.storage.MakhzanJson
 import com.bakir.makhzan.presentation.AppModel
 import com.bakir.makhzan.presentation.AppState
+import com.bakir.makhzan.presentation.ComposedMessage
+import com.bakir.makhzan.presentation.CustomerForm
+import com.bakir.makhzan.presentation.CustomerFormLogic
+import com.bakir.makhzan.presentation.CustomerFormResult
 import com.bakir.makhzan.presentation.DeleteCheck
 import com.bakir.makhzan.presentation.DeleteRules
+import com.bakir.makhzan.presentation.Display
+import com.bakir.makhzan.presentation.Messaging
+import com.bakir.makhzan.presentation.PaymentForm
+import com.bakir.makhzan.presentation.PaymentFormLogic
+import com.bakir.makhzan.presentation.PaymentFormResult
 import com.bakir.makhzan.presentation.ProductForm
 import com.bakir.makhzan.presentation.ProductFormLogic
 import com.bakir.makhzan.presentation.ProductFormResult
+import com.bakir.makhzan.presentation.Reminders
+import com.bakir.makhzan.presentation.SyncCoordinator
+import com.bakir.makhzan.presentation.SyncUi
 import com.bakir.makhzan.presentation.SystemClock
 import com.bakir.makhzan.presentation.TransactionForm
 import com.bakir.makhzan.presentation.TransactionFormLogic
 import com.bakir.makhzan.presentation.TransactionFormResult
+import com.bakir.makhzan.presentation.TruckForm
+import com.bakir.makhzan.presentation.TruckFormLogic
+import com.bakir.makhzan.presentation.TruckFormResult
+import com.bakir.makhzan.presentation.UpdateController
+import com.bakir.makhzan.presentation.UserForm
+import com.bakir.makhzan.presentation.UserFormLogic
+import com.bakir.makhzan.presentation.UserFormResult
+import com.bakir.makhzan.presentation.UserItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +67,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /** رسالة عابرة تُعرض كـ Snackbar. */
@@ -43,30 +80,75 @@ sealed interface Boot {
     data class Failed(val path: String) : Boot
 }
 
+/** الجلسة: شاشة الدخول (مع رسالة اختيارية) أو التطبيق. */
+sealed interface Session {
+    data class SignedOut(val message: String? = null, val busy: Boolean = false) : Session
+    data object SignedIn : Session
+}
+
+data class UsersUi(val items: List<UserItem> = emptyList(), val loading: Boolean = false, val error: String? = null, val loaded: Boolean = false)
+
 /**
- * يربط واجهة Compose بـ [AppModel] (المنطق المشترك المُختبَر). التحقق يتم فورياً (دوال نقية)،
- * أما الكتابة إلى القرص فعلى مجرى الإدخال/الإخراج كي لا تتجمد الواجهة.
+ * يربط واجهة Compose بـ [AppModel] (المنطق المشترك المُختبَر) وبالسحابة. التحقق فوري (دوال نقية)،
+ * والكتابة إلى القرص والمزامنة على مجرى الإدخال/الإخراج كي لا تتجمد الواجهة. التطبيق يعمل دون اتصال على نسخته المحلية
+ * ويزامن تلقائياً عند توفر الإنترنت.
  */
 class MakhzanViewModel(application: Application) : AndroidViewModel(application) {
     private val _boot = MutableStateFlow<Boot>(Boot.Loading)
     val boot: StateFlow<Boot> = _boot.asStateFlow()
 
+    private val _session = MutableStateFlow<Session>(Session.SignedOut())
+    val session: StateFlow<Session> = _session.asStateFlow()
+
     private val _state = MutableStateFlow<AppState?>(null)
     val state: StateFlow<AppState?> = _state.asStateFlow()
+
+    private val _sync = MutableStateFlow(SyncUi())
+    val sync: StateFlow<SyncUi> = _sync.asStateFlow()
+
+    private val _users = MutableStateFlow(UsersUi())
+    val users: StateFlow<UsersUi> = _users.asStateFlow()
+
+    /** أول دخول مع بيانات قديمة على الجهاز: هل نرفعها أم نمسحها؟ */
+    private val _askAdopt = MutableStateFlow(false)
+    val askAdopt: StateFlow<Boolean> = _askAdopt.asStateFlow()
 
     private val _messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 16)
     val messages: SharedFlow<UiMessage> = _messages.asSharedFlow()
 
+    private val dir = application.filesDir
+    private val transport = UrlConnectionTransport()
+    private val sessions = KeystoreSessionStore(dir)
+    private val cloud = SupabaseCloud(transport, CloudConfig.PRODUCTION, sessions)
+    private val syncStore = FileSyncStateStore(dir)
+    val updates = UpdateController(AndroidUpdateService(application, transport))
+
     private var model: AppModel? = null
-    val dataPath: String get() = "${getApplication<Application>().filesDir.path}/data.json"
+    private var coordinator: SyncCoordinator? = null
+    private var catalog: PermissionCatalog? = null
+    val dataPath: String get() = "${dir.path}/data.json"
+    val today get() = model?.clock?.today() ?: java.time.LocalDate.now()
+    val currentVersion: String get() = BuildConfig.VERSION_NAME
+
+    // يقرأ من النموذج مباشرة (لا من نسخة الواجهة المتأخرة) كي تعكس الوصولات آخر حفظ
+    private val messaging = Messaging({ model?.state?.value ?: AppState.of(Database.empty()) }) { UUID.randomUUID().toString() }
+
+    val deviceCode: String get() = model?.syncState?.deviceCode?.ifEmpty { null } ?: "-"
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                // نفس المسار والصيغة في النسخة القديمة (files/data.json): التحديث فوقها يحفظ البيانات.
-                val m = AppModel.load(FileDatabaseStore(application.filesDir), SystemClock())
+                // نفس المسار والصيغة في الإصدارات السابقة (files/data.json): التحديث فوقها يحفظ البيانات.
+                val m = AppModel.load(FileDatabaseStore(dir), SystemClock(), syncStore)
                 model = m
                 _state.value = m.state.value
+                if (cloud.hasSession && m.syncState.me != null) {
+                    enterApp() // نعمل من النسخة المحلية حتى دون اتصال
+                } else if (cloud.hasSession) {
+                    resumeWithoutCachedIdentity()
+                } else {
+                    _session.value = Session.SignedOut()
+                }
                 _boot.value = Boot.Ready
                 m.state.collect { _state.value = it }
             } catch (e: DataCorruptedException) {
@@ -79,17 +161,127 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
         _messages.tryEmit(UiMessage(text, isError))
     }
 
-    val today get() = model?.clock?.today() ?: java.time.LocalDate.now()
+    // ------------------------------------------------------------ الدخول والخروج
+    private suspend fun resumeWithoutCachedIdentity() {
+        try {
+            onLoggedIn(cloud.me())
+        } catch (e: CloudException) {
+            if (e.kind != CloudErrorKind.Network) cloud.logout()
+            _session.value = Session.SignedOut(if (e.kind == CloudErrorKind.Network) "تعذّر الاتصال بالإنترنت. اتصل بالشبكة ثم سجّل الدخول." else e.userMessage)
+        }
+    }
 
+    fun login(login: String, password: String) {
+        if (login.isBlank() || password.isEmpty()) {
+            _session.value = Session.SignedOut("اكتب اسم المستخدم وكلمة المرور")
+            return
+        }
+        _session.value = Session.SignedOut(busy = true)
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                cloud.login(login.trim(), password)
+                onLoggedIn(cloud.me()) // يتأكد أنه عضو فعّال (وإلا AccountDisabled)
+            } catch (e: CloudException) {
+                cloud.logout()
+                _session.value = Session.SignedOut(e.userMessage)
+            }
+        }
+    }
+
+    /** حساب جديد = ننظّف بيانات المحل السابق؛ أول دخول مع بيانات قديمة على الجهاز = نسأل عن رفعها. */
+    private fun onLoggedIn(me: MeInfo) {
+        val m = model ?: return
+        val prev = m.syncState.me
+        if (prev != null && prev.shopId != me.shopId) m.wipe()
+        if (m.syncState.me == null && m.hasLocalRecords) {
+            _askAdopt.value = true
+            _session.value = Session.SignedOut(busy = true)
+        } else {
+            enterApp()
+        }
+    }
+
+    fun resolveAdopt(upload: Boolean) {
+        val m = model ?: return
+        _askAdopt.value = false
+        viewModelScope.launch(Dispatchers.IO) {
+            if (upload) m.adoptLocalData() else m.wipe()
+            enterApp()
+        }
+    }
+
+    private fun enterApp() {
+        val m = model ?: return
+        coordinator?.stop()
+        val engine = SyncEngine(cloud, m, m.syncState, syncStore, SyncOptions("أندرويد", "android", BuildConfig.VERSION_NAME))
+        val co = SyncCoordinator(engine, m, viewModelScope)
+        coordinator = co
+        viewModelScope.launch { co.ui.collect { _sync.value = it } }
+        viewModelScope.launch { co.authLost.collect { onAuthLost(it) } }
+        viewModelScope.launch { co.rejected.collect { notify("رفض الخادم $it تعديلاً (خارج صلاحياتك) وأُعيدت نسخة الخادم", isError = true) } }
+        _session.value = Session.SignedIn
+        co.start()
+    }
+
+    /** الجلسة انتهت (نبقي البيانات والتعديلات المعلّقة)، أو عُطِّل الحساب (تُمسح البيانات). */
+    private fun onAuthLost(e: CloudException) {
+        coordinator?.stop()
+        viewModelScope.launch(Dispatchers.IO) {
+            if (e.kind == CloudErrorKind.AccountDisabled) {
+                cloud.logout()
+                model?.wipe()
+            }
+            _session.value = Session.SignedOut(e.userMessage)
+        }
+    }
+
+    fun logout() {
+        coordinator?.stop()
+        viewModelScope.launch(Dispatchers.IO) {
+            cloud.logout()
+            model?.wipe()
+            _users.value = UsersUi()
+            _session.value = Session.SignedOut()
+        }
+    }
+
+    fun syncNow(full: Boolean = false) {
+        val co = coordinator ?: return
+        viewModelScope.launch(Dispatchers.IO) { co.syncNow(full) }
+    }
+
+    // ------------------------------------------------------------ عام
     private fun commit(change: (Database) -> Database) {
         val m = model ?: return
         viewModelScope.launch(Dispatchers.IO) { m.commit(change)?.let { notify(it, isError = true) } }
     }
 
+    /** يحفظ ثم ينفّذ [after] على المجرى الرئيسي (بعد أن صارت الحالة محدَّثة: لعرض وصل برصيد صحيح). */
+    private fun commitThen(change: (Database) -> Database, after: () -> Unit) {
+        val m = model ?: return
+        viewModelScope.launch {
+            val err = withContext(Dispatchers.IO) { m.commit(change) }
+            err?.let { notify(it, isError = true) }
+            after()
+        }
+    }
+
+    private val access get() = _state.value?.access
+
+    /** يتحقق من الصلاحية قبل الفتح (الخادم يفرضها دائماً؛ هنا رسالة مبكرة فقط). */
+    fun allow(permission: String, what: String): Boolean {
+        if (access?.can(permission) == true) return true
+        notify("ليست لديك صلاحية $what", isError = true)
+        return false
+    }
+
+    private fun newId(): String = UUID.randomUUID().toString()
+    fun nextReceiptNo(): String = model?.nextReceiptNo() ?: ""
+
     // ------------------------------------------------------------ الأصناف
     fun saveProduct(form: ProductForm, editing: Product?): ProductFormResult {
         val m = model ?: return ProductFormResult()
-        val r = ProductFormLogic.validate(form, m.db, editing, m.now(), ::newId)
+        val r = ProductFormLogic.validate(form, m.db, editing, m.now(), ::newId, showBuyPrice = m.access.canSeeFinance)
         r.product?.let { p ->
             commit { ProductFormLogic.save(it, p) }
             notify(if (editing == null) "تمت إضافة الصنف" else "تم تحديث الصنف")
@@ -105,13 +297,21 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
         notify("تم حذف الصنف")
     }
 
-    // ------------------------------------------------------------ الحركات
-    fun saveTransaction(form: TransactionForm, editing: Transaction?): TransactionFormResult {
+    // ------------------------------------------------------------ الحركات (بيع/شراء/بنود الشاحنات)
+    /** يُرجع النتيجة، ويُرجع الحركة المحفوظة عبر [onSaved] (لعرض الوصل). */
+    fun saveTransaction(form: TransactionForm, editing: Transaction?, onSaved: (Transaction) -> Unit = {}): TransactionFormResult {
         val m = model ?: return TransactionFormResult()
-        val r = TransactionFormLogic.validate(m.state.value, form, editing, m.now(), ::newId)
+        val r = TransactionFormLogic.validate(m.state.value, form, editing, m.now(), ::newId) { m.nextReceiptNo() }
         r.transaction?.let { tx ->
-            commit { TransactionFormLogic.save(it, tx) }
-            notify(if (editing != null) "تم تحديث الحركة" else if (tx.type == com.bakir.makhzan.core.model.TransactionType.Buy) "تم تسجيل الشراء" else "تم تسجيل البيع")
+            commitThen({ TransactionFormLogic.save(it, tx) }) { onSaved(tx) }
+            notify(
+                when {
+                    editing != null -> "تم تحديث الحركة"
+                    tx.truckId != null -> "أُضيف البند وزاد المخزون"
+                    tx.type == com.bakir.makhzan.core.model.TransactionType.Buy -> "تم تسجيل الشراء"
+                    else -> "تم تسجيل البيع"
+                },
+            )
         }
         return r
     }
@@ -124,38 +324,169 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
         notify("تم حذف الحركة")
     }
 
-    // ------------------------------------------------------------ الإعدادات والبيانات
-    fun saveSettings(shop: String, currency: String) {
-        val m = model ?: return
-        commit { it.copy(settings = it.settings.copy(shopName = shop.trim().ifEmpty { "المخزن" }, currency = currency.trim().ifEmpty { "IQD" }, updatedAt = m.now())) }
-        notify("تم حفظ الإعدادات")
+    // ------------------------------------------------------------ الزبائن والتسديدات
+    fun saveCustomer(form: CustomerForm, editing: Customer?, onSaved: (Customer) -> Unit = {}): CustomerFormResult {
+        val m = model ?: return CustomerFormResult()
+        val r = CustomerFormLogic.validate(form, m.db, editing, m.now(), ::newId)
+        r.customer?.let { c ->
+            commitThen({ CustomerFormLogic.save(it, c) }) { onSaved(c) }
+            notify(if (editing == null) "تمت إضافة الزبون" else "تم تحديث الزبون")
+        }
+        return r
     }
 
-    fun loadDemo() {
+    fun checkDeleteCustomer(c: Customer): DeleteCheck = model?.let { CustomerFormLogic.checkDelete(it.db, c) } ?: DeleteCheck()
+
+    fun deleteCustomer(c: Customer) {
         val m = model ?: return
-        commit { DemoData.addTo(it, m.now(), m.clock.today()) }
-        notify("تم تحميل بيانات تجريبية من نموذج الإكسل")
+        commit { CustomerFormLogic.delete(it, c.id, m.now()) }
+        notify("تم حذف الزبون")
     }
 
-    fun reset() {
-        val m = model ?: return
-        commit { Database.empty(it.deviceId) }
-        notify("تم مسح البيانات")
+    fun savePayment(form: PaymentForm, customerId: String, editing: Payment?, onSaved: (Payment) -> Unit = {}): PaymentFormResult {
+        val m = model ?: return PaymentFormResult()
+        val r = PaymentFormLogic.validate(form, customerId, editing, m.now(), ::newId) { m.nextReceiptNo() }
+        r.payment?.let { p ->
+            commitThen({ PaymentFormLogic.save(it, p) }) { onSaved(p) }
+            notify(if (editing != null) "تم تحديث القيد" else when (p.kind) { PaymentKind.Discount -> "تم تسجيل الخصم"; PaymentKind.Charge -> "تم تسجيل الزيادة"; else -> "تم تسجيل التسديد" })
+        }
+        return r
     }
 
-    fun applyMerge(result: MergeResult) {
+    fun deletePayment(p: Payment) {
         val m = model ?: return
+        commit { PaymentFormLogic.delete(it, p.id, m.now()) }
+        notify("تم حذف القيد")
+    }
+
+    // ------------------------------------------------------------ الشاحنات
+    fun saveTruck(form: TruckForm, editing: Truck?, onSaved: (Truck) -> Unit = {}): TruckFormResult {
+        val m = model ?: return TruckFormResult()
+        val r = TruckFormLogic.validate(form, editing, m.access.canSeeFinance, m.now(), ::newId)
+        r.truck?.let { t ->
+            commitThen({ TruckFormLogic.save(it, t) }) { onSaved(t) }
+            notify(if (editing == null) "تمت إضافة الشاحنة — أضف بنودها الآن" else "تم تحديث الشاحنة")
+        }
+        return r
+    }
+
+    fun checkDeleteTruck(t: Truck): DeleteCheck = model?.let { TruckFormLogic.checkDelete(it.db, t) } ?: DeleteCheck()
+
+    fun deleteTruck(t: Truck) {
+        val m = model ?: return
+        commit { TruckFormLogic.delete(it, t.id, m.now()) }
+        notify("تم حذف الشاحنة")
+    }
+
+    // ------------------------------------------------------------ الرسائل (وصل، تذكير، كشف حساب)
+    fun saleReceipt(tx: Transaction): ComposedMessage = messaging.saleReceipt(tx)
+    fun paymentReceipt(p: Payment): ComposedMessage? = messaging.paymentReceipt(p)
+    fun reminderFor(c: Customer): ComposedMessage = messaging.reminderFor(c)
+    fun statement(c: Customer): ComposedMessage = messaging.statement(c, today)
+    fun whatsAppLink(m: ComposedMessage, text: String): String = messaging.link(m, text)
+
+    /** بعد فتح واتساب: يسجّل الرسالة «مُرسلة» في الطابور. */
+    fun recordSent(m: ComposedMessage, text: String, existing: OutboundMessage?) {
+        val model = model ?: return
+        if (!messaging.canRecord(m.kind)) return
+        commit { messaging.recordSent(it, m, text, existing, model.now()) }
+    }
+
+    fun skipReminder(messageId: String) {
+        val m = model ?: return
+        commit { Reminders.skip(it, messageId, m.now()) }
+    }
+
+    fun generateReminders() {
         viewModelScope.launch(Dispatchers.IO) {
-            m.replace(result.database)?.let { notify(it, isError = true) }
-            notify("تم الدمج: ${result.added} جديد، ${result.updated} محدّث")
+            try {
+                val n = cloud.generateReminders(false)
+                coordinator?.syncNow()
+                notify(if (n == 0) "لا تذكيرات جديدة الآن" else "أُنشئ ${Display.num(java.math.BigDecimal(n))} تذكير جديد")
+            } catch (e: CloudException) {
+                notify(e.userMessage, isError = true)
+            }
         }
     }
 
-    // ------------------------------------------------------------ التصدير
-    fun inventoryCsv(): String = CsvExporter.inventory(model?.db ?: Database.empty())
-    fun transactionsCsv(): String = CsvExporter.transactions(model?.db ?: Database.empty())
-    fun backupJson(): String = MakhzanJson.serialize(model?.db ?: Database.empty())
-    val currentDb: Database get() = model?.db ?: Database.empty()
+    fun saveReminderSettings(cfg: ReminderSettings) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                cloud.updateShop(ShopPatch(reminders = cfg))
+                coordinator?.syncNow()
+                notify("تم حفظ إعدادات التذكير")
+            } catch (e: CloudException) {
+                notify(e.userMessage, isError = true)
+            }
+        }
+    }
 
-    private fun newId(): String = UUID.randomUUID().toString()
+    // ------------------------------------------------------------ المستخدمون (للمدير)
+    fun loadUsers() {
+        _users.value = _users.value.copy(loading = true, error = null)
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val list = cloud.listUsers()
+                _users.value = UsersUi(UserItem.sorted(list, model?.access?.me?.userId ?: ""), loading = false, loaded = true)
+            } catch (e: CloudException) {
+                _users.value = _users.value.copy(loading = false, error = e.userMessage)
+            }
+        }
+    }
+
+    suspend fun catalog(): PermissionCatalog? = catalog ?: try {
+        withContext(Dispatchers.IO) { cloud.catalog() }.also { catalog = it }
+    } catch (e: CloudException) {
+        notify(e.userMessage, isError = true)
+        null
+    }
+
+    /** ينشئ المستخدم أو يعدّله. يُرجع رسالة الخطأ أو null عند النجاح. */
+    suspend fun saveUser(form: UserForm, editing: CloudUser?): Pair<String?, com.bakir.makhzan.presentation.UserFormErrors?> {
+        return when (val r = UserFormLogic.validate(form, editing, catalog)) {
+            is UserFormResult.Invalid -> null to r.errors
+            is UserFormResult.Create, is UserFormResult.Update -> try {
+                withContext(Dispatchers.IO) {
+                    if (r is UserFormResult.Create) cloud.createUser(r.user) else if (r is UserFormResult.Update) cloud.updateUser(r.userId, r.patch)
+                }
+                notify(if (editing == null) "تم إنشاء المستخدم" else "تم تحديث المستخدم")
+                loadUsers()
+                null to null
+            } catch (e: CloudException) {
+                (if (e.kind == CloudErrorKind.Conflict) "اسم الدخول هذا مستعمل مسبقاً" else e.userMessage) to null
+            }
+        }
+    }
+
+    suspend fun setPassword(user: CloudUser, password: String): String? {
+        UserFormLogic.passwordError(password)?.let { return it }
+        return try {
+            withContext(Dispatchers.IO) { cloud.setPassword(user.id, password) }
+            notify("تم تغيير كلمة المرور")
+            null
+        } catch (e: CloudException) {
+            e.userMessage
+        }
+    }
+
+    fun toggleUser(user: CloudUser, active: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                cloud.updateUser(user.id, com.bakir.makhzan.core.cloud.UserPatch(active = active))
+                notify(if (active) "تم تفعيل الحساب" else "تم تعطيل الحساب")
+                loadUsers()
+            } catch (e: CloudException) {
+                notify(e.userMessage, isError = true)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ التحديث
+    fun checkUpdate() {
+        viewModelScope.launch { updates.check() }
+    }
+
+    fun installUpdate() {
+        viewModelScope.launch { updates.install() }
+    }
 }

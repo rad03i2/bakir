@@ -26,7 +26,8 @@ import com.bakir.makhzan.ui.theme.Ph
  * الصنف والكمية × السعر، والإجمالي بإشارة (+ للبيع، − للشراء).
  */
 @Composable
-fun TransactionRow(item: TransactionItem, modifier: Modifier = Modifier, showDate: Boolean = false, onClick: (() -> Unit)? = null) {
+fun TransactionRow(item: TransactionItem, modifier: Modifier = Modifier, showDate: Boolean = false, onClick: (() -> Unit)? = null, showFinance: Boolean = true) {
+    val masked = !showFinance && item.isBuy // سعر الشراء مخفي عمّن لا يملك finance.view
     val c = Mk.c
     val tint = if (item.isBuy) c.purchase else c.sale
     val soft = if (item.isBuy) c.purchaseSoft else c.saleSoft
@@ -40,7 +41,7 @@ fun TransactionRow(item: TransactionItem, modifier: Modifier = Modifier, showDat
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(item.productName, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = buildString {
-                append(item.qtyText).append(" × ").append(item.priceText)
+                if (masked) append(item.qtyText) else append(item.qtyText).append(" × ").append(item.priceText)
                 if (showDate) append("  ·  ").append(com.bakir.makhzan.presentation.Display.ltr(item.model.date.toString()))
                 if (item.model.party.isNotBlank()) append("  ·  ").append(item.model.party)
             }
@@ -48,7 +49,7 @@ fun TransactionRow(item: TransactionItem, modifier: Modifier = Modifier, showDat
         }
         Spacer(Modifier.width(10.dp))
         Column(horizontalAlignment = Alignment.End) {
-            NumText(
+            if (!masked) NumText(
                 (if (item.isBuy) "−" else "+") + item.totalText, textAlign = TextAlign.Right,
                 color = if (item.isBuy) c.ink else c.sale, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleSmall,
