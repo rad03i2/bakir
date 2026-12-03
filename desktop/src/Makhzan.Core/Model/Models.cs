@@ -7,11 +7,32 @@ public enum TransactionType
     Sell,
 }
 
-/// <summary>إعدادات المحل. <see cref="UpdatedAt"/> لدمج الإعدادات بين الأجهزة.</summary>
+/// <summary>نوع قيد في حساب الزبون: تسديد، أو خصم/إعفاء، أو زيادة على الدين.</summary>
+public enum PaymentKind
+{
+    Payment,
+    Discount,
+    Charge,
+}
+
+public enum PaymentMethod
+{
+    Cash,
+    Transfer,
+    Check,
+    Other,
+}
+
+/// <summary>العملة ثابتة: دينار عراقي، رمزها «د.ع».</summary>
+public static class Money
+{
+    public const string Symbol = "د.ع";
+}
+
+/// <summary>إعدادات المحل (اسم المحل يأتي من السحابة ولا يُعدَّل من التطبيق). <see cref="UpdatedAt"/> لدمج الإعدادات.</summary>
 public sealed record Settings
 {
     public string ShopName { get; init; } = "المخزن";
-    public string Currency { get; init; } = "IQD";
     public long UpdatedAt { get; init; }
 }
 
@@ -41,28 +62,137 @@ public sealed record Transaction
     public decimal Qty { get; init; }
     public decimal Price { get; init; }
     public DateOnly Date { get; init; }
-    /// <summary>المورد (للشراء) أو الزبون (للبيع).</summary>
+    /// <summary>المورد (للشراء) أو الزبون (للبيع) نصاً حراً.</summary>
     public string Party { get; init; } = "";
     public string Note { get; init; } = "";
+    /// <summary>بيع لزبون مسجَّل (للدين).</summary>
+    public string? CustomerId { get; init; }
+    /// <summary>المبلغ المدفوع عند البيع. null = دُفع كاملاً. الدين = الإجمالي − المدفوع.</summary>
+    public decimal? PaidAmount { get; init; }
+    /// <summary>بند ضمن شاحنة (شراء فقط).</summary>
+    public string? TruckId { get; init; }
+    public string ReceiptNo { get; init; } = "";
+    public string? DeviceId { get; init; }
     public long UpdatedAt { get; init; }
     public bool Deleted { get; init; }
 
     public decimal Total => Qty * Price;
+
+    /// <summary>الإجمالي مقرَّباً لخانتين (أساس حساب الدين).</summary>
+    public decimal RoundedTotal => Logic.Numbers.R2(Qty * Price);
+
+    /// <summary>المدفوع فعلياً عند البيع (غير المحدد = كامل الإجمالي).</summary>
+    public decimal Paid => PaidAmount ?? RoundedTotal;
+
+    /// <summary>الباقي ديناً على الزبون من هذا البيع.</summary>
+    public decimal Remaining => RoundedTotal - Paid;
+}
+
+/// <summary>زبون مسجَّل: بياناته ودينه السابق (قبل استعمال البرنامج) ومهلة السداد.</summary>
+public sealed record Customer
+{
+    public string Id { get; init; } = "";
+    public string Name { get; init; } = "";
+    public string Phone { get; init; } = "";
+    public string Phone2 { get; init; } = "";
+    public string Address { get; init; } = "";
+    public string Area { get; init; } = "";
+    public string Category { get; init; } = "";
+    public string Notes { get; init; } = "";
+    /// <summary>الدين السابق (يحتاج <see cref="OpeningDate"/>).</summary>
+    public decimal OpeningBalance { get; init; }
+    public DateOnly? OpeningDate { get; init; }
+    /// <summary>0 = بلا حد.</summary>
+    public decimal CreditLimit { get; init; }
+    /// <summary>مهلة السداد بالأيام بعد تاريخ الدين.</summary>
+    public int PaymentTermDays { get; init; }
+    public bool RemindersEnabled { get; init; } = true;
+    public long UpdatedAt { get; init; }
+    public bool Deleted { get; init; }
+}
+
+/// <summary>قيد في حساب زبون: تسديد أو خصم أو زيادة.</summary>
+public sealed record Payment
+{
+    public string Id { get; init; } = "";
+    public string CustomerId { get; init; } = "";
+    public decimal Amount { get; init; }
+    public PaymentKind Kind { get; init; }
+    public PaymentMethod Method { get; init; }
+    public DateOnly Date { get; init; }
+    public string Note { get; init; } = "";
+    public string ReceiptNo { get; init; } = "";
+    public string? DeviceId { get; init; }
+    public long UpdatedAt { get; init; }
+    public bool Deleted { get; init; }
+}
+
+/// <summary>شاحنة = وصول بضاعة. بنودها حركات شراء (<see cref="Transaction.TruckId"/>) فتدخل المخزون تلقائياً.</summary>
+public sealed record Truck
+{
+    public string Id { get; init; } = "";
+    public string TruckNo { get; init; } = "";
+    public string Plate { get; init; } = "";
+    public string DriverName { get; init; } = "";
+    public string DriverPhone { get; init; } = "";
+    public string Supplier { get; init; } = "";
+    public DateOnly ArrivedOn { get; init; }
+    /// <summary>«HH:mm» أو null.</summary>
+    public string? ArrivedTime { get; init; }
+    public decimal FreightCost { get; init; }
+    public decimal OtherCosts { get; init; }
+    public string Note { get; init; } = "";
+    public long UpdatedAt { get; init; }
+    public bool Deleted { get; init; }
+}
+
+/// <summary>رسالة في طابور الإرسال (تذكير ديون أو وصل). الإرسال اليدوي عبر wa.me، والتلقائي عبر الخادم.</summary>
+public sealed record OutboundMessage
+{
+    public const string Reminder = "reminder";
+    public const string Receipt = "receipt";
+    public const string Statement = "statement";
+    public const string Custom = "custom";
+
+    public string Id { get; init; } = "";
+    /// <summary>reminder | receipt | statement | custom.</summary>
+    public string Kind { get; init; } = Reminder;
+    /// <summary>manual | auto.</summary>
+    public string Mode { get; init; } = "manual";
+    /// <summary>queued | sending | sent | failed | skipped | cancelled.</summary>
+    public string Status { get; init; } = "queued";
+    public string? CustomerId { get; init; }
+    public string PhoneWa { get; init; } = "";
+    public string Body { get; init; } = "";
+    public string? RefType { get; init; }
+    public string? RefId { get; init; }
+    /// <summary>نص زمني من الخادم (معتم).</summary>
+    public string? ScheduledFor { get; init; }
+    public string? SentAt { get; init; }
+    public int Attempts { get; init; }
+    public string? Error { get; init; }
+    public decimal? BalanceSnapshot { get; init; }
+    public long UpdatedAt { get; init; }
+    public bool Deleted { get; init; }
 }
 
 /// <summary>
-/// كامل بيانات المحل. الشكل مطابق لملف النسخة الاحتياطية في تطبيق أندرويد وكل الإصدارات،
-/// فيمكن نقل الملف بين الأجهزة ودمجه.
+/// كامل بيانات المحل على هذا الجهاز (نسخة محلية كاملة تتزامن مع السحابة).
+/// كل سجل: معرّف + <c>UpdatedAt</c> (الأحدث يفوز) + حذف ناعم.
 /// </summary>
 public sealed record Database
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public int Version { get; init; } = CurrentVersion;
     public string DeviceId { get; init; } = Guid.NewGuid().ToString();
     public Settings Settings { get; init; } = new();
     public IReadOnlyList<Product> Products { get; init; } = [];
     public IReadOnlyList<Transaction> Transactions { get; init; } = [];
+    public IReadOnlyList<Customer> Customers { get; init; } = [];
+    public IReadOnlyList<Payment> Payments { get; init; } = [];
+    public IReadOnlyList<Truck> Trucks { get; init; } = [];
+    public IReadOnlyList<OutboundMessage> Messages { get; init; } = [];
 
     public static Database Empty(string? deviceId = null) =>
         new() { DeviceId = deviceId ?? Guid.NewGuid().ToString() };

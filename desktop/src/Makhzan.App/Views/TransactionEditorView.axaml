@@ -21,8 +21,9 @@
                     <TextBlock Grid.Column="1" Classes="h2" Text="{Binding Title}" VerticalAlignment="Center"/>
                     <Button Grid.Column="2" Classes="mk icon" Command="{Binding CancelCommand}" ToolTip.Tip="إغلاق (Esc)"><c:PhIcon Kind="x" Size="18"/></Button>
                 </Grid>
-
-                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="16" Padding="4">
+                <ScrollViewer Classes="page" MaxHeight="620" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="18" Margin="0,0,0,2">
+                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="16" Padding="4" IsVisible="{Binding ShowTypeToggle}">
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
                         <RadioButton Classes="seg purchase" GroupName="ttype" IsChecked="{Binding IsBuy}">
                             <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="shopping-cart-fill" Size="18"/><TextBlock Text="شراء"/></StackPanel>
@@ -56,30 +57,40 @@
                         <TextBox x:Name="QtyBox" Classes="field" Classes.error="{Binding QtyError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding QtyText}" FlowDirection="LeftToRight" Watermark="0"/>
                         <TextBlock Classes="error" Text="{Binding QtyError}" IsVisible="{Binding QtyError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="1">
+                    <StackPanel Grid.Column="1" IsVisible="{Binding ShowPrice}">
                         <TextBlock Classes="label" Text="سعر الوحدة"/>
                         <TextBox Classes="field" Classes.error="{Binding PriceError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding PriceText}" FlowDirection="LeftToRight" Watermark="0"/>
                         <TextBlock Classes="error" Text="{Binding PriceError}" IsVisible="{Binding PriceError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     </StackPanel>
                 </Grid>
 
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" IsVisible="{Binding ShowDateParty}">
                     <StackPanel>
                         <TextBlock Classes="label" Text="التاريخ"/>
                         <CalendarDatePicker Classes="field" SelectedDate="{Binding Date}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1">
                         <TextBlock Classes="label" Text="{Binding PartyLabel}"/>
-                        <TextBox Classes="field" Text="{Binding Party}"/>
+                        <TextBox Classes="field" Text="{Binding Party}" IsEnabled="{Binding PartyEnabled}"/>
                     </StackPanel>
                 </Grid>
+
+
+                <StackPanel IsVisible="{Binding ShowCustomer}" Spacing="0">
+                    <TextBlock Classes="label" Text="الزبون"/>
+                    <ComboBox Classes="field" ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="ed:CustomerChoice"><TextBlock Text="{Binding Name}"/></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
 
                 <StackPanel>
                     <TextBlock Classes="label" Text="ملاحظة (اختياري)"/>
                     <TextBox Classes="field" Text="{Binding Note}"/>
                 </StackPanel>
 
-                <Border Background="{DynamicResource BrandSoft}" CornerRadius="18" Padding="20,14">
+                <Border Background="{DynamicResource BrandSoft}" CornerRadius="18" Padding="20,14" IsVisible="{Binding ShowPrice}">
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="الإجمالي" Foreground="{DynamicResource OnBrandSoft}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" FlowDirection="LeftToRight">
@@ -89,11 +100,39 @@
                     </Grid>
                 </Border>
 
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" IsVisible="{Binding ShowPaid}">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="المدفوع الآن"/>
+                        <TextBox Classes="field" Classes.error="{Binding PaidError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding PaidText}" FlowDirection="LeftToRight" Watermark="0"/>
+                        <TextBlock Classes="error" Text="{Binding PaidError}" IsVisible="{Binding PaidError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="المتبقي دين على الزبون"/>
+                        <Border Classes="tile" Padding="16,12" MinHeight="48">
+                            <StackPanel Orientation="Horizontal" Spacing="8" FlowDirection="LeftToRight" HorizontalAlignment="Left">
+                                <TextBlock Classes="num bold" Text="{Binding RemainingText}" FontSize="17"/>
+                                <TextBlock Classes="caption" Text="{Binding Currency}" VerticalAlignment="Bottom"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+                <Border Classes="tile" Padding="14,10" IsVisible="{Binding CreditWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <c:PhIcon Kind="warning-fill" Size="19" Foreground="{DynamicResource Warn}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding CreditWarning}" TextWrapping="Wrap" MaxWidth="460" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                     <Button Classes="mk primary" Command="{Binding SaveCommand}" HorizontalAlignment="Stretch" MinHeight="50">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check" Size="19"/><TextBlock Text="حفظ الحركة"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check" Size="19"/><TextBlock Text="حفظ"/></StackPanel>
                     </Button>
-                    <Button Grid.Column="1" Classes="mk tonal" Command="{Binding CancelCommand}" MinHeight="50" Padding="26,0" Content="إلغاء"/>
+                    <Button Grid.Column="1" Classes="mk outline" Command="{Binding SaveAndReceiptCommand}" MinHeight="50" Padding="20,0" IsVisible="{Binding CanSaveAndReceipt}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="receipt" Size="19"/><TextBlock Text="حفظ وإرسال الوصل"/></StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Classes="mk tonal" Command="{Binding CancelCommand}" MinHeight="50" Padding="26,0" Content="إلغاء"/>
                 </Grid>
             </StackPanel>
         </Border>

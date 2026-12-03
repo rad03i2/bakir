@@ -830,18 +830,6 @@
    }
   }
  ],
- "csv": [
-  {
-   "db": "demo",
-   "inventory": "المنتج,الكمية المشتراة,متوسط سعر الشراء,سعر الشراء الكلي,الكمية المباعة,متوسط سعر البيع,سعر البيع الكلي,الكمية المتوفرة,عدد الباليتات,الرصيد (مبيعات - شراء),الربح الفعلي,قيمة المخزون\r\nبطل 500ml,400,833,333200,190,930.26,176750,210,1.05,-156450,18480,174930\r\nبطل 420ml,3960,808,3199680,1115,912.26,1017175,2845,12.93,-2182505,116255,2298760\r\nبطل 330ml,0,1598,0,0,1950,0,0,,0,0,0\r\nبطل 1.5L سولاف,140,933,130620,40,1250,50000,100,0.71,-80620,12680,93300\r\nكاسة سولاف,90,1568,141120,45,2000,90000,45,0.5,-51120,19440,70560\r\nدبة 15L,100,1598,159800,0,2125,0,100,2,-159800,0,159800\r\nكولا,35,8000,280000,35,8500,297500,0,,17500,17500,0\r\nكاسة ضفاف 2,0,1550,0,0,1750,0,0,,0,0,0\r\nكاسة الضيف,317,1400,443800,317,1750,554750,0,,110950,110950,0\r\nكاسة الاين,350,1350,472500,25,1750,43750,325,3.61,-428750,10000,438750\r\nالمجموع,,,5160720,,,2229925,,,-2930795,305305,3236100",
-   "transactions": "التاريخ,النوع,المنتج,الكمية,السعر,الإجمالي,الطرف (مورد/زبون),ملاحظة\r\n2026-11-01,شراء,بطل 500ml,400,833,333200,مورد تجريبي,\r\n2026-11-01,شراء,بطل 420ml,3960,808,3199680,مورد تجريبي,\r\n2026-11-01,شراء,بطل 1.5L سولاف,140,933,130620,مورد تجريبي,\r\n2026-11-01,شراء,كاسة سولاف,90,1568,141120,مورد تجريبي,\r\n2026-11-01,شراء,دبة 15L,100,1598,159800,مورد تجريبي,\r\n2026-11-01,شراء,كولا,35,8000,280000,مورد تجريبي,\r\n2026-11-01,شراء,كاسة الضيف,317,1400,443800,مورد تجريبي,\r\n2026-11-01,شراء,كاسة الاين,350,1350,472500,مورد تجريبي,\r\n2026-11-10,بيع,كاسة الضيف,317,1750,554750,زبون تجريبي,\r\n2026-11-11,بيع,بطل 500ml,100,935,93500,زبون تجريبي,\r\n2026-11-12,بيع,بطل 500ml,90,925,83250,زبون تجريبي,\r\n2026-11-12,بيع,كاسة الاين,25,1750,43750,زبون تجريبي,\r\n2026-11-14,بيع,بطل 420ml,355,925,328375,زبون تجريبي,\r\n2026-11-15,بيع,بطل 420ml,320,915,292800,زبون تجريبي,\r\n2026-11-16,بيع,بطل 420ml,440,900,396000,زبون تجريبي,\r\n2026-11-18,بيع,بطل 1.5L سولاف,40,1250,50000,زبون تجريبي,\r\n2026-11-20,بيع,كاسة سولاف,45,2000,90000,زبون تجريبي,\r\n2026-11-23,بيع,كولا,35,8500,297500,زبون تجريبي,"
-  },
-  {
-   "db": "edge",
-   "inventory": "المنتج,الكمية المشتراة,متوسط سعر الشراء,سعر الشراء الكلي,الكمية المباعة,متوسط سعر البيع,سعر البيع الكلي,الكمية المتوفرة,عدد الباليتات,الرصيد (مبيعات - شراء),الربح الفعلي,قيمة المخزون\r\nقارب النفاد,100,100,10000,95,150,14250,5,0.25,4250,4750,500\r\nكمية سالبة,5,10,50,8,12,96,-3,,46,16,0\r\nبدون حركة,0,500,0,0,700,0,0,,0,0,0\r\nكغم عشري,12.5,3000.75,37509.38,2.25,4000,9000,10.25,0.26,-28509.37,2248.31,30757.69\r\nنفد,10,5,50,10,9,90,0,,40,40,0\r\nالمجموع,,,47609.38,,,23436,,,-24173.37,7054.31,31257.69",
-   "transactions": "التاريخ,النوع,المنتج,الكمية,السعر,الإجمالي,الطرف (مورد/زبون),ملاحظة\r\n2026-11-01,شراء,قارب النفاد,100,100,10000,,\r\n2026-11-01,بيع,قارب النفاد,95,150,14250,,\r\n2026-11-01,شراء,كمية سالبة,5,10,50,,\r\n2026-11-01,بيع,كمية سالبة,8,12,96,,\r\n2026-11-01,شراء,صنف محذوف,10,10,100,,\r\n2026-11-01,شراء,كغم عشري,12.5,3000.75,37509.38,,\r\n2026-11-01,بيع,كغم عشري,2.25,4000,9000,,\r\n2026-11-01,شراء,نفد,10,5,50,,\r\n2026-11-01,بيع,نفد,10,9,90,,\r\n2026-11-01,شراء,?,1,1,1,,"
-  }
- ],
  "merge": [
   {
    "name": "add-update-tombstone",
@@ -5046,6 +5034,1557 @@
      }
     ]
    }
+  }
+ ],
+ "debts": [
+  {
+   "name": "simple",
+   "db": {
+    "version": 2,
+    "deviceId": "device-D",
+    "settings": {
+     "shopName": "محل الاختبار",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "pr",
+      "name": "ماء 0.5",
+      "unit": "كرتون",
+      "perPallet": 0,
+      "buyPrice": 500,
+      "sellPrice": 1000,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "s1",
+      "type": "sell",
+      "productId": "pr",
+      "qty": 10,
+      "price": 1000,
+      "date": "2026-12-03",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "customerId": "a",
+      "paidAmount": 4000
+     }
+    ],
+    "customers": [
+     {
+      "id": "a",
+      "name": "زبون أ",
+      "phone": "",
+      "phone2": "",
+      "address": "",
+      "area": "",
+      "category": "",
+      "notes": "",
+      "openingBalance": 5000,
+      "openingDate": "2026-11-03",
+      "creditLimit": 0,
+      "paymentTermDays": 0,
+      "remindersEnabled": true,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "payments": [
+     {
+      "id": "y1",
+      "customerId": "a",
+      "amount": 2000,
+      "kind": "payment",
+      "method": "cash",
+      "date": "2026-12-03",
+      "note": "",
+      "receiptNo": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "trucks": [],
+    "messages": []
+   },
+   "asOf": "2026-12-03",
+   "expected": [
+    {
+     "customerId": "a",
+     "balance": 9000,
+     "totalSales": 10000,
+     "totalPaid": 6000,
+     "totalDiscounts": 0,
+     "lastSaleDate": "2026-12-03",
+     "lastPaymentDate": "2026-12-03",
+     "oldestUnpaidDate": "2026-11-03",
+     "overdueDays": 30,
+     "statement": [
+      {
+       "date": "2026-11-03",
+       "kind": "opening",
+       "id": "",
+       "debit": 5000,
+       "credit": 0,
+       "total": 5000,
+       "paid": 0,
+       "balance": 5000
+      },
+      {
+       "date": "2026-12-03",
+       "kind": "sale",
+       "id": "s1",
+       "debit": 6000,
+       "credit": 0,
+       "total": 10000,
+       "paid": 4000,
+       "balance": 11000
+      },
+      {
+       "date": "2026-12-03",
+       "kind": "payment",
+       "id": "y1",
+       "debit": 0,
+       "credit": 2000,
+       "total": 2000,
+       "paid": 0,
+       "balance": 9000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fifo-consumes-opening",
+   "db": {
+    "version": 2,
+    "deviceId": "device-D",
+    "settings": {
+     "shopName": "محل الاختبار",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "pr",
+      "name": "ماء 0.5",
+      "unit": "كرتون",
+      "perPallet": 0,
+      "buyPrice": 500,
+      "sellPrice": 1000,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "s1",
+      "type": "sell",
+      "productId": "pr",
+      "qty": 12,
+      "price": 1000,
+      "date": "2026-11-20",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "customerId": "a",
+      "paidAmount": 6000
+     }
+    ],
+    "customers": [
+     {
+      "id": "a",
+      "name": "زبون أ",
+      "phone": "",
+      "phone2": "",
+      "address": "",
+      "area": "",
+      "category": "",
+      "notes": "",
+      "openingBalance": 5000,
+      "openingDate": "2026-11-01",
+      "creditLimit": 0,
+      "paymentTermDays": 10,
+      "remindersEnabled": true,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "payments": [
+     {
+      "id": "y1",
+      "customerId": "a",
+      "amount": 5500,
+      "kind": "payment",
+      "method": "cash",
+      "date": "2026-11-25",
+      "note": "",
+      "receiptNo": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "trucks": [],
+    "messages": []
+   },
+   "asOf": "2026-12-03",
+   "expected": [
+    {
+     "customerId": "a",
+     "balance": 5500,
+     "totalSales": 12000,
+     "totalPaid": 11500,
+     "totalDiscounts": 0,
+     "lastSaleDate": "2026-11-20",
+     "lastPaymentDate": "2026-11-25",
+     "oldestUnpaidDate": "2026-11-20",
+     "overdueDays": 3,
+     "statement": [
+      {
+       "date": "2026-11-01",
+       "kind": "opening",
+       "id": "",
+       "debit": 5000,
+       "credit": 0,
+       "total": 5000,
+       "paid": 0,
+       "balance": 5000
+      },
+      {
+       "date": "2026-11-20",
+       "kind": "sale",
+       "id": "s1",
+       "debit": 6000,
+       "credit": 0,
+       "total": 12000,
+       "paid": 6000,
+       "balance": 11000
+      },
+      {
+       "date": "2026-11-25",
+       "kind": "payment",
+       "id": "y1",
+       "debit": 0,
+       "credit": 5500,
+       "total": 5500,
+       "paid": 0,
+       "balance": 5500
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "discount-and-charge",
+   "db": {
+    "version": 2,
+    "deviceId": "device-D",
+    "settings": {
+     "shopName": "محل الاختبار",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "pr",
+      "name": "ماء 0.5",
+      "unit": "كرتون",
+      "perPallet": 0,
+      "buyPrice": 500,
+      "sellPrice": 1000,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "s1",
+      "type": "sell",
+      "productId": "pr",
+      "qty": 3,
+      "price": 700,
+      "date": "2026-10-15",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "customerId": "a",
+      "paidAmount": 0
+     }
+    ],
+    "customers": [
+     {
+      "id": "a",
+      "name": "زبون أ",
+      "phone": "",
+      "phone2": "",
+      "address": "",
+      "area": "",
+      "category": "",
+      "notes": "",
+      "openingBalance": 1000,
+      "openingDate": "2026-10-01",
+      "creditLimit": 0,
+      "paymentTermDays": 0,
+      "remindersEnabled": true,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "payments": [
+     {
+      "id": "y1",
+      "customerId": "a",
+      "amount": 300,
+      "kind": "discount",
+      "method": "cash",
+      "date": "2026-10-20",
+      "note": "",
+      "receiptNo": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "y2",
+      "customerId": "a",
+      "amount": 400,
+      "kind": "charge",
+      "method": "cash",
+      "date": "2026-11-05",
+      "note": "",
+      "receiptNo": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "y3",
+      "customerId": "a",
+      "amount": 2500,
+      "kind": "payment",
+      "method": "cash",
+      "date": "2026-11-10",
+      "note": "",
+      "receiptNo": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "trucks": [],
+    "messages": []
+   },
+   "asOf": "2026-12-03",
+   "expected": [
+    {
+     "customerId": "a",
+     "balance": 700,
+     "totalSales": 2100,
+     "totalPaid": 2500,
+     "totalDiscounts": 300,
+     "lastSaleDate": "2026-10-15",
+     "lastPaymentDate": "2026-11-10",
+     "oldestUnpaidDate": "2026-10-15",
+     "overdueDays": 49,
+     "statement": [
+      {
+       "date": "2026-10-01",
+       "kind": "opening",
+       "id": "",
+       "debit": 1000,
+       "credit": 0,
+       "total": 1000,
+       "paid": 0,
+       "balance": 1000
+      },
+      {
+       "date": "2026-10-15",
+       "kind": "sale",
+       "id": "s1",
+       "debit": 2100,
+       "credit": 0,
+       "total": 2100,
+       "paid": 0,
+       "balance": 3100
+      },
+      {
+       "date": "2026-10-20",
+       "kind": "discount",
+       "id": "y1",
+       "debit": 0,
+       "credit": 300,
+       "total": 300,
+       "paid": 0,
+       "balance": 2800
+      },
+      {
+       "date": "2026-11-05",
+       "kind": "charge",
+       "id": "y2",
+       "debit": 400,
+       "credit": 0,
+       "total": 400,
+       "paid": 0,
+       "balance": 3200
+      },
+      {
+       "date": "2026-11-10",
+       "kind": "payment",
+       "id": "y3",
+       "debit": 0,
+       "credit": 2500,
+       "total": 2500,
+       "paid": 0,
+       "balance": 700
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "overpaid",
+   "db": {
+    "version": 2,
+    "deviceId": "device-D",
+    "settings": {
+     "shopName": "محل الاختبار",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "pr",
+      "name": "ماء 0.5",
+      "unit": "كرتون",
+      "perPallet": 0,
+      "buyPrice": 500,
+      "sellPrice": 1000,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [],
+    "customers": [
+     {
+      "id": "a",
+      "name": "زبون أ",
+      "phone": "",
+      "phone2": "",
+      "address": "",
+      "area": "",
+      "category": "",
+      "notes": "",
+      "openingBalance": 1000,
+      "openingDate": "2026-10-01",
+      "creditLimit": 0,
+      "paymentTermDays": 0,
+      "remindersEnabled": true,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "payments": [
+     {
+      "id": "y1",
+      "customerId": "a",
+      "amount": 1500,
+      "kind": "payment",
+      "method": "cash",
+      "date": "2026-11-10",
+      "note": "",
+      "receiptNo": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "trucks": [],
+    "messages": []
+   },
+   "asOf": "2026-12-03",
+   "expected": [
+    {
+     "customerId": "a",
+     "balance": -500,
+     "totalSales": 0,
+     "totalPaid": 1500,
+     "totalDiscounts": 0,
+     "lastSaleDate": null,
+     "lastPaymentDate": "2026-11-10",
+     "oldestUnpaidDate": null,
+     "overdueDays": 0,
+     "statement": [
+      {
+       "date": "2026-10-01",
+       "kind": "opening",
+       "id": "",
+       "debit": 1000,
+       "credit": 0,
+       "total": 1000,
+       "paid": 0,
+       "balance": 1000
+      },
+      {
+       "date": "2026-11-10",
+       "kind": "payment",
+       "id": "y1",
+       "debit": 0,
+       "credit": 1500,
+       "total": 1500,
+       "paid": 0,
+       "balance": -500
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "walk-in-deleted-and-paid-in-full",
+   "db": {
+    "version": 2,
+    "deviceId": "device-D",
+    "settings": {
+     "shopName": "محل الاختبار",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "pr",
+      "name": "ماء 0.5",
+      "unit": "كرتون",
+      "perPallet": 0,
+      "buyPrice": 500,
+      "sellPrice": 1000,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "s1",
+      "type": "sell",
+      "productId": "pr",
+      "qty": 4,
+      "price": 250,
+      "date": "2026-11-30",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "customerId": "a",
+      "paidAmount": null
+     },
+     {
+      "id": "w1",
+      "type": "sell",
+      "productId": "pr",
+      "qty": 5,
+      "price": 1000,
+      "date": "2026-11-30",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "s2",
+      "type": "sell",
+      "productId": "pr",
+      "qty": 2,
+      "price": 500,
+      "date": "2026-12-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": true,
+      "customerId": "a",
+      "paidAmount": 0
+     }
+    ],
+    "customers": [
+     {
+      "id": "a",
+      "name": "زبون أ",
+      "phone": "",
+      "phone2": "",
+      "address": "",
+      "area": "",
+      "category": "",
+      "notes": "",
+      "openingBalance": 0,
+      "openingDate": null,
+      "creditLimit": 0,
+      "paymentTermDays": 0,
+      "remindersEnabled": true,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "b",
+      "name": "زبون محذوف",
+      "phone": "",
+      "phone2": "",
+      "address": "",
+      "area": "",
+      "category": "",
+      "notes": "",
+      "openingBalance": 99,
+      "openingDate": "2026-01-01",
+      "creditLimit": 0,
+      "paymentTermDays": 0,
+      "remindersEnabled": true,
+      "updatedAt": 1700000000000,
+      "deleted": true
+     }
+    ],
+    "payments": [
+     {
+      "id": "y1",
+      "customerId": "a",
+      "amount": 100,
+      "kind": "payment",
+      "method": "cash",
+      "date": "2026-12-02",
+      "note": "",
+      "receiptNo": "",
+      "updatedAt": 1700000000000,
+      "deleted": true
+     }
+    ],
+    "trucks": [],
+    "messages": []
+   },
+   "asOf": "2026-12-03",
+   "expected": [
+    {
+     "customerId": "a",
+     "balance": 0,
+     "totalSales": 1000,
+     "totalPaid": 1000,
+     "totalDiscounts": 0,
+     "lastSaleDate": "2026-11-30",
+     "lastPaymentDate": null,
+     "oldestUnpaidDate": null,
+     "overdueDays": 0,
+     "statement": [
+      {
+       "date": "2026-11-30",
+       "kind": "sale",
+       "id": "s1",
+       "debit": 0,
+       "credit": 0,
+       "total": 1000,
+       "paid": 1000,
+       "balance": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nothing",
+   "db": {
+    "version": 2,
+    "deviceId": "device-D",
+    "settings": {
+     "shopName": "محل الاختبار",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "pr",
+      "name": "ماء 0.5",
+      "unit": "كرتون",
+      "perPallet": 0,
+      "buyPrice": 500,
+      "sellPrice": 1000,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [],
+    "customers": [
+     {
+      "id": "a",
+      "name": "زبون فارغ",
+      "phone": "",
+      "phone2": "",
+      "address": "",
+      "area": "",
+      "category": "",
+      "notes": "",
+      "openingBalance": 0,
+      "openingDate": null,
+      "creditLimit": 0,
+      "paymentTermDays": 0,
+      "remindersEnabled": true,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "payments": [],
+    "trucks": [],
+    "messages": []
+   },
+   "asOf": "2026-12-03",
+   "expected": [
+    {
+     "customerId": "a",
+     "balance": 0,
+     "totalSales": 0,
+     "totalPaid": 0,
+     "totalDiscounts": 0,
+     "lastSaleDate": null,
+     "lastPaymentDate": null,
+     "oldestUnpaidDate": null,
+     "overdueDays": 0,
+     "statement": []
+    }
+   ]
+  },
+  {
+   "name": "rounding",
+   "db": {
+    "version": 2,
+    "deviceId": "device-D",
+    "settings": {
+     "shopName": "محل الاختبار",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "pr",
+      "name": "ماء 0.5",
+      "unit": "كرتون",
+      "perPallet": 0,
+      "buyPrice": 500,
+      "sellPrice": 1000,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "s1",
+      "type": "sell",
+      "productId": "pr",
+      "qty": 2.5,
+      "price": 333.33,
+      "date": "2026-11-20",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "customerId": "a",
+      "paidAmount": 100.1
+     },
+     {
+      "id": "s2",
+      "type": "sell",
+      "productId": "pr",
+      "qty": 3,
+      "price": 0.335,
+      "date": "2026-11-21",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "customerId": "a",
+      "paidAmount": 0
+     }
+    ],
+    "customers": [
+     {
+      "id": "a",
+      "name": "زبون أ",
+      "phone": "",
+      "phone2": "",
+      "address": "",
+      "area": "",
+      "category": "",
+      "notes": "",
+      "openingBalance": 0,
+      "openingDate": null,
+      "creditLimit": 0,
+      "paymentTermDays": 0,
+      "remindersEnabled": true,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "payments": [],
+    "trucks": [],
+    "messages": []
+   },
+   "asOf": "2026-12-03",
+   "expected": [
+    {
+     "customerId": "a",
+     "balance": 734.24,
+     "totalSales": 834.34,
+     "totalPaid": 100.1,
+     "totalDiscounts": 0,
+     "lastSaleDate": "2026-11-21",
+     "lastPaymentDate": null,
+     "oldestUnpaidDate": "2026-11-20",
+     "overdueDays": 13,
+     "statement": [
+      {
+       "date": "2026-11-20",
+       "kind": "sale",
+       "id": "s1",
+       "debit": 733.23,
+       "credit": 0,
+       "total": 833.33,
+       "paid": 100.1,
+       "balance": 733.23
+      },
+      {
+       "date": "2026-11-21",
+       "kind": "sale",
+       "id": "s2",
+       "debit": 1.01,
+       "credit": 0,
+       "total": 1.01,
+       "paid": 0,
+       "balance": 734.24
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "within-term",
+   "db": {
+    "version": 2,
+    "deviceId": "device-D",
+    "settings": {
+     "shopName": "محل الاختبار",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "pr",
+      "name": "ماء 0.5",
+      "unit": "كرتون",
+      "perPallet": 0,
+      "buyPrice": 500,
+      "sellPrice": 1000,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "s1",
+      "type": "sell",
+      "productId": "pr",
+      "qty": 1,
+      "price": 1000,
+      "date": "2026-11-20",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "customerId": "a",
+      "paidAmount": 0
+     },
+     {
+      "id": "s2",
+      "type": "sell",
+      "productId": "pr",
+      "qty": 1,
+      "price": 1000,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "customerId": "a",
+      "paidAmount": 0
+     }
+    ],
+    "customers": [
+     {
+      "id": "a",
+      "name": "زبون أ",
+      "phone": "",
+      "phone2": "",
+      "address": "",
+      "area": "",
+      "category": "",
+      "notes": "",
+      "openingBalance": 0,
+      "openingDate": null,
+      "creditLimit": 0,
+      "paymentTermDays": 30,
+      "remindersEnabled": true,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "payments": [],
+    "trucks": [],
+    "messages": []
+   },
+   "asOf": "2026-12-03",
+   "expected": [
+    {
+     "customerId": "a",
+     "balance": 2000,
+     "totalSales": 2000,
+     "totalPaid": 0,
+     "totalDiscounts": 0,
+     "lastSaleDate": "2026-11-20",
+     "lastPaymentDate": null,
+     "oldestUnpaidDate": "2026-11-01",
+     "overdueDays": 2,
+     "statement": [
+      {
+       "date": "2026-11-01",
+       "kind": "sale",
+       "id": "s2",
+       "debit": 1000,
+       "credit": 0,
+       "total": 1000,
+       "paid": 0,
+       "balance": 1000
+      },
+      {
+       "date": "2026-11-20",
+       "kind": "sale",
+       "id": "s1",
+       "debit": 1000,
+       "credit": 0,
+       "total": 1000,
+       "paid": 0,
+       "balance": 2000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "two-customers",
+   "db": {
+    "version": 2,
+    "deviceId": "device-D",
+    "settings": {
+     "shopName": "محل الاختبار",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "pr",
+      "name": "ماء 0.5",
+      "unit": "كرتون",
+      "perPallet": 0,
+      "buyPrice": 500,
+      "sellPrice": 1000,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "s1",
+      "type": "sell",
+      "productId": "pr",
+      "qty": 2,
+      "price": 1000,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "customerId": "b",
+      "paidAmount": 500
+     },
+     {
+      "id": "s2",
+      "type": "sell",
+      "productId": "pr",
+      "qty": 1,
+      "price": 1000,
+      "date": "2026-11-02",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "customerId": "a",
+      "paidAmount": 1000
+     }
+    ],
+    "customers": [
+     {
+      "id": "a",
+      "name": "زبون أ",
+      "phone": "",
+      "phone2": "",
+      "address": "",
+      "area": "",
+      "category": "",
+      "notes": "",
+      "openingBalance": 800,
+      "openingDate": "2026-09-01",
+      "creditLimit": 0,
+      "paymentTermDays": 7,
+      "remindersEnabled": true,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "b",
+      "name": "زبون ب",
+      "phone": "",
+      "phone2": "",
+      "address": "",
+      "area": "",
+      "category": "",
+      "notes": "",
+      "openingBalance": 0,
+      "openingDate": null,
+      "creditLimit": 0,
+      "paymentTermDays": 14,
+      "remindersEnabled": true,
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "payments": [
+     {
+      "id": "y1",
+      "customerId": "b",
+      "amount": 600,
+      "kind": "payment",
+      "method": "cash",
+      "date": "2026-11-15",
+      "note": "",
+      "receiptNo": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "y2",
+      "customerId": "a",
+      "amount": 800,
+      "kind": "payment",
+      "method": "cash",
+      "date": "2026-11-16",
+      "note": "",
+      "receiptNo": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "trucks": [],
+    "messages": []
+   },
+   "asOf": "2026-12-03",
+   "expected": [
+    {
+     "customerId": "a",
+     "balance": 0,
+     "totalSales": 1000,
+     "totalPaid": 1800,
+     "totalDiscounts": 0,
+     "lastSaleDate": "2026-11-02",
+     "lastPaymentDate": "2026-11-16",
+     "oldestUnpaidDate": null,
+     "overdueDays": 0,
+     "statement": [
+      {
+       "date": "2026-09-01",
+       "kind": "opening",
+       "id": "",
+       "debit": 800,
+       "credit": 0,
+       "total": 800,
+       "paid": 0,
+       "balance": 800
+      },
+      {
+       "date": "2026-11-02",
+       "kind": "sale",
+       "id": "s2",
+       "debit": 0,
+       "credit": 0,
+       "total": 1000,
+       "paid": 1000,
+       "balance": 800
+      },
+      {
+       "date": "2026-11-16",
+       "kind": "payment",
+       "id": "y2",
+       "debit": 0,
+       "credit": 800,
+       "total": 800,
+       "paid": 0,
+       "balance": 0
+      }
+     ]
+    },
+    {
+     "customerId": "b",
+     "balance": 900,
+     "totalSales": 2000,
+     "totalPaid": 1100,
+     "totalDiscounts": 0,
+     "lastSaleDate": "2026-11-01",
+     "lastPaymentDate": "2026-11-15",
+     "oldestUnpaidDate": "2026-11-01",
+     "overdueDays": 18,
+     "statement": [
+      {
+       "date": "2026-11-01",
+       "kind": "sale",
+       "id": "s1",
+       "debit": 1500,
+       "credit": 0,
+       "total": 2000,
+       "paid": 500,
+       "balance": 1500
+      },
+      {
+       "date": "2026-11-15",
+       "kind": "payment",
+       "id": "y1",
+       "debit": 0,
+       "credit": 600,
+       "total": 600,
+       "paid": 0,
+       "balance": 900
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "phone": [
+  [
+   "0770 123 4567",
+   "9647701234567"
+  ],
+  [
+   "+964 770 123 4567",
+   "9647701234567"
+  ],
+  [
+   "00964 770 123 4567",
+   "9647701234567"
+  ],
+  [
+   "9647701234567",
+   "9647701234567"
+  ],
+  [
+   "7701234567",
+   "9647701234567"
+  ],
+  [
+   "٠٧٧٠١٢٣٤٥٦٧",
+   "9647701234567"
+  ],
+  [
+   "۰۷۷۰۱۲۳۴۵۶۷",
+   "9647701234567"
+  ],
+  [
+   "07701234567",
+   "9647701234567"
+  ],
+  [
+   "0964 770 123 4567",
+   ""
+  ],
+  [
+   "(0770) 123-4567",
+   "9647701234567"
+  ],
+  [
+   "123",
+   ""
+  ],
+  [
+   "",
+   ""
+  ],
+  [
+   "   ",
+   ""
+  ],
+  [
+   "abc",
+   ""
+  ],
+  [
+   "+1 415 555 2671",
+   "14155552671"
+  ],
+  [
+   "0750 1234567",
+   "9647501234567"
+  ],
+  [
+   "780 123 4567",
+   "9647801234567"
+  ],
+  [
+   "12345678901234567",
+   ""
+  ]
+ ],
+ "money": [
+  [
+   9000,
+   "9,000"
+  ],
+  [
+   1234.5,
+   "1,234.50"
+  ],
+  [
+   0,
+   "0"
+  ],
+  [
+   -1500,
+   "-1,500"
+  ],
+  [
+   0.004,
+   "0"
+  ],
+  [
+   1234567.891,
+   "1,234,567.89"
+  ],
+  [
+   1000000,
+   "1,000,000"
+  ],
+  [
+   0.5,
+   "0.50"
+  ],
+  [
+   -0.5,
+   "-0.50"
+  ],
+  [
+   99.995,
+   "100"
+  ]
+ ],
+ "template": [
+  {
+   "template": "السلام عليكم {name}، رصيدكم {amount} {currency} لدى {shop} منذ {days} يوماً.",
+   "vars": {
+    "name": "أحمد",
+    "amount": "9,000",
+    "currency": "د.ع",
+    "shop": "مخزن الماء",
+    "days": 30
+   },
+   "expected": "السلام عليكم أحمد، رصيدكم 9,000 د.ع لدى مخزن الماء منذ 30 يوماً."
+  },
+  {
+   "template": "بلا متغيرات",
+   "vars": {
+    "name": "x",
+    "amount": "1",
+    "currency": "د.ع",
+    "shop": "s",
+    "days": 0
+   },
+   "expected": "بلا متغيرات"
+  },
+  {
+   "template": "{name}{name} {days}",
+   "vars": {
+    "name": "ب",
+    "amount": "1",
+    "currency": "د.ع",
+    "shop": "s",
+    "days": 5
+   },
+   "expected": "بب 5"
+  }
+ ],
+ "receipts": {
+  "sale": [
+   {
+    "input": {
+     "shop": "مخزن الماء",
+     "receiptNo": "A-0001",
+     "date": "2026-12-03",
+     "customerName": "زبون أ",
+     "productName": "ماء 0.5 لتر",
+     "unit": "كرتون",
+     "qty": 10,
+     "price": 1000,
+     "total": 10000,
+     "paid": 4000,
+     "balance": 9000,
+     "footer": "شكراً لتعاملكم",
+     "currency": "د.ع"
+    },
+    "expected": "*مخزن الماء*\nوصل بيع رقم A-0001\nالتاريخ: 2026-12-03\nالزبون: زبون أ\n━━━━━━━━━━\nماء 0.5 لتر\n10 كرتون × 1,000 = 10,000 د.ع\n━━━━━━━━━━\nالإجمالي: 10,000 د.ع\nالمدفوع: 4,000 د.ع\nالمتبقي: 6,000 د.ع\nرصيدكم الحالي: 9,000 د.ع\nشكراً لتعاملكم"
+   },
+   {
+    "input": {
+     "shop": "مخزن الماء",
+     "receiptNo": "",
+     "date": "2026-12-03",
+     "customerName": "",
+     "productName": "كاسات",
+     "unit": "علبة",
+     "qty": 2.5,
+     "price": 333.33,
+     "total": 833.33,
+     "paid": 833.33,
+     "balance": null,
+     "footer": "",
+     "currency": "د.ع"
+    },
+    "expected": "*مخزن الماء*\nوصل بيع\nالتاريخ: 2026-12-03\n━━━━━━━━━━\nكاسات\n2.50 علبة × 333.33 = 833.33 د.ع\n━━━━━━━━━━\nالإجمالي: 833.33 د.ع\nالمدفوع: 833.33 د.ع\nالمتبقي: 0 د.ع"
+   }
+  ],
+  "payment": [
+   {
+    "input": {
+     "shop": "مخزن الماء",
+     "receiptNo": "B-0007",
+     "date": "2026-12-03",
+     "customerName": "زبون أ",
+     "kind": "payment",
+     "method": "transfer",
+     "amount": 2000,
+     "note": "دفعة أولى",
+     "balance": 7000,
+     "footer": "شكراً لتعاملكم",
+     "currency": "د.ع"
+    },
+    "expected": "*مخزن الماء*\nوصل قبض رقم B-0007\nالتاريخ: 2026-12-03\nالزبون: زبون أ\n━━━━━━━━━━\nالمبلغ المقبوض: 2,000 د.ع\nطريقة الدفع: تحويل\nملاحظة: دفعة أولى\n━━━━━━━━━━\nرصيدكم الآن: 7,000 د.ع\nشكراً لتعاملكم"
+   },
+   {
+    "input": {
+     "shop": "مخزن الماء",
+     "receiptNo": "B-0008",
+     "date": "2026-12-04",
+     "customerName": "زبون أ",
+     "kind": "discount",
+     "method": "cash",
+     "amount": 100,
+     "note": "",
+     "balance": 6900,
+     "footer": "",
+     "currency": "د.ع"
+    },
+    "expected": "*مخزن الماء*\nوصل خصم رقم B-0008\nالتاريخ: 2026-12-04\nالزبون: زبون أ\n━━━━━━━━━━\nمبلغ الخصم: 100 د.ع\n━━━━━━━━━━\nرصيدكم الآن: 6,900 د.ع"
+   },
+   {
+    "input": {
+     "shop": "مخزن الماء",
+     "receiptNo": "",
+     "date": "2026-12-05",
+     "customerName": "زبون ب",
+     "kind": "charge",
+     "method": "cash",
+     "amount": 400.5,
+     "note": "",
+     "balance": null,
+     "footer": "",
+     "currency": "د.ع"
+    },
+    "expected": "*مخزن الماء*\nإشعار زيادة\nالتاريخ: 2026-12-05\nالزبون: زبون ب\n━━━━━━━━━━\nمبلغ الزيادة: 400.50 د.ع\n━━━━━━━━━━"
+   }
+  ]
+ },
+ "trucks": [
+  {
+   "name": "trucks",
+   "db": {
+    "version": 2,
+    "deviceId": "device-D",
+    "settings": {
+     "shopName": "محل الاختبار",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "pr",
+      "name": "ماء 0.5",
+      "unit": "كرتون",
+      "perPallet": 0,
+      "buyPrice": 500,
+      "sellPrice": 1000,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "b1",
+      "type": "buy",
+      "productId": "pr",
+      "qty": 100,
+      "price": 500,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "tr1"
+     },
+     {
+      "id": "b2",
+      "type": "buy",
+      "productId": "pr",
+      "qty": 50.5,
+      "price": 480.25,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "tr1"
+     },
+     {
+      "id": "b3",
+      "type": "buy",
+      "productId": "pr",
+      "qty": 10,
+      "price": 500,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": true,
+      "truckId": "tr1"
+     },
+     {
+      "id": "b4",
+      "type": "buy",
+      "productId": "pr",
+      "qty": 7,
+      "price": 500,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "tr2"
+     },
+     {
+      "id": "b5",
+      "type": "buy",
+      "productId": "pr",
+      "qty": 9,
+      "price": 9,
+      "date": "2026-11-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "customers": [],
+    "payments": [],
+    "trucks": [
+     {
+      "id": "tr1",
+      "truckNo": "T-1",
+      "plate": "123456",
+      "driverName": "سائق",
+      "driverPhone": "",
+      "supplier": "مورد",
+      "arrivedOn": "2026-12-01",
+      "arrivedTime": null,
+      "freightCost": 20000,
+      "otherCosts": 5000.5,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "tr2",
+      "truckNo": "T-2",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-12-02",
+      "arrivedTime": "08:30",
+      "freightCost": 0,
+      "otherCosts": 0,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "tr3",
+      "truckNo": "T-3",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-12-02",
+      "arrivedTime": null,
+      "freightCost": 1000,
+      "otherCosts": 0,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "messages": []
+   },
+   "expected": [
+    {
+     "id": "tr1",
+     "itemCount": 2,
+     "totalQty": 150.5,
+     "itemsTotal": 74252.63,
+     "extraCosts": 25000.5,
+     "grandTotal": 99253.13
+    },
+    {
+     "id": "tr2",
+     "itemCount": 1,
+     "totalQty": 7,
+     "itemsTotal": 3500,
+     "extraCosts": 0,
+     "grandTotal": 3500
+    },
+    {
+     "id": "tr3",
+     "itemCount": 0,
+     "totalQty": 0,
+     "itemsTotal": 0,
+     "extraCosts": 1000,
+     "grandTotal": 1000
+    }
+   ]
   }
  ],
  "parseNum": [

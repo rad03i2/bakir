@@ -1,8 +1,16 @@
 package com.bakir.makhzan.presentation
 
+import com.bakir.makhzan.core.cloud.Access
+import com.bakir.makhzan.core.cloud.MeInfo
+import com.bakir.makhzan.core.cloud.SyncHost
+import com.bakir.makhzan.core.cloud.SyncState
+import com.bakir.makhzan.core.cloud.SyncStateStore
+import com.bakir.makhzan.core.logic.CustomerAccount
+import com.bakir.makhzan.core.logic.CustomerAccounts
 import com.bakir.makhzan.core.logic.InventoryCalculator
 import com.bakir.makhzan.core.logic.InventoryReport
 import com.bakir.makhzan.core.model.Database
+import com.bakir.makhzan.core.model.Money
 import com.bakir.makhzan.core.model.Product
 import com.bakir.makhzan.core.storage.DatabaseStore
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,35 +39,62 @@ class SystemClock : Clock {
     override fun today(): LocalDate = LocalDate.now()
 }
 
-/** لقطة من حالة التطبيق: البيانات + تقرير المخزن المحسوب منها. */
-data class AppState(val db: Database, val report: InventoryReport) {
-    val currency: String get() = db.settings.currency
+/** لقطة من حالة التطبيق: البيانات + تقرير المخزن المحسوب منها + هوية المستخدم وصلاحياته. */
+data class AppState(val db: Database, val report: InventoryReport, val access: Access = Access.NONE, val today: LocalDate = LocalDate.now()) {
+    /** العملة ثابتة: دينار عراقي. */
+    val currency: String get() = Money.SYMBOL
     val activeProducts: List<Product> get() = db.products.filter { !it.deleted }
     fun product(id: String): Product? = db.products.firstOrNull { it.id == id && !it.deleted }
 
+    /** حسابات الزبائن (تُحسب عند أول طلب فقط لأنها أثقل من تقرير المخزن). */
+    val accounts: Map<String, CustomerAccount> by lazy { CustomerAccounts.computeAll(db, today).associateBy { it.customerId } }
+
     companion object {
-        fun of(db: Database) = AppState(db, InventoryCalculator.compute(db))
+        fun of(db: Database, access: Access = Access.NONE, today: LocalDate = LocalDate.now()) =
+            AppState(db, InventoryCalculator.compute(db), access, today)
     }
 }
 
 /**
- * مصدر الحقيقة الوحيد للبيانات. كل تعديل يمر عبر [commit]: يطبّق التغيير على نسخة غير قابلة للتعديل،
- * يعيد الحساب، ويحفظ في الملف. [state] يُراقَب من الواجهة.
- * الحفظ متزامن (blocking) — يستدعيه ViewModel على مجرى الإدخال/الإخراج.
+ * مصدر الحقيقة الوحيد للبيانات. كل تعديل من المستخدم يمر عبر [commit]: يطبّق التغيير على نسخة غير قابلة للتعديل،
+ * يعلّم السجلات المتغيّرة «معلَّقة للرفع»، يعيد الحساب، ويحفظ في الملف. التعديلات القادمة من السحابة تمر عبر [applyRemote]
+ * (بلا وسم للرفع). [state] يُراقَب من الواجهة. الحفظ متزامن (blocking) — يستدعيه ViewModel على مجرى الإدخال/الإخراج.
  */
-class AppModel(private val store: DatabaseStore, val clock: Clock, initial: Database) {
-    private val _state = MutableStateFlow(AppState.of(initial))
+class AppModel(
+    private val store: DatabaseStore,
+    val clock: Clock,
+    initial: Database,
+    val syncState: SyncState = SyncState(),
+    private val syncStore: SyncStateStore? = null,
+) : SyncHost {
+    private val lock = Any()
+    private var offset = 0L
+    private var lastStamp = 0L
+    private val _state = MutableStateFlow(AppState.of(initial, Access(syncState.me), clock.today()))
     val state: StateFlow<AppState> = _state.asStateFlow()
 
-    val db: Database get() = _state.value.db
+    override val db: Database get() = _state.value.db
     val report: InventoryReport get() = _state.value.report
-    fun now(): Long = clock.nowMs()
+    val access: Access get() = _state.value.access
 
-    /** يطبّق التغيير ويحفظ. يُرجع رسالة خطأ إن فشل الحفظ (البيانات تبقى محدّثة في الذاكرة). */
-    fun commit(change: (Database) -> Database): String? = replace(change(db))
+    /** طابع تعديل جديد: وقت الجهاز + فرق ساعة الخادم، ويزداد دائماً. */
+    fun now(): Long = synchronized(lock) {
+        lastStamp = maxOf(clock.nowMs() + offset, lastStamp + 1)
+        lastStamp
+    }
 
+    /** يطبّق تغييراً من المستخدم ويحفظ. يُرجع رسالة خطأ إن فشل الحفظ (البيانات تبقى محدّثة في الذاكرة). */
+    fun commit(change: (Database) -> Database): String? = synchronized(lock) {
+        val before = db
+        val next = change(before)
+        syncState.markDiff(before, next)
+        syncStore?.save(syncState) // حالة المزامنة أولاً، ثم البيانات: انقطاع بينهما لا يُضيع التعديل
+        replace(next)
+    }
+
+    /** يستبدل البيانات (بلا وسم للرفع). */
     fun replace(next: Database): String? {
-        _state.value = AppState.of(next)
+        _state.value = AppState.of(next, _state.value.access, clock.today())
         return try {
             store.save(next)
             null
@@ -68,8 +103,28 @@ class AppModel(private val store: DatabaseStore, val clock: Clock, initial: Data
         }
     }
 
+    override suspend fun applyRemote(change: (Database) -> Database) {
+        synchronized(lock) { replace(change(db)) }
+    }
+
+    override fun setClockOffset(offsetMs: Long) {
+        synchronized(lock) { offset = offsetMs }
+    }
+
+    override fun setMe(identity: MeInfo) {
+        synchronized(lock) {
+            val shop = identity.shopName
+            val next = if (db.settings.shopName != shop) db.copy(settings = db.settings.copy(shopName = shop)) else db
+            _state.value = AppState.of(next, Access(identity), clock.today())
+            if (next !== db) runCatching { store.save(next) }
+        }
+    }
+
     companion object {
         /** يحمّل البيانات (أو يبدأ فارغاً). يرمي [com.bakir.makhzan.core.storage.DataCorruptedException] إن كان الملف تالفاً. */
-        fun load(store: DatabaseStore, clock: Clock): AppModel = AppModel(store, clock, store.load() ?: Database.empty())
+        fun load(store: DatabaseStore, clock: Clock, syncStore: SyncStateStore? = null): AppModel {
+            val state = syncStore?.load() ?: SyncState()
+            return AppModel(store, clock, store.load() ?: Database.empty(), state, syncStore)
+        }
     }
 }

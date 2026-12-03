@@ -4,9 +4,13 @@ using Avalonia.Headless;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Makhzan.App;
+using Makhzan.Core.Cloud;
 using Makhzan.Core.Logic;
 using Makhzan.Core.Model;
 using Makhzan.Core.Storage;
+using Makhzan.Core.Updates;
+using Makhzan.Presentation.Updates;
+using Makhzan.Testing;
 using Makhzan.Presentation;
 using Makhzan.Presentation.Editors;
 using Makhzan.Presentation.Services;
@@ -34,17 +38,63 @@ internal sealed class FixedClock : IClock
     public DateOnly Today => new(2026, 12, 2);
 }
 
-internal sealed class FakeFiles : IFileService
+internal sealed class FakeAuth(bool signedIn) : ICloudAuth
 {
-    public List<(string Name, string Content, FileKind Kind)> Saved { get; } = [];
+    public bool HasSession { get; private set; } = signedIn;
 
-    public Task<string?> SaveTextAsync(string suggestedName, string content, FileKind kind)
+    public string? CurrentEmail => HasSession ? "m@x" : null;
+
+    public Task<SessionInfo> LoginAsync(string login, string password, CancellationToken ct = default)
     {
-        Saved.Add((suggestedName, content, kind));
-        return Task.FromResult<string?>("C:\\Users\\test\\" + suggestedName);
+        if (password != "correct-password")
+        {
+            throw new CloudException(CloudErrorKind.BadCredentials, "اسم المستخدم أو كلمة المرور غير صحيحة");
+        }
+
+        HasSession = true;
+        return Task.FromResult(new SessionInfo("a", "r", long.MaxValue, "u-m@x", "m@x"));
     }
 
-    public Task<string?> PickTextAsync() => Task.FromResult<string?>(null);
+    public Task LogoutAsync()
+    {
+        HasSession = false;
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeLauncher : ILauncher
+{
+    public List<string> Urls { get; } = [];
+
+    public List<string> Copied { get; } = [];
+
+    public Task<bool> OpenUrlAsync(string url)
+    {
+        Urls.Add(url);
+        return Task.FromResult(true);
+    }
+
+    public Task CopyTextAsync(string text)
+    {
+        Copied.Add(text);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeUpdates : IUpdateService
+{
+    public string CurrentVersion => "0.4.0";
+
+    public ReleaseInfo? Latest { get; set; }
+
+    public Task<UpdateCheck> CheckAsync(CancellationToken ct = default) =>
+        Task.FromResult(new UpdateCheck(Latest is not null && UpdateChecker.IsNewer(CurrentVersion, Latest.Version), Latest, CurrentVersion));
+
+    public Task DownloadAndInstallAsync(ReleaseInfo release, IProgress<double> progress, CancellationToken ct = default)
+    {
+        progress.Report(1);
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>يفتح النافذة الحقيقية بكل واجهتها (headless + Skia) ويلتقط صوراً منها.</summary>
@@ -56,7 +106,11 @@ internal sealed class Harness : IDisposable
 
     public MainWindow Window { get; private set; } = null!;
 
-    public FakeFiles Files { get; } = new();
+    public FakeLauncher Launcher { get; } = new();
+
+    public FakeUpdates Updates { get; } = new();
+
+    public InMemoryCloud Cloud { get; } = new();
 
     public static string ShotsDir
     {
@@ -70,28 +124,43 @@ internal sealed class Harness : IDisposable
 
     public string DataFile => Path.Combine(_dir, "data.json");
 
-    public static async Task<Harness> OpenAsync(bool demo = true, bool dark = false, double width = 1320, double height = 820, string? corruptData = null, int bulkTransactions = 0)
+    /// <param name="demo">بيانات عيّنة (أصناف وحركات وزبائن وشاحنات).</param>
+    /// <param name="me">هوية المستخدم المسجَّل (الافتراضي: مدير بكل الصلاحيات).</param>
+    /// <param name="signedIn">false = تبدأ الشاشة بنموذج الدخول.</param>
+    public static async Task<Harness> OpenAsync(bool demo = true, bool dark = false, double width = 1320, double height = 820, string? corruptData = null, int bulkTransactions = 0, MeInfo? me = null, bool signedIn = true)
     {
         var h = new Harness();
+        Directory.CreateDirectory(h._dir);
         if (corruptData is not null)
         {
-            Directory.CreateDirectory(h._dir);
             await File.WriteAllTextAsync(h.DataFile, corruptData);
         }
 
         Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         var store = new FileDatabaseStore(h._dir);
         var clock = new FixedClock();
-        await h.Main.InitializeAsync(store, h.Files, new AppInfo("0.3.0", store.DataPath, h._dir), clock,
-            demo ? async m =>
+        var identity = me ?? InMemoryCloud.Manager();
+        if (demo && corruptData is null)
+        {
+            var now = clock.NowMs;
+            var db = SampleData.AddCustomersAndTrucks(SampleData.AddTo(Database.Empty(), now, clock.Today), now, clock.Today);
+            if (bulkTransactions > 0)
             {
-                await m.ReplaceAsync(DemoData.AddTo(m.Db, m.Now, clock.Today));
-                if (bulkTransactions > 0)
-                {
-                    await m.ReplaceAsync(Bulk(m.Db, bulkTransactions, clock.Today, m.Now));
-                }
+                db = Bulk(db, bulkTransactions, clock.Today, now);
             }
-            : null);
+
+            await store.SaveAsync(db);
+        }
+
+        var syncStore = new MemorySyncStateStore();
+        if (signedIn)
+        {
+            syncStore.Save(new SyncState { Me = identity, DeviceCode = "A", LastSyncMs = new DateTimeOffset(2026, 12, 2, 11, 30, 0, TimeSpan.Zero).ToUnixTimeMilliseconds() });
+        }
+
+        var host = new HostServices(store, syncStore, h.Cloud.ClientFor(identity), new FakeAuth(signedIn), h.Launcher, h.Updates,
+            new AppInfo("0.4.0", store.DataPath, "windows", "ويندوز اختبار"), clock, AutoSync: false);
+        await h.Main.InitializeAsync(host);
         h.Window = new MainWindow { DataContext = h.Main, Width = width, Height = height };
         h.Window.Show();
         await h.SettleAsync();

@@ -56,5 +56,15 @@ public static class Display
     /// <summary>الإشارة: 1 موجب، -1 سالب، 0 صفر (لتلوين الأرقام).</summary>
     public static int Sign(decimal v) => Numbers.R2(v) switch { > 0 => 1, < 0 => -1, _ => 0 };
 
+    /// <summary>مبلغ مع رمز العملة: «9,000 د.ع».</summary>
+    public static string Money(decimal v) => Numbers.Format(v) + " " + Core.Model.Money.Symbol;
+
+    /// <summary>اسم الدخول للعرض: البريد الداخلي للمشرفين بأسماء المستخدمين يُعرض اسماً فقط.</summary>
+    public static string Login(string email)
+    {
+        var suffix = "@" + Core.Cloud.CloudConfig.UsernameDomain;
+        return email.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) ? email[..^suffix.Length] : email;
+    }
+
     public static string Date(DateOnly d) => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 }

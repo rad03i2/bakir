@@ -6,6 +6,7 @@
              xmlns:v="using:Makhzan.App.Views"
              xmlns:vm="using:Makhzan.Presentation"
              xmlns:pages="using:Makhzan.Presentation.Pages"
+             xmlns:ps="using:Makhzan.Presentation.Services"
              mc:Ignorable="d" d:DesignWidth="1320" d:DesignHeight="820"
              x:Class="Makhzan.App.Views.ShellView"
              x:DataType="vm:ShellViewModel">
@@ -23,6 +24,9 @@
         <DataTemplate DataType="pages:InventoryViewModel"><v:InventoryView/></DataTemplate>
         <DataTemplate DataType="pages:TransactionsViewModel"><v:TransactionsView/></DataTemplate>
         <DataTemplate DataType="pages:ProductsViewModel"><v:ProductsView/></DataTemplate>
+        <DataTemplate DataType="pages:CustomersViewModel"><v:CustomersView/></DataTemplate>
+        <DataTemplate DataType="pages:TrucksViewModel"><v:TrucksView/></DataTemplate>
+        <DataTemplate DataType="pages:UsersViewModel"><v:UsersView/></DataTemplate>
         <DataTemplate DataType="pages:MoreViewModel"><v:MoreView/></DataTemplate>
     </UserControl.DataTemplates>
 
@@ -56,47 +60,52 @@
                 </ListBox>
 
                 <Border Grid.Row="2" Classes="tile" Padding="14,12">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <c:PhIcon Kind="shield-check-fill" Size="22" Foreground="{DynamicResource Sale}" VerticalAlignment="Center"/>
-                        <StackPanel>
-                            <TextBlock Classes="sub" Text="بياناتك محفوظة" FontSize="13"/>
-                            <TextBlock Classes="caption" Text="على هذا الجهاز مع نسخ يومية" FontSize="11.5"/>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <c:PhIcon Kind="{Binding Sync.Icon}" Size="22" Foreground="{DynamicResource Sale}" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Classes="sub" Text="{Binding Sync.StatusText}" FontSize="12.5" TextWrapping="Wrap" MaxWidth="170"/>
+                            <TextBlock Classes="caption" Text="{Binding Sync.LastSyncText}" FontSize="11.5" Classes.num="True"/>
                         </StackPanel>
-                    </StackPanel>
+                    </Grid>
                 </Border>
             </Grid>
         </Border>
 
         <!-- ===== المحتوى ===== -->
-        <Grid Grid.Column="1" RowDefinitions="Auto,*">
+        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
             <Grid Margin="36,28,36,10" ColumnDefinitions="*,Auto">
                 <StackPanel>
                     <TextBlock Classes="h1" Text="{Binding PageTitle}"/>
                     <TextBlock Classes="caption" Text="{Binding DateLine}" FontSize="13.5" Margin="0,2,0,0"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <Button Classes="mk tonal" Command="{Binding NewProductCommand}" ToolTip.Tip="صنف جديد (Ctrl+P)">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <c:PhIcon Kind="plus" Size="18"/>
-                            <TextBlock Text="صنف جديد"/>
-                        </StackPanel>
+                    <Button Classes="mk tonal" Command="{Binding NewProductCommand}" ToolTip.Tip="صنف جديد (Ctrl+P)" IsVisible="{Binding Access.CanCreateProducts}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="صنف"/></StackPanel>
                     </Button>
-                    <Button Classes="mk purchase" Command="{Binding NewBuyCommand}" ToolTip.Tip="تسجيل شراء (Ctrl+B)">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <c:PhIcon Kind="shopping-cart-fill" Size="18"/>
-                            <TextBlock Text="شراء"/>
-                        </StackPanel>
+                    <Button Classes="mk tonal" Command="{Binding NewCustomerCommand}" ToolTip.Tip="زبون جديد" IsVisible="{Binding Access.CanCreateCustomers}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="user-plus" Size="18"/><TextBlock Text="زبون"/></StackPanel>
                     </Button>
-                    <Button Classes="mk sale" Command="{Binding NewSellCommand}" ToolTip.Tip="تسجيل بيع (Ctrl+S)">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <c:PhIcon Kind="hand-coins-fill" Size="18"/>
-                            <TextBlock Text="بيع"/>
-                        </StackPanel>
+                    <Button Classes="mk tonal" Command="{Binding NewTruckCommand}" ToolTip.Tip="تسجيل شاحنة وصلت (Ctrl+T)" IsVisible="{Binding Access.CanCreateTrucks}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="truck-fill" Size="18"/><TextBlock Text="شاحنة"/></StackPanel>
+                    </Button>
+                    <Button Classes="mk purchase" Command="{Binding NewBuyCommand}" ToolTip.Tip="تسجيل شراء (Ctrl+B)" IsVisible="{Binding Access.CanBuy}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="shopping-cart-fill" Size="18"/><TextBlock Text="شراء"/></StackPanel>
+                    </Button>
+                    <Button Classes="mk sale" Command="{Binding NewSellCommand}" ToolTip.Tip="تسجيل بيع (Ctrl+S)" IsVisible="{Binding Access.CanSell}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="hand-coins-fill" Size="18"/><TextBlock Text="بيع"/></StackPanel>
                     </Button>
                 </StackPanel>
             </Grid>
 
-            <TransitioningContentControl Grid.Row="1" Content="{Binding CurrentPage}">
+            <Border Grid.Row="1" Classes="tile" Margin="36,0,36,8" Padding="16,12" IsVisible="{Binding UpdateRequired}" Background="{DynamicResource NegSoft}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <c:PhIcon Kind="arrow-circle-down-fill" Size="22" Foreground="{DynamicResource Neg}" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="هذه النسخة قديمة ولم تعد مدعومة من الخادم. حدّث التطبيق من «المزيد» لمتابعة المزامنة."/>
+                    <Button Grid.Column="2" Classes="mk primary" Content="المزيد" Command="{Binding GoToPageCommand}" CommandParameter="{x:Static ps:PageId.More}"/>
+                </Grid>
+            </Border>
+
+            <TransitioningContentControl Grid.Row="2" Content="{Binding CurrentPage}">
                 <TransitioningContentControl.PageTransition>
                     <CrossFade Duration="0:0:0.16"/>
                 </TransitioningContentControl.PageTransition>

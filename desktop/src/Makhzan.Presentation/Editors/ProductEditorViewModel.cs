@@ -56,6 +56,14 @@ public sealed partial class ProductEditorViewModel : EditorViewModel
 
     public override string Title => _editing is null ? "صنف جديد" : "تعديل صنف";
 
+    /// <summary>سعر الشراء يُدخَل لمن يملك finance.view فقط.</summary>
+    public bool ShowBuyPrice => _app.Access.CanSeeFinance;
+
+    /// <summary>عمود سعر البيع: الأول عند إخفاء سعر الشراء.</summary>
+    public int SellColumn => ShowBuyPrice ? 1 : 0;
+
+    public string Currency => _app.Currency;
+
     private static string Opt(decimal v) => v == 0 ? "" : Numbers.Plain(v);
 
     partial void OnNameChanged(string value) => NameError = null;
@@ -77,7 +85,7 @@ public sealed partial class ProductEditorViewModel : EditorViewModel
 
         var unit = string.IsNullOrWhiteSpace(Unit) ? "قطعة" : Unit.Trim();
         var perPallet = Numbers.Parse(PerPalletText);
-        var buy = Numbers.Parse(BuyPriceText);
+        var buy = ShowBuyPrice ? Numbers.Parse(BuyPriceText) : _editing?.BuyPrice ?? 0;
         var sell = Numbers.Parse(SellPriceText);
         var min = Numbers.Parse(MinStockText);
 

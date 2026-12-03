@@ -27,9 +27,6 @@
                     </Button>
                 </Grid>
             </Border>
-            <Button Grid.Column="1" Classes="mk outline" Height="46" Command="{Binding ExportCommand}" ToolTip.Tip="تصدير جدول المخزن إلى Excel">
-                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="file-csv" Size="19"/><TextBlock Text="تصدير Excel"/></StackPanel>
-            </Button>
         </Grid>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" Margin="0,16,0,16">

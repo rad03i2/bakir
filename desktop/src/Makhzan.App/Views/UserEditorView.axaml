@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:cloud="using:Makhzan.Core.Cloud"
+             xmlns:ed="using:Makhzan.Presentation.Editors"
+             xmlns:m="using:Makhzan.Core.Model"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="760"
+             x:Class="Makhzan.App.Views.UserEditorView"
+             x:DataType="ed:UserEditorViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding SaveCommand}"/>
+    </UserControl.KeyBindings>
+    <Grid>
+        <Border Classes="scrim"/>
+        <Border Classes="dialog" Width="640" Padding="30">
+            <StackPanel Spacing="18">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <Border Classes="iconTile" Tag="brand"><c:PhIcon Kind="user-gear" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <TextBlock Grid.Column="1" Classes="h2" Text="{Binding Title}" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Classes="mk icon" Command="{Binding CancelCommand}" ToolTip.Tip="إغلاق (Esc)"><c:PhIcon Kind="x" Size="18"/></Button>
+                </Grid>
+                <ScrollViewer Classes="page" MaxHeight="500" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="18" Margin="0,0,0,2">
+                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="16" Padding="4" IsVisible="{Binding !IsEdit}">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
+                        <RadioButton Classes="seg" GroupName="urole" IsChecked="{Binding IsSupervisor}"><TextBlock Text="مشرف"/></RadioButton>
+                        <RadioButton Grid.Column="1" Classes="seg purchase" GroupName="urole" IsChecked="{Binding IsManagerRole}"><TextBlock Text="مدير (كل الصلاحيات)"/></RadioButton>
+                    </Grid>
+                </Border>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel>
+                    <TextBlock Classes="label" Text="الاسم الظاهر"/>
+                    <TextBox Classes="field" Classes.error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" x:Name="UNameBox" Text="{Binding FullName}"/>
+                    <TextBlock Classes="error" Text="{Binding NameError}" IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="الهاتف (اختياري)"/>
+                        <TextBox Classes="field" FlowDirection="LeftToRight" Text="{Binding Phone}"/>
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" IsVisible="{Binding !IsEdit}">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="اسم الدخول"/>
+                        <TextBox Classes="field" Classes.error="{Binding LoginError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" FlowDirection="LeftToRight" Text="{Binding Login}" Watermark="ahmed"/>
+                        <TextBlock Classes="error" Text="{Binding LoginError}" IsVisible="{Binding LoginError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="كلمة المرور (8 أحرف فأكثر)"/>
+                        <TextBox Classes="field" Classes.error="{Binding PasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" FlowDirection="LeftToRight" Text="{Binding Password}" PasswordChar="●"/>
+                        <TextBlock Classes="error" Text="{Binding PasswordError}" IsVisible="{Binding PasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                </Grid>
+                <ToggleSwitch IsChecked="{Binding Active}" Content="الحساب فعّال" OnContent="" OffContent="" IsVisible="{Binding IsEdit}"/>
+
+                <StackPanel Spacing="12" IsVisible="{Binding ShowPermissions}">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <ComboBox Classes="field" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" PlaceholderText="ابدأ من قالب جاهز…">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="cloud:PermissionPreset"><TextBlock Text="{Binding Label}"/></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="1" Classes="mk tonal" Command="{Binding SelectAllCommand}" Content="الكل" MinHeight="44"/>
+                        <Button Grid.Column="2" Classes="mk tonal" Command="{Binding SelectNoneCommand}" Content="لا شيء" MinHeight="44"/>
+                    </Grid>
+                    <Border Classes="tile" Padding="6" MaxHeight="300">
+                        <ScrollViewer Classes="page">
+                            <ItemsControl ItemsSource="{Binding Groups}" Margin="10,6">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="ed:PermissionGroupVm">
+                                        <StackPanel Margin="0,4,0,8">
+                                            <TextBlock Classes="caption bold" Text="{Binding Label}" Margin="0,0,0,4"/>
+                                            <ItemsControl ItemsSource="{Binding Items}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="ed:PermissionToggle">
+                                                        <CheckBox IsChecked="{Binding IsOn}" Content="{Binding Label}" MinHeight="30"/>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </StackPanel>
+                <Border Classes="tile" Padding="14,10" IsVisible="{Binding ServerError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <c:PhIcon Kind="warning-circle-fill" Size="20" Foreground="{DynamicResource Neg}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding ServerError}" TextWrapping="Wrap" MaxWidth="460" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,6,0,0">
+                    <Button Classes="mk primary" Command="{Binding SaveCommand}" HorizontalAlignment="Stretch" MinHeight="50">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check" Size="19"/><TextBlock Text="حفظ"/></StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Classes="mk tonal" Command="{Binding CancelCommand}" MinHeight="50" Padding="26,0" Content="إلغاء"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

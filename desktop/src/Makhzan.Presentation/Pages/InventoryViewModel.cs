@@ -11,7 +11,6 @@ public sealed partial class InventoryViewModel : PageViewModel
 {
     private readonly AppModel _app;
     private readonly Workflows _flows;
-    private readonly DataActions _data;
 
     [ObservableProperty]
     private string _search = "";
@@ -34,12 +33,11 @@ public sealed partial class InventoryViewModel : PageViewModel
     [ObservableProperty]
     private string _subtitle = "";
 
-    public InventoryViewModel(AppModel app, Workflows flows, DataActions data)
+    public InventoryViewModel(AppModel app, Workflows flows)
         : base(app)
     {
         _app = app;
         _flows = flows;
-        _data = data;
         Refresh();
     }
 
@@ -94,9 +92,6 @@ public sealed partial class InventoryViewModel : PageViewModel
 
     [RelayCommand]
     private Task NewProductAsync() => _flows.NewProductAsync();
-
-    [RelayCommand]
-    private Task ExportAsync() => _data.ExportInventoryAsync();
 
     protected override void Refresh()
     {

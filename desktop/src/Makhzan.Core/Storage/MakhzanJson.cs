@@ -9,18 +9,21 @@ namespace Makhzan.Core.Storage;
 /// <summary>إعدادات JSON المشتركة: camelCase، تقبل أرقاماً كنصوص، وتحفظ التواريخ بصيغة yyyy-MM-dd.</summary>
 public static class MakhzanJson
 {
-    public static JsonSerializerOptions Options { get; } = Create();
+    public static JsonSerializerOptions Options { get; } = CreateOptions(JsonNamingPolicy.CamelCase);
 
-    private static JsonSerializerOptions Create()
+    /// <summary>خيارات JSON بسياسة تسمية معيّنة (camelCase للملف المحلي، snake_case للخادم).</summary>
+    public static JsonSerializerOptions CreateOptions(JsonNamingPolicy naming)
     {
         var o = new JsonSerializerOptions
         {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            PropertyNamingPolicy = naming,
             PropertyNameCaseInsensitive = true,
             NumberHandling = JsonNumberHandling.AllowReadingFromString,
             WriteIndented = false,
         };
-        o.Converters.Add(new JsonStringEnumConverter<TransactionType>(JsonNamingPolicy.CamelCase));
+        o.Converters.Add(new JsonStringEnumConverter<TransactionType>(naming));
+        o.Converters.Add(new JsonStringEnumConverter<PaymentKind>(naming));
+        o.Converters.Add(new JsonStringEnumConverter<PaymentMethod>(naming));
         o.Converters.Add(new LenientDateOnlyConverter());
         o.Converters.Add(new TrimmedDecimalConverter());
         o.Converters.Add(new LenientInt64Converter());
@@ -62,6 +65,9 @@ internal sealed class LenientDateOnlyConverter : JsonConverter<DateOnly>
 /// <summary>decimal يُكتب بلا أصفار زائدة (100 لا 100.00) ويُقرأ من رقم أو نص عربي/لاتيني.</summary>
 internal sealed class TrimmedDecimalConverter : JsonConverter<decimal>
 {
+    // null (مثل سعر الشراء المخفي عمّن لا يملك finance.view) يُقرأ صفراً
+    public override bool HandleNull => true;
+
     public override decimal Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
         reader.TokenType switch
         {
@@ -77,6 +83,8 @@ internal sealed class TrimmedDecimalConverter : JsonConverter<decimal>
 /// <summary>طابع الوقت (مللي ثانية): يقبل رقماً صحيحاً أو عشرياً أو نصاً.</summary>
 internal sealed class LenientInt64Converter : JsonConverter<long>
 {
+    public override bool HandleNull => true;
+
     public override long Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
         reader.TokenType switch
         {

@@ -12,7 +12,6 @@ public sealed partial class TransactionsViewModel : PageViewModel
 {
     private readonly AppModel _app;
     private readonly Workflows _flows;
-    private readonly DataActions _data;
     private bool _refreshing;
 
     [ObservableProperty]
@@ -30,12 +29,11 @@ public sealed partial class TransactionsViewModel : PageViewModel
     [ObservableProperty]
     private bool _hasItems;
 
-    public TransactionsViewModel(AppModel app, Workflows flows, DataActions data)
+    public TransactionsViewModel(AppModel app, Workflows flows)
         : base(app)
     {
         _app = app;
         _flows = flows;
-        _data = data;
         Refresh();
     }
 
@@ -92,7 +90,7 @@ public sealed partial class TransactionsViewModel : PageViewModel
     private Task DeleteAsync(TransactionItem? item) => item is null ? Task.CompletedTask : _flows.DeleteTransactionAsync(item.Model);
 
     [RelayCommand]
-    private Task ExportAsync() => _data.ExportTransactionsAsync();
+    private Task ReceiptAsync(TransactionItem? item) => item is null ? Task.CompletedTask : _flows.ShowSaleReceiptAsync(item.Model);
 
     protected override void Refresh()
     {
@@ -115,7 +113,7 @@ public sealed partial class TransactionsViewModel : PageViewModel
             Product = ProductFilters.FirstOrDefault(f => f.Id == selectedId) ?? ProductFilters[0];
 
             var filter = new TransactionFilter(Type, Product?.Id, Search);
-            var list = TransactionList.Filter(_app.Db, filter);
+            var list = TransactionList.Filter(_app.Db, filter, _app.Access.CanSeeFinance);
 
             Items.Clear();
             foreach (var i in list)
@@ -125,7 +123,7 @@ public sealed partial class TransactionsViewModel : PageViewModel
 
             Groups.Clear();
             Flat.Clear();
-            foreach (var g in TransactionList.Groups(_app.Db, filter, _app.Clock.Today))
+            foreach (var g in TransactionList.Groups(_app.Db, filter, _app.Clock.Today, _app.Access.CanSeeFinance))
             {
                 Groups.Add(g);
                 Flat.Add(g);

@@ -1,0 +1,186 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:conv="using:Makhzan.App.Converters"
+             xmlns:vm="using:Makhzan.Presentation"
+             xmlns:v="using:Makhzan.App.Views"
+             xmlns:pages="using:Makhzan.Presentation.Pages"
+             mc:Ignorable="d" d:DesignWidth="1060" d:DesignHeight="760"
+             x:Class="Makhzan.App.Views.CustomersView"
+             x:DataType="pages:CustomersViewModel">
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="pages:CustomerDetailViewModel"><v:CustomerDetailView/></DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Grid Classes="pageIn" Margin="36,6,36,28" MaxWidth="1240">
+        <!-- ===== تفاصيل زبون ===== -->
+        <ContentControl Content="{Binding Detail}" IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+
+        <Grid RowDefinitions="Auto,Auto,*" IsVisible="{Binding ShowTabs}">
+            <!-- ===== التبويبات + زبون جديد ===== -->
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,16">
+                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="16" Padding="4">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <RadioButton Classes="seg" GroupName="custtab" IsChecked="{Binding IsCustomersTab}" Width="130">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="users" Size="18"/><TextBlock Text="الزبائن"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton Classes="seg" GroupName="custtab" IsChecked="{Binding IsRemindersTab}" Width="130">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="bell-ringing" Size="18"/><TextBlock Text="التذكيرات"/></StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+                </Border>
+                <Button Grid.Column="2" Classes="mk primary" Command="{Binding NewCommand}" IsVisible="{Binding Access.CanCreateCustomers}">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="user-plus" Size="18"/><TextBlock Text="زبون جديد"/></StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- ===== قائمة الزبائن ===== -->
+            <Grid Grid.Row="1" Grid.RowSpan="2" RowDefinitions="Auto,Auto,Auto,*" IsVisible="{Binding ShowList}">
+                <!-- إحصاءات الديون -->
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="14">
+                    <Border Classes="card" Padding="20,16">
+                        <StackPanel Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="wallet-fill" Size="18" Foreground="{DynamicResource Neg}"/><TextBlock Classes="caption" Text="إجمالي الديون"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" FlowDirection="LeftToRight" HorizontalAlignment="Left">
+                                <TextBlock Classes="num bold" Text="{Binding ReceivableText}" FontSize="24" Tag="neg"/>
+                                <TextBlock Classes="caption" Text="{Binding Currency}" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Classes="card" Padding="20,16">
+                        <StackPanel Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="users" Size="18" Foreground="{DynamicResource Brand}"/><TextBlock Classes="caption" Text="زبائن مدينون"/></StackPanel>
+                            <TextBlock Classes="num bold" Text="{Binding DebtorsText}" FontSize="24" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Classes="card" Padding="20,16">
+                        <StackPanel Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="clock" Size="18" Foreground="{DynamicResource Warn}"/><TextBlock Classes="caption" Text="متأخرون عن السداد"/></StackPanel>
+                            <TextBlock Classes="num bold" Text="{Binding OverdueText}" FontSize="24" Tag="warn" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="3" Classes="card" Padding="20,16">
+                        <StackPanel Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="hand-coins-fill" Size="18" Foreground="{DynamicResource Sale}"/><TextBlock Classes="caption" Text="المقبوض هذا الشهر"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" FlowDirection="LeftToRight" HorizontalAlignment="Left">
+                                <TextBlock Classes="num bold" Text="{Binding CollectedText}" FontSize="24" Tag="pos"/>
+                                <TextBlock Classes="caption" Text="{Binding Currency}" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- بحث + فرز -->
+                <Grid Grid.Row="1" ColumnDefinitions="*,220" ColumnSpacing="12" Margin="0,18,0,0">
+                    <Border Classes="search">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <c:PhIcon Kind="magnifying-glass" Size="20" Foreground="{DynamicResource InkFaint}" VerticalAlignment="Center"/>
+                            <TextBox Grid.Column="1" Classes="bare" Text="{Binding Search}" Watermark="اسم، هاتف، منطقة، ملاحظة…  (Ctrl+F)" FontSize="14.5"/>
+                            <Button Grid.Column="2" Classes="mk icon" Width="28" Height="28" CornerRadius="9" IsVisible="{Binding Search, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                    Command="{Binding ClearSearchCommand}" ToolTip.Tip="مسح">
+                                <c:PhIcon Kind="x" Size="15"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <ComboBox Grid.Column="1" Classes="field" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding Sort}" HorizontalAlignment="Stretch" ToolTip.Tip="ترتيب الزبائن">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="pages:SortOption"><TextBlock Text="{Binding Label}"/></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </Grid>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" Margin="0,14,0,14">
+                    <RadioButton Classes="chip" GroupName="custf" IsChecked="{Binding IsAll}" Content="الكل"/>
+                    <RadioButton Classes="chip" GroupName="custf" IsChecked="{Binding IsDebt}" Content="عليهم دين"/>
+                    <RadioButton Classes="chip" GroupName="custf" IsChecked="{Binding IsOverdue}" Content="متأخرون"/>
+                    <RadioButton Classes="chip" GroupName="custf" IsChecked="{Binding IsClear}" Content="مسدَّدون"/>
+                    <TextBlock Classes="caption" Text="{Binding Summary}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                </StackPanel>
+
+                <Border Grid.Row="3" Classes="card" ClipToBounds="True" IsVisible="{Binding HasResults}">
+                    <ItemsControl ItemsSource="{Binding Items}" Margin="8,6">
+                        <ItemsControl.Template>
+                            <ControlTemplate>
+                                <ScrollViewer Classes="page"><ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}"/></ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CustomerItem">
+                                <Border Classes="row" Padding="8,8" Margin="0,1">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                        <Button Classes="mk ghost" Padding="8,4" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch"
+                                                Command="{Binding $parent[ItemsControl].((pages:CustomersViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}">
+                                            <Grid ColumnDefinitions="40,Auto,*,Auto,Auto" ColumnSpacing="14">
+                                                <TextBlock Classes="num bold soft" Text="{Binding RankText}" FontSize="15" VerticalAlignment="Center"/>
+                                                <Border Grid.Column="1" Classes="avatar" Background="{DynamicResource BrandSoft}">
+                                                    <TextBlock Text="{Binding Initial}" Foreground="{DynamicResource OnBrandSoft}"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                    <TextBlock Classes="sub" Text="{Binding Name}" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Classes="caption" Text="{Binding Sub}" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="3" VerticalAlignment="Center" MinWidth="150" Spacing="2">
+                                                    <Border Classes="badge" Tag="{Binding BadgeKind}" HorizontalAlignment="Left">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                                            <Ellipse Width="6" Height="6" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding DueText}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <TextBlock Classes="caption" Text="{Binding LastPaymentText}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="4" VerticalAlignment="Center" MinWidth="130" HorizontalAlignment="Right">
+                                                    <TextBlock Classes="num bold" Text="{Binding BalanceText}" Tag="{Binding BalanceTag}" FontSize="17" HorizontalAlignment="Right"/>
+                                                    <TextBlock Classes="num caption" Text="{Binding TotalSalesText, StringFormat='مشتريات {0}'}" HorizontalAlignment="Right"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                            <Button Classes="mk icon" ToolTip.Tip="تذكير بالدين عبر واتساب" IsVisible="{Binding CanWhatsApp}"
+                                                    Command="{Binding $parent[ItemsControl].((pages:CustomersViewModel)DataContext).RemindCommand}" CommandParameter="{Binding}">
+                                                <c:PhIcon Kind="whatsapp-logo" Size="21" Foreground="{DynamicResource Sale}"/>
+                                            </Button>
+                                            <Button Classes="mk icon" ToolTip.Tip="تسجيل تسديد"
+                                                    Command="{Binding $parent[ItemsControl].((pages:CustomersViewModel)DataContext).PayCommand}" CommandParameter="{Binding}">
+                                                <c:PhIcon Kind="hand-coins" Size="21"/>
+                                            </Button>
+                                        </StackPanel>
+                                        <c:PhIcon Grid.Column="2" Kind="caret-left" Size="16" Foreground="{DynamicResource InkFaint}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <!-- حالات فارغة -->
+                <Border Grid.Row="3" Classes="card" Padding="48" IsVisible="{Binding !HasAny}" VerticalAlignment="Top">
+                    <StackPanel Spacing="14" HorizontalAlignment="Center">
+                        <Border Width="84" Height="84" CornerRadius="28" Background="{DynamicResource BrandSoft}" HorizontalAlignment="Center">
+                            <c:PhIcon Kind="users-fill" Size="42" Foreground="{DynamicResource Brand}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Classes="h2" Text="لا يوجد زبائن بعد" HorizontalAlignment="Center"/>
+                        <TextBlock Classes="soft" Text="سجّل زبائنك بأسمائهم وأرقام هواتفهم ودينهم السابق، وسجّل المبيعات الآجلة والتسديدات لتتبّع الديون." TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440" LineHeight="26"/>
+                        <Button Classes="mk primary" Command="{Binding NewCommand}" HorizontalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="user-plus" Size="18"/><TextBlock Text="زبون جديد"/></StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="3" Classes="card" Padding="36" IsVisible="{Binding NoMatches}" VerticalAlignment="Top">
+                    <TextBlock Classes="soft" Text="لا نتائج مطابقة." HorizontalAlignment="Center"/>
+                </Border>
+            </Grid>
+
+            <!-- ===== التذكيرات ===== -->
+            <ContentControl Grid.Row="1" Grid.RowSpan="2" Content="{Binding Reminders}" IsVisible="{Binding ShowReminders}">
+                <ContentControl.DataTemplates>
+                    <DataTemplate DataType="pages:RemindersViewModel"><v:RemindersView/></DataTemplate>
+                </ContentControl.DataTemplates>
+            </ContentControl>
+        </Grid>
+    </Grid>
+</UserControl>

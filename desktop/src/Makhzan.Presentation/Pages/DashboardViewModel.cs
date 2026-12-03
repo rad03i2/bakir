@@ -24,7 +24,7 @@ public sealed partial class DashboardViewModel : PageViewModel
 {
     private readonly Workflows _flows;
     private readonly AppModel _app;
-    private readonly DataActions _data;
+    private readonly INavigator _nav;
 
     [ObservableProperty]
     private bool _hasProducts;
@@ -72,12 +72,12 @@ public sealed partial class DashboardViewModel : PageViewModel
     [ObservableProperty]
     private bool _weekHasActivity;
 
-    public DashboardViewModel(AppModel app, Workflows flows, DataActions data)
+    public DashboardViewModel(AppModel app, Workflows flows, INavigator nav)
         : base(app)
     {
         _app = app;
         _flows = flows;
-        _data = data;
+        _nav = nav;
         Refresh();
     }
 
@@ -109,10 +109,32 @@ public sealed partial class DashboardViewModel : PageViewModel
     private Task NewSellAsync() => _flows.NewTransactionAsync(TransactionType.Sell);
 
     [RelayCommand]
-    private Task ExportAsync() => _data.ExportInventoryAsync();
+    private Task NewTruckAsync() => _flows.NewTruckAsync();
 
     [RelayCommand]
-    private Task LoadDemoAsync() => _data.LoadDemoAsync();
+    private Task NewCustomerAsync() => _flows.NewCustomerAsync(openAfter: true);
+
+    [RelayCommand]
+    private void OpenCustomers() => _nav.GoTo(PageId.Customers);
+
+    [RelayCommand]
+    private void OpenTrucks() => _nav.GoTo(PageId.Trucks);
+
+    /// <summary>ملخص الديون (لمن يملك عرض الزبائن).</summary>
+    [ObservableProperty]
+    private bool _hasDebts;
+
+    [ObservableProperty]
+    private string _receivableText = "0";
+
+    [ObservableProperty]
+    private string _debtorsText = "";
+
+    [ObservableProperty]
+    private bool _hasOverdue;
+
+    [ObservableProperty]
+    private string _overdueText = "";
 
     protected override void Refresh()
     {
@@ -120,6 +142,7 @@ public sealed partial class DashboardViewModel : PageViewModel
         HasProducts = report.Rows.Count > 0;
         OnPropertyChanged(nameof(Currency));
         OnPropertyChanged(nameof(ShopName));
+        RefreshDebts();
         OnPropertyChanged(nameof(DateLine));
 
         var t = report.Totals;
@@ -182,9 +205,27 @@ public sealed partial class DashboardViewModel : PageViewModel
 
         Recent.Clear();
         var products = _app.Db.Products.ToDictionary(p => p.Id);
+        var customers = _app.Db.Customers.ToDictionary(c => c.Id);
         foreach (var tx in _app.Db.Transactions.Where(x => !x.Deleted).OrderByDescending(x => x.Date).ThenByDescending(x => x.UpdatedAt).Take(6))
         {
-            Recent.Add(new TransactionItem(tx, products.GetValueOrDefault(tx.ProductId)));
+            Recent.Add(new TransactionItem(tx, products.GetValueOrDefault(tx.ProductId),
+                tx.CustomerId is { } cid && customers.TryGetValue(cid, out var c) ? c.Name : "", _app.Access.CanSeeFinance));
         }
+    }
+
+    private void RefreshDebts()
+    {
+        if (!_app.Access.CanViewCustomers)
+        {
+            HasDebts = false;
+            return;
+        }
+
+        var s = CustomerList.Stats(_app.Db, _app.Accounts, _app.Clock.Today);
+        HasDebts = s.Total > 0;
+        ReceivableText = Display.Num(s.Receivable);
+        DebtorsText = s.WithDebt == 0 ? "لا ديون مستحقة" : $"{Display.Num(s.WithDebt)} زبون مدين";
+        HasOverdue = s.Overdue > 0;
+        OverdueText = $"{Display.Num(s.Overdue)} متأخر عن السداد";
     }
 }

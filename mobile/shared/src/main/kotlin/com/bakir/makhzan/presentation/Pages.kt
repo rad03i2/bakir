@@ -3,13 +3,6 @@ package com.bakir.makhzan.presentation
 import com.bakir.makhzan.core.logic.StockStatus
 import com.bakir.makhzan.core.model.Database
 import com.bakir.makhzan.core.model.TransactionType
-import com.bakir.makhzan.core.logic.DatabaseMerger
-import com.bakir.makhzan.core.logic.MergeResult
-import com.bakir.makhzan.core.storage.MakhzanJson
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import java.math.BigDecimal
 
 data class Kpi(val label: String, val value: String, val hint: String, val accent: String, val sign: Int)
@@ -133,42 +126,12 @@ fun TransactionList.groups(state: AppState, f: TransactionFilter, today: java.ti
         TransactionGroup(date, ArabicDates.dayLabel(date, today), items, net)
     }
 
-/** نتيجة قراءة ملف نسخة احتياطية لدمجه. */
-sealed interface ImportParse {
-    data class Valid(val remote: Database) : ImportParse
-    data class Invalid(val message: String) : ImportParse
-}
-
-object BackupImport {
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
-
-    fun parse(text: String): ImportParse {
-        val clean = text.removePrefix("﻿")
-        val root = try {
-            json.parseToJsonElement(clean)
-        } catch (_: SerializationException) {
-            return ImportParse.Invalid("الملف ليس نسخة احتياطية صالحة")
-        } catch (_: IllegalArgumentException) {
-            return ImportParse.Invalid("الملف ليس نسخة احتياطية صالحة")
-        }
-        if (root !is JsonObject || root["products"] !is JsonArray || root["transactions"] !is JsonArray) {
-            return ImportParse.Invalid("الملف ليس نسخة احتياطية من هذا البرنامج")
-        }
-        return try {
-            ImportParse.Valid(MakhzanJson.deserialize(clean))
-        } catch (_: SerializationException) {
-            ImportParse.Invalid("الملف ليس نسخة احتياطية صالحة")
-        }
-    }
-
-    fun merge(local: Database, remote: Database): MergeResult = DatabaseMerger.merge(local, remote)
-
-    fun confirmText(r: MergeResult) = "سيُضاف ${r.added} سجل جديد ويُحدَّث ${r.updated} سجل (الأحدث يفوز). متابعة؟"
-}
-
 /** آخر تعديل محلياً بصيغة yyyy-MM-dd HH:mm أو "-". */
 fun lastChangeText(db: Database, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
-    val m = maxOf(db.settings.updatedAt, db.products.maxOfOrNull { it.updatedAt } ?: 0, db.transactions.maxOfOrNull { it.updatedAt } ?: 0)
+    val m = maxOf(
+        db.settings.updatedAt, db.products.maxOfOrNull { it.updatedAt } ?: 0, db.transactions.maxOfOrNull { it.updatedAt } ?: 0,
+        db.customers.maxOfOrNull { it.updatedAt } ?: 0, db.payments.maxOfOrNull { it.updatedAt } ?: 0, db.trucks.maxOfOrNull { it.updatedAt } ?: 0,
+    )
     if (m == 0L) return "-"
     return java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.time.Instant.ofEpochMilli(m).atZone(zone))
 }

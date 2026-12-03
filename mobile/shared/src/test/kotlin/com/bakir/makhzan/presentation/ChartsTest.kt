@@ -1,6 +1,6 @@
 package com.bakir.makhzan.presentation
 
-import com.bakir.makhzan.core.logic.DemoData
+import com.bakir.makhzan.core.testing.SampleData
 import com.bakir.makhzan.core.logic.StockStatus
 import com.bakir.makhzan.core.model.Database
 import com.bakir.makhzan.core.model.Product
@@ -19,7 +19,7 @@ private fun d(v: Int) = BigDecimal(v)
 private fun tx(id: String, type: TransactionType, pid: String, qty: Int, price: Int, date: LocalDate, deleted: Boolean = false) =
     Transaction(id = id, type = type, productId = pid, qty = d(qty), price = d(price), date = date, updatedAt = 1, deleted = deleted)
 
-private fun demoState(): AppState = AppState.of(DemoData.addTo(Database.empty("t"), 1, TODAY))
+private fun demoState(): AppState = AppState.of(SampleData.addTo(Database.empty("t"), 1, TODAY))
 
 class ArabicDatesTest {
     @Test

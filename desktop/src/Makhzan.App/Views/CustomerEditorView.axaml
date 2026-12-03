@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:ed="using:Makhzan.Presentation.Editors"
+             xmlns:m="using:Makhzan.Core.Model"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="760"
+             x:Class="Makhzan.App.Views.CustomerEditorView"
+             x:DataType="ed:CustomerEditorViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding SaveCommand}"/>
+    </UserControl.KeyBindings>
+    <Grid>
+        <Border Classes="scrim"/>
+        <Border Classes="dialog" Width="600" Padding="30">
+            <StackPanel Spacing="18">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <Border Classes="iconTile" Tag="brand"><c:PhIcon Kind="user-plus" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <TextBlock Grid.Column="1" Classes="h2" Text="{Binding Title}" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Classes="mk icon" Command="{Binding CancelCommand}" ToolTip.Tip="إغلاق (Esc)"><c:PhIcon Kind="x" Size="18"/></Button>
+                </Grid>
+                <ScrollViewer Classes="page" MaxHeight="520" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="18" Margin="0,0,0,2">
+                <StackPanel>
+                    <TextBlock Classes="label" Text="اسم الزبون"/>
+                    <TextBox Classes="field" Classes.error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Watermark="مثال: مطعم الرافدين" x:Name="NameBox" Text="{Binding Name}"/>
+                    <TextBlock Classes="error" Text="{Binding NameError}" IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel>
+                    <TextBlock Classes="label" Text="رقم الهاتف (واتساب)"/>
+                    <TextBox Classes="field" Classes.error="{Binding PhoneError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" FlowDirection="LeftToRight" Watermark="0770 123 4567" Text="{Binding Phone}"/>
+                    <TextBlock Classes="error" Text="{Binding PhoneError}" IsVisible="{Binding PhoneError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="هاتف آخر (اختياري)"/>
+                        <TextBox Classes="field" FlowDirection="LeftToRight" Text="{Binding Phone2}"/>
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="المنطقة (اختياري)"/>
+                        <TextBox Classes="field" Text="{Binding Area}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="التصنيف (اختياري)"/>
+                        <TextBox Classes="field" Text="{Binding Category}" Watermark="مطعم، محل، مكتب…"/>
+                    </StackPanel>
+                </Grid>
+                <Border Classes="tile" Padding="16,14">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="sub" Text="الدين السابق (قبل استعمال البرنامج)"/>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                            <StackPanel>
+                                <TextBlock Classes="label" Text="المبلغ"/>
+                                <TextBox Classes="field" Classes.error="{Binding OpeningError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" FlowDirection="LeftToRight" Text="{Binding OpeningBalanceText}" Watermark="0"/>
+                                <TextBlock Classes="error" Text="{Binding OpeningError}" IsVisible="{Binding OpeningError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Classes="label" Text="تاريخ الدين"/>
+                                <CalendarDatePicker Classes="field" SelectedDate="{Binding OpeningDate}"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="حدّ الدين (اختياري)"/>
+                        <TextBox Classes="field" FlowDirection="LeftToRight" Text="{Binding CreditLimitText}" Watermark="0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="مهلة السداد بالأيام"/>
+                        <TextBox Classes="field" FlowDirection="LeftToRight" Text="{Binding TermDaysText}" Watermark="0"/>
+                    </StackPanel>
+                </Grid>
+                <StackPanel>
+                    <TextBlock Classes="label" Text="ملاحظات"/>
+                    <TextBox Classes="field" Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"/>
+                </StackPanel>
+                <ToggleSwitch IsChecked="{Binding RemindersEnabled}" Content="تذكير تلقائي بالدين لهذا الزبون" OnContent="" OffContent=""/>
+
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,6,0,0">
+                    <Button Classes="mk primary" Command="{Binding SaveCommand}" HorizontalAlignment="Stretch" MinHeight="50">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check" Size="19"/><TextBlock Text="حفظ"/></StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Classes="mk tonal" Command="{Binding CancelCommand}" MinHeight="50" Padding="26,0" Content="إلغاء"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

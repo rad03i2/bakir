@@ -75,3 +75,14 @@ public sealed class TileKindConverter : IValueConverter
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
+
+/// <summary>طريقة الدفع (نقد/تحويل/صك/أخرى) ← نص عربي.</summary>
+public sealed class PaymentMethodConverter : IValueConverter
+{
+    public static readonly PaymentMethodConverter Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is Makhzan.Core.Model.PaymentMethod m ? Makhzan.Core.Logic.Receipts.MethodText(m) : "";
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}

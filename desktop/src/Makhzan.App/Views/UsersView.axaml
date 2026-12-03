@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:pages="using:Makhzan.Presentation.Pages"
+             mc:Ignorable="d" d:DesignWidth="1060" d:DesignHeight="700"
+             x:Class="Makhzan.App.Views.UsersView"
+             x:DataType="pages:UsersViewModel">
+    <Grid Classes="pageIn" RowDefinitions="Auto,Auto,*" Margin="36,6,36,28" MaxWidth="1240">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <TextBlock Classes="soft" VerticalAlignment="Center" TextWrapping="Wrap" LineHeight="24"
+                       Text="أنشئ مديرين ومشرفين وحدّد صلاحيات كل مشرف بدقة. المدير بكل الصلاحيات، والمشرف بما تمنحه فقط."/>
+            <Button Grid.Column="1" Classes="mk outline" Command="{Binding LoadCommand}" Height="46" ToolTip.Tip="تحديث القائمة"><c:PhIcon Kind="arrows-clockwise" Size="19"/></Button>
+            <Button Grid.Column="2" Classes="mk primary" Command="{Binding NewCommand}" Height="46">
+                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="user-plus" Size="19"/><TextBlock Text="مستخدم جديد"/></StackPanel>
+            </Button>
+        </Grid>
+        <Border Grid.Row="1" Classes="tile" Padding="16,12" Margin="0,14,0,0" IsVisible="{Binding HasError}">
+            <StackPanel Orientation="Horizontal" Spacing="10"><c:PhIcon Kind="warning-circle-fill" Size="20" Foreground="{DynamicResource Neg}"/><TextBlock Text="{Binding Error}" TextWrapping="Wrap"/></StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Classes="card" ClipToBounds="True" Margin="0,16,0,0">
+            <ItemsControl ItemsSource="{Binding Items}" Margin="8,6">
+                <ItemsControl.Template>
+                    <ControlTemplate><ScrollViewer Classes="page"><ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}"/></ScrollViewer></ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pages:UserItem">
+                        <Border Classes="row" Padding="14,12" Margin="0,1">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="16">
+                                <Border Classes="avatar" Background="{DynamicResource BrandSoft}"><TextBlock Text="{Binding Initial}" Foreground="{DynamicResource OnBrandSoft}"/></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock Classes="sub" Text="{Binding Name}" FontSize="15.5"/>
+                                        <Border Classes="badge" Tag="buy" IsVisible="{Binding IsManager}"><TextBlock Text="مدير"/></Border>
+                                        <Border Classes="badge neutral" IsVisible="{Binding !IsManager}"><TextBlock Text="{Binding PresetText}"/></Border>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <TextBlock Classes="num caption" Text="{Binding Login}"/>
+                                        <TextBlock Classes="caption" Text="{Binding LastSeen}"/>
+                                        <TextBlock Classes="caption" Text="{Binding DevicesText}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Border Grid.Column="2" Classes="badge" Tag="{Binding StatusKind}" VerticalAlignment="Center"><TextBlock Text="{Binding StatusText}"/></Border>
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <Button Classes="mk icon" ToolTip.Tip="تعديل الصلاحيات" Command="{Binding $parent[ItemsControl].((pages:UsersViewModel)DataContext).EditCommand}" CommandParameter="{Binding}"><c:PhIcon Kind="user-gear" Size="20"/></Button>
+                                    <Button Classes="mk icon" ToolTip.Tip="كلمة مرور جديدة" Command="{Binding $parent[ItemsControl].((pages:UsersViewModel)DataContext).PasswordCommand}" CommandParameter="{Binding}"><c:PhIcon Kind="key" Size="20"/></Button>
+                                </StackPanel>
+                                <Button Grid.Column="4" Classes="mk tonal" Padding="14,0" MinHeight="38" Content="{Binding ToggleText}" IsVisible="{Binding CanToggle}"
+                                        Command="{Binding $parent[ItemsControl].((pages:UsersViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+    </Grid>
+</UserControl>

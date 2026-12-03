@@ -4,7 +4,7 @@
  *
  * نموذج البيانات (جاهز للمزامنة):
  *   db = { version, deviceId, settings{shopName,currency,updatedAt},
- *          products[], transactions[] }
+ *          products[], transactions[], customers[], payments[], trucks[], messages[] }
  *   كل سجل: id (UUID) + updatedAt (ms) + deleted (حذف ناعم "tombstone")
  *   الدمج بين جهازين = لكل id يفوز الأحدث updatedAt  (Last-Write-Wins).
  */
@@ -225,6 +225,194 @@
     return { db: out, stats: stats };
   }
 
+
+  /* ======================================================================
+   * الإصدار 0.4: الزبائن والديون والشاحنات والوصولات (المرجع لـ C# و Kotlin وSQL)
+   * ====================================================================== */
+
+  /* رقم واتساب دولي بلا + (للعراق: 0770… و 770… و +964… و 00964… ← 964770…). فارغ = غير صالح.
+     مطابق لـ app.normalize_phone في Supabase. */
+  function normalizePhone(p) {
+    if (p == null) return '';
+    var d = String(p)
+      .replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+      .replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06f0); })
+      .replace(/[^0-9]/g, '');
+    if (d === '') return '';
+    if (d.slice(0, 2) === '00') d = d.slice(2);
+    if (d.slice(0, 4) === '9640') d = '964' + d.slice(4);
+    else if (d.slice(0, 3) === '964') { /* كما هو */ }
+    else if (d.slice(0, 1) === '0') d = '964' + d.slice(1);
+    else if (d.slice(0, 1) === '7' && d.length === 10) d = '964' + d;
+    if (d.length < 10 || d.length > 15) return '';
+    return d;
+  }
+
+  function waLink(phone, text) {
+    var n = normalizePhone(phone);
+    if (!n) return '';
+    return 'https://wa.me/' + n + '?text=' + encodeURIComponent(text || '');
+  }
+
+  /* مبلغ للعرض: صحيح بفواصل آلاف، وغير الصحيح بخانتين ثابتتين (مطابق لنص التذكير في الخادم) */
+  function money(n) {
+    var v = r2(n);
+    if (v === 0) v = 0;
+    var neg = v < 0;
+    var a = Math.abs(v);
+    var s = Number.isInteger(a)
+      ? a.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      : a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (neg ? '-' : '') + s;
+  }
+
+  function dayNumber(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || '');
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : null;
+  }
+  function addDays(ymd, n) {
+    var d = new Date(dayNumber(ymd) * 86400000 + n * 86400000);
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  }
+
+  function list(db, name) { return Array.isArray(db[name]) ? db[name] : []; }
+
+  /*
+   * حساب الزبون: الرصيد = الدين السابق + باقي المبيعات الآجلة + الزيادات − التسديدات − الخصومات.
+   * باقي البيع = r2(الكمية×السعر) − المدفوع (المدفوع غير المحدد = دُفع كاملاً).
+   * FIFO: التسديدات والخصومات تُسدّد الأقدم أولاً (الدين السابق ثم المبيعات الآجلة والزيادات بالتاريخ).
+   * أيام التأخير = max(0, asOf − (تاريخ أقدم دين غير مسدَّد + مهلة السداد)) وتكون صفراً إن لم يكن هناك رصيد.
+   */
+  function customerAccount(db, customer, asOf) {
+    var layers = [];
+    var sales = 0, paidOnSale = 0, payments = 0, discounts = 0;
+    var lastSale = null, lastPay = null;
+    if (customer.openingBalance > 0) {
+      layers.push({ d: customer.openingDate || asOf, rk: 0, id: '', amt: customer.openingBalance });
+    }
+    list(db, 'transactions').forEach(function (t) {
+      if (t.deleted || t.type !== 'sell' || t.customerId !== customer.id) return;
+      var total = r2(t.qty * t.price);
+      var paid = t.paidAmount == null ? total : t.paidAmount;
+      sales += total; paidOnSale += paid;
+      if (lastSale == null || t.date > lastSale) lastSale = t.date;
+      if (total - paid > 0) layers.push({ d: t.date, rk: 1, id: t.id, amt: total - paid });
+    });
+    list(db, 'payments').forEach(function (p) {
+      if (p.deleted || p.customerId !== customer.id) return;
+      if (p.kind === 'charge') layers.push({ d: p.date, rk: 2, id: p.id, amt: p.amount });
+      else if (p.kind === 'discount') discounts += p.amount;
+      else { payments += p.amount; if (lastPay == null || p.date > lastPay) lastPay = p.date; }
+    });
+    var credits = payments + discounts;
+    var layerTotal = layers.reduce(function (a, l) { return a + l.amt; }, 0);
+    var balance = r2(layerTotal - credits);
+    var oldest = null;
+    if (balance > 0) {
+      layers.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.rk - b.rk || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+      var cum = 0;
+      for (var i = 0; i < layers.length; i++) {
+        cum += layers[i].amt;
+        if (cum > credits) { oldest = layers[i].d; break; }
+      }
+    }
+    var overdue = 0;
+    if (balance > 0 && oldest != null) {
+      overdue = Math.max(0, dayNumber(asOf) - dayNumber(addDays(oldest, customer.paymentTermDays || 0)));
+    }
+    return {
+      customerId: customer.id, balance: balance, totalSales: r2(sales), totalPaid: r2(paidOnSale + payments),
+      totalDiscounts: r2(discounts), lastSaleDate: lastSale, lastPaymentDate: lastPay,
+      oldestUnpaidDate: oldest, overdueDays: overdue
+    };
+  }
+
+  /* كشف حساب الزبون: سطر لكل دين سابق/بيع/زيادة/تسديد/خصم مع الرصيد الجاري */
+  function customerStatement(db, customer) {
+    var rows = [];
+    if (customer.openingBalance > 0) {
+      rows.push({ date: customer.openingDate, rk: 0, id: '', kind: 'opening', debit: customer.openingBalance, credit: 0, total: customer.openingBalance, paid: 0 });
+    }
+    list(db, 'transactions').forEach(function (t) {
+      if (t.deleted || t.type !== 'sell' || t.customerId !== customer.id) return;
+      var total = r2(t.qty * t.price);
+      var paid = t.paidAmount == null ? total : t.paidAmount;
+      rows.push({ date: t.date, rk: 1, id: t.id, kind: 'sale', debit: r2(total - paid), credit: 0, total: total, paid: paid });
+    });
+    list(db, 'payments').forEach(function (p) {
+      if (p.deleted || p.customerId !== customer.id) return;
+      var isCharge = p.kind === 'charge';
+      rows.push({ date: p.date, rk: isCharge ? 2 : 3, id: p.id, kind: p.kind, debit: isCharge ? p.amount : 0, credit: isCharge ? 0 : p.amount, total: p.amount, paid: 0 });
+    });
+    rows.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.rk - b.rk || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+    var bal = 0;
+    return rows.map(function (r) {
+      bal = r2(bal + r.debit - r.credit);
+      return { date: r.date, kind: r.kind, id: r.id, debit: r.debit, credit: r.credit, total: r.total, paid: r.paid, balance: bal };
+    });
+  }
+
+  /* إجماليات الشاحنة: بنودها حركات شراء (truckId) */
+  function truckTotals(db, truck) {
+    var items = 0, qty = 0, n = 0;
+    list(db, 'transactions').forEach(function (t) {
+      if (t.deleted || t.type !== 'buy' || t.truckId !== truck.id) return;
+      items += t.qty * t.price; qty += t.qty; n++;
+    });
+    var extra = (truck.freightCost || 0) + (truck.otherCosts || 0);
+    return { itemCount: n, totalQty: r2(qty), itemsTotal: r2(items), extraCosts: r2(extra), grandTotal: r2(items + extra) };
+  }
+
+  /* قالب التذكير: {name} {amount} {currency} {shop} {days} */
+  function renderTemplate(tpl, v) {
+    return String(tpl)
+      .split('{name}').join(v.name).split('{amount}').join(v.amount).split('{currency}').join(v.currency)
+      .split('{shop}').join(v.shop).split('{days}').join(String(v.days));
+  }
+
+  var METHOD_TEXT = { cash: 'نقداً', transfer: 'تحويل', check: 'صك', other: 'أخرى' };
+  var RULE = '━━━━━━━━━━';
+
+  /* نص وصل بيع (يُرسل واتساب أو يُشارَك). المبالغ أرقام تُنسَّق بـ money. */
+  function saleReceiptText(i) {
+    var cur = i.currency;
+    return [
+      '*' + i.shop + '*',
+      i.receiptNo ? 'وصل بيع رقم ' + i.receiptNo : 'وصل بيع',
+      'التاريخ: ' + i.date,
+      i.customerName ? 'الزبون: ' + i.customerName : '',
+      RULE,
+      i.productName,
+      money(i.qty) + ' ' + i.unit + ' × ' + money(i.price) + ' = ' + money(i.total) + ' ' + cur,
+      RULE,
+      'الإجمالي: ' + money(i.total) + ' ' + cur,
+      'المدفوع: ' + money(i.paid) + ' ' + cur,
+      'المتبقي: ' + money(i.total - i.paid) + ' ' + cur,
+      i.balance != null ? 'رصيدكم الحالي: ' + money(i.balance) + ' ' + cur : '',
+      i.footer || ''
+    ].filter(function (x) { return x !== ''; }).join('\n');
+  }
+
+  /* نص وصل قبض/خصم/زيادة */
+  function paymentReceiptText(i) {
+    var cur = i.currency;
+    var title = i.kind === 'discount' ? 'وصل خصم' : i.kind === 'charge' ? 'إشعار زيادة' : 'وصل قبض';
+    var label = i.kind === 'discount' ? 'مبلغ الخصم' : i.kind === 'charge' ? 'مبلغ الزيادة' : 'المبلغ المقبوض';
+    return [
+      '*' + i.shop + '*',
+      i.receiptNo ? title + ' رقم ' + i.receiptNo : title,
+      'التاريخ: ' + i.date,
+      i.customerName ? 'الزبون: ' + i.customerName : '',
+      RULE,
+      label + ': ' + money(i.amount) + ' ' + cur,
+      i.kind === 'payment' ? 'طريقة الدفع: ' + (METHOD_TEXT[i.method] || METHOD_TEXT.other) : '',
+      i.note ? 'ملاحظة: ' + i.note : '',
+      RULE,
+      i.balance != null ? 'رصيدكم الآن: ' + money(i.balance) + ' ' + cur : '',
+      i.footer || ''
+    ].filter(function (x) { return x !== ''; }).join('\n');
+  }
+
   /* ---------- CSV (يفتح في الإكسل) ---------- */
   function csvCell(v) {
     var s = v == null ? '' : String(v);
@@ -265,6 +453,9 @@
     uuid: uuid, now: now, todayStr: todayStr, parseNum: parseNum, r2: r2, fmt: fmt,
     emptyDb: emptyDb, normalize: normalize, compute: compute,
     availableFor: availableFor, lastPrice: lastPrice,
-    mergeDb: mergeDb, toCsv: toCsv, inventoryCsv: inventoryCsv, transactionsCsv: transactionsCsv
+    mergeDb: mergeDb, toCsv: toCsv, inventoryCsv: inventoryCsv, transactionsCsv: transactionsCsv,
+    normalizePhone: normalizePhone, waLink: waLink, money: money, customerAccount: customerAccount,
+    customerStatement: customerStatement, truckTotals: truckTotals, renderTemplate: renderTemplate,
+    saleReceiptText: saleReceiptText, paymentReceiptText: paymentReceiptText
   };
 });

@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:pages="using:Makhzan.Presentation.Pages"
+             mc:Ignorable="d" d:DesignWidth="1060" d:DesignHeight="760"
+             x:Class="Makhzan.App.Views.RemindersView"
+             x:DataType="pages:RemindersViewModel">
+    <ScrollViewer Classes="page">
+        <Grid ColumnDefinitions="3*,2*" ColumnSpacing="20" VerticalAlignment="Top">
+            <!-- ===== الطابور ===== -->
+            <StackPanel Spacing="16">
+                <Border Classes="card" Padding="22">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Border Classes="iconTile" Tag="warn" Width="40" Height="40" CornerRadius="13"><c:PhIcon Kind="bell-ringing-fill" Size="21" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Classes="title" Text="تذكيرات الديون"/>
+                                    <TextBlock Classes="caption" Text="{Binding QueueText}"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="mk outline" Command="{Binding GenerateCommand}" IsEnabled="{Binding !IsBusy}" ToolTip.Tip="يولّد تذكيرات الزبائن المستحقين الآن">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="arrows-clockwise" Size="18"/><TextBlock Text="حدّث التذكيرات"/></StackPanel>
+                            </Button>
+                        </Grid>
+                        <TextBlock Classes="soft" TextWrapping="Wrap" LineHeight="26"
+                                   Text="يولّد النظام يومياً تذكيراً لكل زبون تجاوز دينه المهلة. اضغط «إرسال» لفتح واتساب بنص جاهز، ثم أرسله."/>
+                        <ItemsControl ItemsSource="{Binding Queue}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="pages:ReminderItem">
+                                    <Border Classes="row" Padding="12,10" Margin="0,2">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+                                            <Border Classes="avatar" Background="{DynamicResource WarnSoft}"><TextBlock Text="{Binding Initial}" Foreground="{DynamicResource Warn}"/></Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <TextBlock Classes="sub" Text="{Binding CustomerName}"/>
+                                                    <Border Classes="badge neutral"><TextBlock Text="{Binding ModeText}"/></Border>
+                                                </StackPanel>
+                                                <TextBlock Classes="caption" Text="{Binding Preview}" TextTrimming="CharacterEllipsis" MaxWidth="360"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Classes="num bold" Text="{Binding AmountText}" Tag="neg" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <Button Classes="mk sale" Padding="14,0" MinHeight="38" IsEnabled="{Binding CanSend}"
+                                                        Command="{Binding $parent[ItemsControl].((pages:RemindersViewModel)DataContext).SendCommand}" CommandParameter="{Binding}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6"><c:PhIcon Kind="whatsapp-logo" Size="18"/><TextBlock Text="إرسال"/></StackPanel>
+                                                </Button>
+                                                <Button Classes="mk icon" ToolTip.Tip="تخطّي"
+                                                        Command="{Binding $parent[ItemsControl].((pages:RemindersViewModel)DataContext).SkipCommand}" CommandParameter="{Binding}">
+                                                    <c:PhIcon Kind="x" Size="18"/>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="soft" Text="لا توجد تذكيرات بانتظار الإرسال. فعّل التذكير اليومي من الإعدادات أو اضغط «حدّث التذكيرات»." TextWrapping="Wrap" IsVisible="{Binding !HasQueue}"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" Padding="22" IsVisible="{Binding HasRecent}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Classes="title" Text="آخر ما أُرسل"/>
+                        <ItemsControl ItemsSource="{Binding Recent}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="pages:ReminderItem">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                                        <TextBlock Text="{Binding CustomerName}"/>
+                                        <TextBlock Grid.Column="1" Classes="num soft" Text="{Binding AmountText}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- ===== الإعدادات (للمدير) ===== -->
+            <Border Grid.Column="1" Classes="card" Padding="22" IsVisible="{Binding Access.CanManageReminders}">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Classes="iconTile" Tag="brand" Width="40" Height="40" CornerRadius="13"><c:PhIcon Kind="gear-six" Size="21" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                        <TextBlock Classes="title" Text="إعدادات التذكير" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <ToggleSwitch IsChecked="{Binding Enabled}" OnContent="التذكير اليومي مُفعَّل" OffContent="التذكير اليومي معطَّل"/>
+                    <ToggleSwitch IsChecked="{Binding AutoSend}" OnContent="إرسال تلقائي (واتساب Cloud API)" OffContent="إرسال يدوي بنقرة"/>
+                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="الإرسال التلقائي الكامل يحتاج حساب Meta Business وقالباً معتمداً؛ دونه تبقى التذكيرات للإرسال اليدوي."/>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="10">
+                        <StackPanel><TextBlock Classes="label" Text="أقل رصيد للتذكير"/><TextBox Classes="field" Text="{Binding MinBalanceText}" FlowDirection="LeftToRight"/></StackPanel>
+                        <StackPanel Grid.Column="1"><TextBlock Classes="label" Text="أيام التأخير قبل التذكير"/><TextBox Classes="field" Text="{Binding MinDaysText}" FlowDirection="LeftToRight"/></StackPanel>
+                        <StackPanel Grid.Row="1"><TextBlock Classes="label" Text="التكرار كل (يوم)"/><TextBox Classes="field" Text="{Binding RepeatText}" FlowDirection="LeftToRight"/></StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="1"><TextBlock Classes="label" Text="ساعة التوليد (0–23)"/><TextBox Classes="field" Text="{Binding HourText}" FlowDirection="LeftToRight"/></StackPanel>
+                    </Grid>
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="نص التذكير"/>
+                        <TextBox Classes="field" Text="{Binding Template}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="110"/>
+                        <TextBlock Classes="caption" Text="المتغيرات: {name} الاسم · {amount} المبلغ · {currency} العملة · {shop} المحل · {days} أيام التأخير" TextWrapping="Wrap" Margin="2,6,0,0"/>
+                    </StackPanel>
+                    <Button Classes="mk primary" Command="{Binding SaveSettingsCommand}" IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check" Size="18"/><TextBlock Text="حفظ الإعدادات"/></StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

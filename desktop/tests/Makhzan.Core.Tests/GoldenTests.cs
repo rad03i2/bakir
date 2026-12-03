@@ -79,19 +79,6 @@ public class GoldenTests
         Assert.Equal(-2_182_505m, ml420.Balance);       // الإكسل يعرض -2,871,305
     }
 
-    public static IEnumerable<object[]> CsvCases() =>
-        Vectors.Section("csv").EnumerateArray().Select(c => new object[] { c.GetProperty("db").GetString()! });
-
-    [Theory]
-    [MemberData(nameof(CsvCases))]
-    public void Csv_matches_reference(string dbName)
-    {
-        var c = Vectors.Section("csv").EnumerateArray().Single(x => x.GetProperty("db").GetString() == dbName);
-        var db = Vectors.Named(dbName);
-        Assert.Equal(c.GetProperty("inventory").GetString(), CsvExporter.Inventory(db));
-        Assert.Equal(c.GetProperty("transactions").GetString(), CsvExporter.Transactions(db));
-    }
-
     public static IEnumerable<object[]> MergeCases() =>
         Vectors.Section("merge").EnumerateArray().Select((c, i) => new object[] { i, c.GetProperty("name").GetString()! });
 
@@ -178,6 +165,132 @@ public class GoldenTests
             else
             {
                 Assert.Equal(Vectors.Dec(exp), actual);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- الإصدار 0.4: ديون وهاتف ووصولات
+    private static DateOnly D(string s) => DateOnly.ParseExact(s, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static DateOnly? DN(JsonElement e) => e.ValueKind == JsonValueKind.Null ? null : D(e.GetString()!);
+
+    public static IEnumerable<object[]> DebtCases() =>
+        Vectors.Section("debts").EnumerateArray().Select((c, i) => new object[] { i, c.GetProperty("name").GetString()! });
+
+    [Theory]
+    [MemberData(nameof(DebtCases))]
+    public void Customer_accounts_match_reference(int index, string name)
+    {
+        var c = Vectors.Section("debts")[index];
+        var db = Vectors.Db(c.GetProperty("db"));
+        var asOf = D(c.GetProperty("asOf").GetString()!);
+        foreach (var e in c.GetProperty("expected").EnumerateArray())
+        {
+            var customer = db.Customers.Single(x => x.Id == e.GetProperty("customerId").GetString());
+            var a = CustomerAccounts.Compute(db, customer, asOf);
+            var tag = $"{name}/{customer.Id}";
+            Assert.True(Vectors.Dec(e.GetProperty("balance")) == a.Balance, $"{tag} balance {a.Balance}");
+            Assert.True(Vectors.Dec(e.GetProperty("totalSales")) == a.TotalSales, $"{tag} sales {a.TotalSales}");
+            Assert.True(Vectors.Dec(e.GetProperty("totalPaid")) == a.TotalPaid, $"{tag} paid {a.TotalPaid}");
+            Assert.True(Vectors.Dec(e.GetProperty("totalDiscounts")) == a.TotalDiscounts, $"{tag} discounts {a.TotalDiscounts}");
+            Assert.Equal(DN(e.GetProperty("lastSaleDate")), a.LastSaleDate);
+            Assert.Equal(DN(e.GetProperty("lastPaymentDate")), a.LastPaymentDate);
+            Assert.Equal(DN(e.GetProperty("oldestUnpaidDate")), a.OldestUnpaidDate);
+            Assert.Equal(e.GetProperty("overdueDays").GetInt32(), a.OverdueDays);
+
+            var rows = CustomerAccounts.Statement(db, customer);
+            var exp = e.GetProperty("statement").EnumerateArray().ToList();
+            Assert.Equal(exp.Count, rows.Count);
+            for (var i = 0; i < rows.Count; i++)
+            {
+                Assert.Equal(D(exp[i].GetProperty("date").GetString()!), rows[i].Date);
+                Assert.Equal(exp[i].GetProperty("kind").GetString(), rows[i].Kind);
+                Assert.Equal(exp[i].GetProperty("id").GetString(), rows[i].Id);
+                Assert.Equal(Vectors.Dec(exp[i].GetProperty("debit")), rows[i].Debit);
+                Assert.Equal(Vectors.Dec(exp[i].GetProperty("credit")), rows[i].Credit);
+                Assert.Equal(Vectors.Dec(exp[i].GetProperty("total")), rows[i].Total);
+                Assert.Equal(Vectors.Dec(exp[i].GetProperty("paid")), rows[i].Paid);
+                Assert.Equal(Vectors.Dec(exp[i].GetProperty("balance")), rows[i].Balance);
+            }
+        }
+    }
+
+    [Fact]
+    public void Phone_normalization_matches_reference()
+    {
+        foreach (var a in Vectors.Section("phone").EnumerateArray())
+        {
+            Assert.Equal(a[1].GetString(), Phone.Normalize(a[0].GetString()));
+        }
+
+        Assert.Equal("", Phone.Normalize(null));
+        Assert.Equal("https://wa.me/9647701234567?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%20x", Phone.WaLink("0770 123 4567", "مرحبا x"));
+        Assert.Equal("", Phone.WaLink("123", "x"));
+    }
+
+    [Fact]
+    public void Money_matches_reference()
+    {
+        foreach (var a in Vectors.Section("money").EnumerateArray())
+        {
+            Assert.Equal(a[1].GetString(), Receipts.Money(Vectors.Dec(a[0])));
+        }
+    }
+
+    [Fact]
+    public void Reminder_template_matches_reference()
+    {
+        foreach (var c in Vectors.Section("template").EnumerateArray())
+        {
+            var v = c.GetProperty("vars");
+            Assert.Equal(c.GetProperty("expected").GetString(), Receipts.RenderTemplate(c.GetProperty("template").GetString()!,
+                v.GetProperty("name").GetString()!, v.GetProperty("amount").GetString()!, v.GetProperty("currency").GetString()!,
+                v.GetProperty("shop").GetString()!, v.GetProperty("days").GetInt32()));
+        }
+    }
+
+    private static decimal? DecN(JsonElement e) => e.ValueKind == JsonValueKind.Null ? null : Vectors.Dec(e);
+
+    [Fact]
+    public void Receipt_texts_match_reference()
+    {
+        foreach (var c in Vectors.Section("receipts").GetProperty("sale").EnumerateArray())
+        {
+            var i = c.GetProperty("input");
+            var r = new SaleReceipt(i.GetProperty("shop").GetString()!, i.GetProperty("receiptNo").GetString()!, i.GetProperty("date").GetString()!,
+                i.GetProperty("customerName").GetString()!, i.GetProperty("productName").GetString()!, i.GetProperty("unit").GetString()!,
+                Vectors.Dec(i.GetProperty("qty")), Vectors.Dec(i.GetProperty("price")), Vectors.Dec(i.GetProperty("total")),
+                Vectors.Dec(i.GetProperty("paid")), DecN(i.GetProperty("balance")), i.GetProperty("footer").GetString()!, i.GetProperty("currency").GetString()!);
+            Assert.Equal(c.GetProperty("expected").GetString(), Receipts.SaleText(r));
+        }
+
+        foreach (var c in Vectors.Section("receipts").GetProperty("payment").EnumerateArray())
+        {
+            var i = c.GetProperty("input");
+            var kind = Enum.Parse<PaymentKind>(i.GetProperty("kind").GetString()!, ignoreCase: true);
+            var method = Enum.Parse<PaymentMethod>(i.GetProperty("method").GetString()!, ignoreCase: true);
+            var r = new PaymentReceipt(i.GetProperty("shop").GetString()!, i.GetProperty("receiptNo").GetString()!, i.GetProperty("date").GetString()!,
+                i.GetProperty("customerName").GetString()!, kind, method, Vectors.Dec(i.GetProperty("amount")), i.GetProperty("note").GetString()!,
+                DecN(i.GetProperty("balance")), i.GetProperty("footer").GetString()!, i.GetProperty("currency").GetString()!);
+            Assert.Equal(c.GetProperty("expected").GetString(), Receipts.PaymentText(r));
+        }
+    }
+
+    [Fact]
+    public void Truck_totals_match_reference()
+    {
+        foreach (var c in Vectors.Section("trucks").EnumerateArray())
+        {
+            var db = Vectors.Db(c.GetProperty("db"));
+            foreach (var e in c.GetProperty("expected").EnumerateArray())
+            {
+                var truck = db.Trucks.Single(t => t.Id == e.GetProperty("id").GetString());
+                var s = TruckTotals.Compute(db, truck);
+                Assert.Equal(e.GetProperty("itemCount").GetInt32(), s.ItemCount);
+                Assert.Equal(Vectors.Dec(e.GetProperty("totalQty")), s.TotalQty);
+                Assert.Equal(Vectors.Dec(e.GetProperty("itemsTotal")), s.ItemsTotal);
+                Assert.Equal(Vectors.Dec(e.GetProperty("extraCosts")), s.ExtraCosts);
+                Assert.Equal(Vectors.Dec(e.GetProperty("grandTotal")), s.GrandTotal);
             }
         }
     }

@@ -1,0 +1,144 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:vm="using:Makhzan.Presentation"
+             xmlns:pages="using:Makhzan.Presentation.Pages"
+             mc:Ignorable="d" d:DesignWidth="1060" d:DesignHeight="760"
+             x:Class="Makhzan.App.Views.CustomerDetailView"
+             x:DataType="pages:CustomerDetailViewModel">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="18">
+        <!-- ===== العنوان والأوامر ===== -->
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+            <Button Classes="mk icon" Command="{Binding BackCommand}" ToolTip.Tip="رجوع إلى الزبائن" Width="46" Height="46">
+                <c:PhIcon Kind="arrow-right" Size="22"/>
+            </Button>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock Classes="h1" Text="{Binding Name}"/>
+                    <Border Classes="badge" VerticalAlignment="Center" Tag="{Binding DueKind}" IsVisible="{Binding DueText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding DueText}"/>
+                    </Border>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="6"><c:PhIcon Kind="phone" Size="16" Foreground="{DynamicResource InkFaint}"/><TextBlock Classes="num soft" Text="{Binding PhoneText}"/></StackPanel>
+                    <TextBlock Classes="caption" Text="{Binding SubText}" VerticalAlignment="Center"/>
+                    <TextBlock Classes="caption" Text="{Binding LimitText}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="mk icon" Command="{Binding EditCommand}" ToolTip.Tip="تعديل بيانات الزبون" IsVisible="{Binding Access.CanEditCustomers}"><c:PhIcon Kind="pencil-simple" Size="20"/></Button>
+                <Button Classes="mk icon dangerIcon" Command="{Binding DeleteCommand}" ToolTip.Tip="حذف الزبون" IsVisible="{Binding Access.CanDeleteCustomers}"><c:PhIcon Kind="trash" Size="20"/></Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- ===== الملخص والأوامر السريعة ===== -->
+        <Grid Grid.Row="1" ColumnDefinitions="2*,3*" ColumnSpacing="18">
+            <Border Classes="hero" Background="{DynamicResource HeroBrush}" CornerRadius="26" Padding="26" ClipToBounds="True" BoxShadow="0 18 40 -16 #660F766E">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{Binding BalanceCaption}" Foreground="#CCFFFFFF" FontSize="14"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8" FlowDirection="LeftToRight" HorizontalAlignment="Left">
+                        <TextBlock Classes="num" Text="{Binding BalanceText}" FontSize="38" FontWeight="Bold" Foreground="White" LineHeight="48"/>
+                        <TextBlock Text="{Binding Currency}" Foreground="#CCFFFFFF" VerticalAlignment="Bottom" Margin="0,0,0,8"/>
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12" Margin="0,6,0,0">
+                        <StackPanel><TextBlock Text="المشتريات" Foreground="#B3FFFFFF" FontSize="12.5"/><TextBlock Classes="num bold" Text="{Binding SalesText}" Foreground="White"/></StackPanel>
+                        <StackPanel Grid.Column="1"><TextBlock Text="المدفوع" Foreground="#B3FFFFFF" FontSize="12.5"/><TextBlock Classes="num bold" Text="{Binding PaidText}" Foreground="White"/></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="آخر تسديد" Foreground="#B3FFFFFF" FontSize="12.5"/><TextBlock Classes="num bold" Text="{Binding LastPaymentText}" Foreground="White" FontSize="14"/></StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Classes="card" Padding="22">
+                <StackPanel Spacing="12">
+                    <WrapPanel Orientation="Horizontal">
+                        <Button Classes="mk sale" Command="{Binding PayCommand}" Margin="0,0,10,10" IsVisible="{Binding Access.CanCreatePayments}">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="hand-coins-fill" Size="18"/><TextBlock Text="تسجيل تسديد"/></StackPanel>
+                        </Button>
+                        <Button Classes="mk purchase" Command="{Binding SellCommand}" Margin="0,0,10,10" IsVisible="{Binding Access.CanSell}">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="shopping-cart-fill" Size="18"/><TextBlock Text="بيع آجل"/></StackPanel>
+                        </Button>
+                        <Button Classes="mk outline" Command="{Binding RemindCommand}" Margin="0,0,10,10" IsVisible="{Binding CanWhatsApp}">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="whatsapp-logo" Size="18" Foreground="{DynamicResource Sale}"/><TextBlock Text="تذكير واتساب"/></StackPanel>
+                        </Button>
+                        <Button Classes="mk outline" Command="{Binding StatementCommand}" Margin="0,0,10,10" IsVisible="{Binding CanWhatsApp}">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="file-text" Size="18"/><TextBlock Text="إرسال كشف الحساب"/></StackPanel>
+                        </Button>
+                        <Button Classes="mk tonal" Command="{Binding DiscountCommand}" Margin="0,0,10,10" IsVisible="{Binding Access.CanCreatePayments}">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="percent" Size="18"/><TextBlock Text="خصم"/></StackPanel>
+                        </Button>
+                        <Button Classes="mk tonal" Command="{Binding ChargeCommand}" Margin="0,0,10,10" IsVisible="{Binding Access.CanCreatePayments}">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus-circle" Size="18"/><TextBlock Text="زيادة على الدين"/></StackPanel>
+                        </Button>
+                    </WrapPanel>
+                    <TextBlock Classes="soft" Text="{Binding Notes}" TextWrapping="Wrap" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ===== كشف الحساب ===== -->
+        <Border Grid.Row="2" Classes="card" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*">
+                <Border Padding="22,14" Background="{DynamicResource SurfaceAlt}">
+                    <Grid ColumnDefinitions="130,1.6*,2.2*,1.2*,1.2*,1.4*,100" ColumnSpacing="12">
+                        <TextBlock Classes="th" Text="التاريخ"/>
+                        <TextBlock Grid.Column="1" Classes="th" Text="البيان"/>
+                        <TextBlock Grid.Column="2" Classes="th" Text="التفاصيل"/>
+                        <TextBlock Grid.Column="3" Classes="th" Text="عليه (+)"/>
+                        <TextBlock Grid.Column="4" Classes="th" Text="له (−)"/>
+                        <TextBlock Grid.Column="5" Classes="th" Text="الرصيد"/>
+                    </Grid>
+                </Border>
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding Statement}" Margin="8,6" IsVisible="{Binding HasStatement}">
+                    <ItemsControl.Template>
+                        <ControlTemplate>
+                            <ScrollViewer Classes="page"><ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}"/></ScrollViewer>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StatementItem">
+                            <Border Classes="row" Padding="14,10" Margin="0,1">
+                                <Grid ColumnDefinitions="130,1.6*,2.2*,1.2*,1.2*,1.4*,100" ColumnSpacing="12">
+                                    <TextBlock Classes="num soft" Text="{Binding DateText}" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <Border Classes="iconTile" Width="34" Height="34" CornerRadius="11" Tag="brand"><c:PhIcon Kind="{Binding IconName}" Size="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                        <TextBlock Classes="sub" Text="{Binding Title}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Detail}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Classes="caption num" Text="{Binding SaleSummary}" IsVisible="{Binding SaleSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="3" Classes="num bold" Text="{Binding DebitText}" Tag="neg" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="4" Classes="num bold" Text="{Binding CreditText}" Tag="pos" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="5" Classes="num bold" Text="{Binding BalanceText}" Tag="{Binding BalanceTag}" VerticalAlignment="Center" FontSize="15"/>
+                                    <StackPanel Classes="actions" Grid.Column="6" Orientation="Horizontal" Spacing="0" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Button Classes="mk icon" ToolTip.Tip="إرسال وصل" IsVisible="{Binding HasReceipt}"
+                                                Command="{Binding $parent[ItemsControl].((pages:CustomerDetailViewModel)DataContext).ReceiptCommand}" CommandParameter="{Binding}">
+                                            <c:PhIcon Kind="receipt" Size="19"/>
+                                        </Button>
+                                        <Button Classes="mk icon" ToolTip.Tip="تعديل" IsVisible="{Binding CanEdit}"
+                                                Command="{Binding $parent[ItemsControl].((pages:CustomerDetailViewModel)DataContext).EditEntryCommand}" CommandParameter="{Binding}">
+                                            <c:PhIcon Kind="pencil-simple" Size="19"/>
+                                        </Button>
+                                        <Button Classes="mk icon dangerIcon" ToolTip.Tip="حذف" IsVisible="{Binding CanEdit}"
+                                                Command="{Binding $parent[ItemsControl].((pages:CustomerDetailViewModel)DataContext).DeleteEntryCommand}" CommandParameter="{Binding}">
+                                            <c:PhIcon Kind="trash" Size="19"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Grid.Row="1" Spacing="10" Margin="0,50" HorizontalAlignment="Center" IsVisible="{Binding !HasStatement}">
+                    <c:PhIcon Kind="notebook" Size="40" Foreground="{DynamicResource InkFaint}" HorizontalAlignment="Center"/>
+                    <TextBlock Classes="soft" Text="لا حركات على حساب هذا الزبون بعد." HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

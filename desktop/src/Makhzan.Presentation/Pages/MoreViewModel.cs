@@ -1,83 +1,69 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Makhzan.Presentation.Services;
+using Makhzan.Presentation.Sync;
+using Makhzan.Presentation.Updates;
 
 namespace Makhzan.Presentation.Pages;
 
+/// <summary>المزيد: الحساب، حالة المزامنة، تحديث التطبيق، وتسجيل الخروج. (لا بيانات محل ولا تصدير ولا نسخ يدوي: كل شيء سحابي.)</summary>
 public sealed partial class MoreViewModel : PageViewModel
 {
     private readonly AppModel _app;
-    private readonly DataActions _data;
-    private readonly INotificationService _notify;
+    private readonly IDialogService _dialogs;
+    private readonly Func<Task> _logout;
+
+    [ObservableProperty]
+    private string _accountName = "";
+
+    [ObservableProperty]
+    private string _accountSub = "";
 
     [ObservableProperty]
     private string _shopName = "";
 
-    [ObservableProperty]
-    private string _currencyText = "";
-
-    [ObservableProperty]
-    private bool _isEmpty;
-
-    public MoreViewModel(AppModel app, DataActions data, INotificationService notify, AppInfo info)
+    public MoreViewModel(AppModel app, SyncCoordinator sync, UpdateViewModel update, IDialogService dialogs, AppInfo info, Func<Task> logout)
         : base(app)
     {
         _app = app;
-        _data = data;
-        _notify = notify;
+        _dialogs = dialogs;
+        _logout = logout;
+        Sync = sync;
+        Update = update;
         Info = info;
         Refresh();
     }
 
+    public SyncCoordinator Sync { get; }
+
+    public UpdateViewModel Update { get; }
+
     public AppInfo Info { get; }
 
-    public string DeviceShortId => _app.Db.DeviceId.Length >= 8 ? _app.Db.DeviceId[..8] : _app.Db.DeviceId;
+    public string DeviceCode => _app.Sync.DeviceCode.Length > 0 ? _app.Sync.DeviceCode : "-";
 
-    /// <summary>آخر تعديل على البيانات (محلياً).</summary>
-    public string LastChange
+    public int RejectionCount => _app.Sync.Rejections.Count;
+
+    [RelayCommand]
+    private async Task LogoutAsync()
     {
-        get
+        var pending = _app.Sync.PendingCount;
+        var msg = pending > 0
+            ? $"هناك {Display.Num(pending)} تعديل لم يُرفع بعد وسيُفقد عند الخروج. هل تريد الخروج؟"
+            : "تسجيل الخروج؟ تُمسح بيانات المحل من هذا الجهاز ويمكنك الدخول مجدداً في أي وقت.";
+        if (await _dialogs.ConfirmAsync(msg, "تسجيل الخروج", danger: true).ConfigureAwait(true))
         {
-            var m = Math.Max(_app.Db.Settings.UpdatedAt,
-                Math.Max(_app.Db.Products.Select(p => p.UpdatedAt).DefaultIfEmpty().Max(), _app.Db.Transactions.Select(t => t.UpdatedAt).DefaultIfEmpty().Max()));
-            return m == 0 ? "-" : DateTimeOffset.FromUnixTimeMilliseconds(m).LocalDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            await _logout().ConfigureAwait(true);
         }
     }
 
-    [RelayCommand]
-    private async Task SaveSettingsAsync()
-    {
-        var shop = string.IsNullOrWhiteSpace(ShopName) ? "المخزن" : ShopName.Trim();
-        var cur = string.IsNullOrWhiteSpace(CurrencyText) ? "IQD" : CurrencyText.Trim();
-        await _app.CommitAsync(db => db with { Settings = db.Settings with { ShopName = shop, Currency = cur, UpdatedAt = _app.Now } }).ConfigureAwait(true);
-        _notify.Show("تم حفظ الإعدادات");
-    }
-
-    [RelayCommand]
-    private Task ExportInventoryAsync() => _data.ExportInventoryAsync();
-
-    [RelayCommand]
-    private Task ExportTransactionsAsync() => _data.ExportTransactionsAsync();
-
-    [RelayCommand]
-    private Task BackupAsync() => _data.BackupAsync();
-
-    [RelayCommand]
-    private Task ImportMergeAsync() => _data.ImportMergeAsync();
-
-    [RelayCommand]
-    private Task LoadDemoAsync() => _data.LoadDemoAsync();
-
-    [RelayCommand]
-    private Task ResetAsync() => _data.ResetAsync();
-
     protected override void Refresh()
     {
-        ShopName = _app.Db.Settings.ShopName;
-        CurrencyText = _app.Db.Settings.Currency;
-        IsEmpty = !_app.Db.Products.Any(p => !p.Deleted);
-        OnPropertyChanged(nameof(DeviceShortId));
-        OnPropertyChanged(nameof(LastChange));
-        OnPropertyChanged(nameof(Currency));
+        var me = _app.Me;
+        AccountName = me?.FullName is { Length: > 0 } n ? n : "المستخدم";
+        AccountSub = me is null ? "" : $"{(me.IsManager ? "مدير" : "مشرف")} · {Display.Login(me.Email)}";
+        ShopName = _app.ShopName;
+        OnPropertyChanged(nameof(DeviceCode));
+        OnPropertyChanged(nameof(RejectionCount));
     }
 }

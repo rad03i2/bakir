@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:sync="using:Makhzan.Presentation.Sync"
+             mc:Ignorable="d" d:DesignWidth="1320" d:DesignHeight="820"
+             x:Class="Makhzan.App.Views.LoginView"
+             x:DataType="sync:LoginViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding SignInCommand}"/>
+    </UserControl.KeyBindings>
+    <Border Background="{DynamicResource Bg}">
+        <Border Classes="card" Padding="40" Width="460" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="{DynamicResource FloatShadow}">
+            <StackPanel Spacing="20">
+                <Border Width="76" Height="76" CornerRadius="24" Background="{DynamicResource HeroBrush}" HorizontalAlignment="Center" BoxShadow="{DynamicResource FloatShadow}">
+                    <c:PhIcon Kind="storefront-fill" Size="40" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="h1" Text="المخزن" HorizontalAlignment="Center"/>
+                    <TextBlock Classes="soft" Text="سجّل الدخول للوصول إلى بيانات المحل" HorizontalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Classes="label" Text="اسم المستخدم أو البريد الإلكتروني"/>
+                    <TextBox x:Name="LoginBox" Classes="field" Text="{Binding Login}" FlowDirection="LeftToRight"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Classes="label" Text="كلمة المرور"/>
+                    <TextBox Classes="field" Text="{Binding Password}" PasswordChar="●" FlowDirection="LeftToRight"/>
+                </StackPanel>
+                <Border Classes="tile" Padding="14,10" IsVisible="{Binding HasError}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <c:PhIcon Kind="warning-circle-fill" Size="20" Foreground="{DynamicResource Neg}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" MaxWidth="340" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <Button Classes="mk primary" Command="{Binding SignInCommand}" HorizontalAlignment="Stretch" MinHeight="52">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <c:PhIcon Kind="lock-key" Size="20"/>
+                        <TextBlock Text="تسجيل الدخول"/>
+                    </StackPanel>
+                </Button>
+                <TextBlock Classes="caption" TextAlignment="Center" TextWrapping="Wrap" Text="لا يوجد تسجيل ذاتي: الحسابات يُنشئها مدير المحل. للمساعدة اطلب منه إعادة تعيين كلمة المرور."/>
+            </StackPanel>
+        </Border>
+    </Border>
+</UserControl>

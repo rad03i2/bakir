@@ -1,14 +1,13 @@
 package com.bakir.makhzan.presentation
 
 import com.bakir.makhzan.core.Vectors
-import com.bakir.makhzan.core.logic.DemoData
+import com.bakir.makhzan.core.testing.SampleData
 import com.bakir.makhzan.core.logic.StockStatus
 import com.bakir.makhzan.core.model.Database
 import com.bakir.makhzan.core.model.Product
 import com.bakir.makhzan.core.model.Transaction
 import com.bakir.makhzan.core.model.TransactionType
 import com.bakir.makhzan.core.storage.DatabaseStore
-import com.bakir.makhzan.core.storage.MakhzanJson
 import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -18,7 +17,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.test.assertIs
 
 private class MemoryStore : DatabaseStore {
     var saved: Database? = null
@@ -41,7 +39,7 @@ private class FakeClock : Clock {
 private fun model(demo: Boolean = false, store: MemoryStore = MemoryStore()): AppModel {
     val clock = FakeClock()
     val m = AppModel.load(store, clock)
-    if (demo) m.commit { DemoData.addTo(it, m.now(), m.clock.today()) }
+    if (demo) m.commit { SampleData.addTo(it, m.now(), m.clock.today()) }
     return m
 }
 
@@ -245,32 +243,6 @@ class ModelAndImportTest {
         val err = m.commit { it.copy(settings = it.settings.copy(shopName = "س")) }
         assertEquals("س", m.db.settings.shopName)
         assertTrue(err!!.contains("القرص ممتلئ"))
-    }
-
-    @Test
-    fun `import parses and merges and rejects invalid files`() {
-        val local = model(demo = true)
-        val other = model()
-        other.replace(local.db.copy(deviceId = "other"))
-        val first = other.db.products.first()
-        val remote = other.db.copy(
-            products = other.db.products.map { if (it.id == first.id) it.copy(name = "اسم معدّل", updatedAt = it.updatedAt + 5000) else it },
-            transactions = other.db.transactions + Transaction(id = "new", productId = first.id, type = TransactionType.Buy, qty = d(5), price = d(10), updatedAt = 9_999_999_999_999),
-        )
-
-        val parsed = assertIs<ImportParse.Valid>(BackupImport.parse(MakhzanJson.serialize(remote)))
-        val merged = BackupImport.merge(local.db, parsed.remote)
-        assertEquals(1, merged.added)
-        assertEquals(1, merged.updated)
-        assertTrue(BackupImport.confirmText(merged).contains("1 سجل جديد"))
-        local.replace(merged.database)
-        assertEquals("اسم معدّل", local.db.products.single { it.id == first.id }.name)
-
-        assertIs<ImportParse.Invalid>(BackupImport.parse("not json"))
-        assertIs<ImportParse.Invalid>(BackupImport.parse("""{"hello":1}"""))
-        // نفس البيانات: لا جديد
-        val same = assertIs<ImportParse.Valid>(BackupImport.parse(MakhzanJson.serialize(local.db)))
-        assertFalse(BackupImport.merge(local.db, same.remote).hasChanges)
     }
 
     @Test

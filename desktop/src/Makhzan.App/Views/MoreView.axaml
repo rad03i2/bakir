@@ -15,19 +15,19 @@
                     <Border Classes="card" Padding="26">
                         <StackPanel Spacing="16">
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Border Classes="iconTile" Tag="brand" Width="40" Height="40" CornerRadius="13"><c:PhIcon Kind="storefront-fill" Size="21" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <TextBlock Classes="title" Text="بيانات المحل" VerticalAlignment="Center"/>
+                                <Border Classes="iconTile" Tag="brand" Width="40" Height="40" CornerRadius="13"><c:PhIcon Kind="user-circle-fill" Size="21" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                <TextBlock Classes="title" Text="حسابي" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <StackPanel>
-                                <TextBlock Classes="label" Text="اسم المحل / المخزن"/>
-                                <TextBox Classes="field" Text="{Binding ShopName}"/>
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Classes="label" Text="رمز العملة"/>
-                                <TextBox Classes="field" Text="{Binding CurrencyText}" MaxLength="8" FlowDirection="LeftToRight"/>
-                            </StackPanel>
-                            <Button Classes="mk primary" Command="{Binding SaveSettingsCommand}" HorizontalAlignment="Left">
-                                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check" Size="18"/><TextBlock Text="حفظ"/></StackPanel>
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="16">
+                                <TextBlock Classes="soft" Text="الاسم"/>
+                                <TextBlock Grid.Column="1" Text="{Binding AccountName}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                                <TextBlock Grid.Row="1" Classes="soft" Text="الصلاحية"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding AccountSub}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                                <TextBlock Grid.Row="2" Classes="soft" Text="المحل"/>
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ShopName}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                            </Grid>
+                            <Button Classes="mk dangerSoft" Command="{Binding LogoutCommand}" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal" Spacing="10"><c:PhIcon Kind="sign-out" Size="19"/><TextBlock Text="تسجيل الخروج"/></StackPanel>
                             </Button>
                         </StackPanel>
                     </Border>
@@ -48,61 +48,60 @@
                             <TextBlock Classes="caption" Text="«تلقائي» يتبع سمة ويندوز."/>
                         </StackPanel>
                     </Border>
-
-                    <Border Classes="card" Padding="26">
-                        <StackPanel Spacing="12">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Border Classes="iconTile" Tag="neg" Width="40" Height="40" CornerRadius="13"><c:PhIcon Kind="warning" Size="21" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <TextBlock Classes="title" Text="بيانات وحذف" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <Button Classes="mk tonal" Command="{Binding LoadDemoCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                                <StackPanel Orientation="Horizontal" Spacing="10"><c:PhIcon Kind="sparkle" Size="19"/><TextBlock Text="تحميل بيانات تجريبية"/></StackPanel>
-                            </Button>
-                            <Button Classes="mk dangerSoft" Command="{Binding ResetCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                                <StackPanel Orientation="Horizontal" Spacing="10"><c:PhIcon Kind="trash" Size="19"/><TextBlock Text="مسح كل بيانات هذا الجهاز"/></StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </Border>
                 </StackPanel>
 
                 <!-- ===== العمود الثاني ===== -->
                 <StackPanel Grid.Column="1" Spacing="20">
                     <Border Classes="card" Padding="26">
-                        <StackPanel Spacing="12">
+                        <StackPanel Spacing="14">
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Border Classes="iconTile" Tag="sale" Width="40" Height="40" CornerRadius="13"><c:PhIcon Kind="download-simple" Size="21" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <TextBlock Classes="title" Text="التصدير والنسخ الاحتياطي" VerticalAlignment="Center"/>
+                                <Border Classes="iconTile" Tag="purchase" Width="40" Height="40" CornerRadius="13"><c:PhIcon Kind="cloud-check" Size="21" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                <TextBlock Classes="title" Text="المزامنة السحابية" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <Button Classes="mk outline" Command="{Binding ExportInventoryCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                                <StackPanel Orientation="Horizontal" Spacing="10"><c:PhIcon Kind="file-csv" Size="19"/><TextBlock Text="جدول المخزن (Excel)"/></StackPanel>
-                            </Button>
-                            <Button Classes="mk outline" Command="{Binding ExportTransactionsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                                <StackPanel Orientation="Horizontal" Spacing="10"><c:PhIcon Kind="receipt" Size="19"/><TextBlock Text="الحركات (Excel)"/></StackPanel>
-                            </Button>
-                            <Button Classes="mk outline" Command="{Binding BackupCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                                <StackPanel Orientation="Horizontal" Spacing="10"><c:PhIcon Kind="floppy-disk" Size="19"/><TextBlock Text="نسخة احتياطية كاملة"/></StackPanel>
-                            </Button>
+                            <TextBlock Classes="soft" TextWrapping="Wrap" LineHeight="26"
+                                       Text="بياناتك محفوظة على السحابة وتتزامن تلقائياً بين كل الأجهزة. تعمل أيضاً دون إنترنت وتُرفع التعديلات عند عودته."/>
+                            <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="14" Padding="16,12">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <c:PhIcon Kind="{Binding Sync.Icon}" Size="22" VerticalAlignment="Center" Foreground="{DynamicResource Brand}"/>
+                                    <TextBlock Text="{Binding Sync.StatusText}" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="Medium"/>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button Classes="mk primary" Command="{Binding Sync.SyncCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="arrows-clockwise" Size="18"/><TextBlock Text="مزامنة الآن"/></StackPanel>
+                                </Button>
+                                <Button Classes="mk outline" Command="{Binding Sync.FullResyncCommand}" ToolTip.Tip="يعيد مطابقة كل البيانات مع السحابة">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="cloud-arrow-down" Size="18"/><TextBlock Text="مطابقة كاملة"/></StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <Rectangle Classes="sep"/>
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8">
+                                <TextBlock Classes="soft" Text="آخر مزامنة"/>
+                                <TextBlock Grid.Column="1" Classes="num" Text="{Binding Sync.LastSyncText}" FontWeight="SemiBold"/>
+                                <TextBlock Grid.Row="1" Classes="soft" Text="رمز هذا الجهاز (للوصولات)"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Classes="num" Text="{Binding DeviceCode}" FontWeight="SemiBold"/>
+                            </Grid>
                         </StackPanel>
                     </Border>
 
                     <Border Classes="card" Padding="26">
                         <StackPanel Spacing="14">
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Border Classes="iconTile" Tag="purchase" Width="40" Height="40" CornerRadius="13"><c:PhIcon Kind="arrows-clockwise" Size="21" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <TextBlock Classes="title" Text="المزامنة بين الأجهزة" VerticalAlignment="Center"/>
+                                <Border Classes="iconTile" Tag="sale" Width="40" Height="40" CornerRadius="13"><c:PhIcon Kind="download-simple" Size="21" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                <TextBlock Classes="title" Text="تحديث التطبيق" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <TextBlock Classes="soft" TextWrapping="Wrap" LineHeight="26"
-                                       Text="المزامنة التلقائية عبر الإنترنت ستُضاف قريباً. حالياً: صدّر نسخة احتياطية من أحد الجهازين ثم ادمجها في الآخر — يُدمج الأحدث ولا يضيع شيء."/>
-                            <Button Classes="mk primary" Command="{Binding ImportMergeCommand}" HorizontalAlignment="Left">
-                                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="folder-open" Size="18"/><TextBlock Text="دمج نسخة من جهاز آخر"/></StackPanel>
-                            </Button>
-                            <Rectangle Classes="sep"/>
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8">
-                                <TextBlock Classes="soft" Text="آخر تعديل"/>
-                                <TextBlock Grid.Column="1" Classes="num" Text="{Binding LastChange}" FontWeight="SemiBold"/>
-                                <TextBlock Grid.Row="1" Classes="soft" Text="معرّف هذا الجهاز"/>
-                                <TextBlock Grid.Row="1" Grid.Column="1" Classes="num" Text="{Binding DeviceShortId}" FontWeight="SemiBold"/>
-                            </Grid>
+                            <TextBlock Classes="soft" Text="{Binding Update.CurrentVersion, StringFormat='النسخة الحالية: {0}'}"/>
+                            <TextBlock Text="{Binding Update.Message}" TextWrapping="Wrap" FontWeight="Medium" IsVisible="{Binding Update.Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            <TextBlock Classes="caption" Text="{Binding Update.Notes}" TextWrapping="Wrap" MaxHeight="120" IsVisible="{Binding Update.IsAvailable}"/>
+                            <ProgressBar Minimum="0" Maximum="1" Value="{Binding Update.Progress}" IsVisible="{Binding Update.IsDownloading}" Height="8"/>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button Classes="mk outline" Command="{Binding Update.CheckCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="arrows-clockwise" Size="18"/><TextBlock Text="البحث عن تحديث"/></StackPanel>
+                                </Button>
+                                <Button Classes="mk sale" Command="{Binding Update.InstallCommand}" IsVisible="{Binding Update.IsAvailable}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="download-simple" Size="18"/><TextBlock Text="تنزيل وتثبيت"/></StackPanel>
+                                </Button>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -117,7 +116,7 @@
                                 <TextBlock Grid.Column="1" Classes="num" Text="{Binding Info.Version}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                                 <TextBlock Grid.Row="1" Classes="soft" Text="المنصة"/>
                                 <TextBlock Grid.Row="1" Grid.Column="1" Text="برنامج ويندوز" FontWeight="SemiBold"/>
-                                <TextBlock Grid.Row="2" Classes="soft" Text="ملف البيانات"/>
+                                <TextBlock Grid.Row="2" Classes="soft" Text="النسخة المحلية"/>
                                 <TextBlock Grid.Row="2" Grid.Column="1" Classes="num" Text="{Binding Info.DataPath}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" HorizontalAlignment="Left"/>
                             </Grid>
                         </StackPanel>

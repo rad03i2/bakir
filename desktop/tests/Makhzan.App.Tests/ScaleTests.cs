@@ -33,7 +33,7 @@ public class ScaleTests
         var ms = OpenMs(h, PageId.Transactions);
         await h.SettleAsync();
         var rows = h.Window.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("row"));
-        var flat = Assert.IsType<TransactionsViewModel>(h.Main.Shell!.CurrentPage).Flat.Count;
+        var flat = Assert.IsType<TransactionsViewModel>(h.Main.Shell!.CurrentPage!).Flat.Count;
         await h.ShotAsync("win-transactions-large");
 
         Assert.True(flat > Count, $"القائمة المسطحة أقصر من المتوقع: {flat}");
@@ -43,7 +43,7 @@ public class ScaleTests
         var report = new List<string> { $"Transactions: {ms:F0} ms, rows realized {rows} of {flat}" };
 
         // الكتابة في خانة البحث تعيد بناء القائمة كلها عند كل حرف: يجب أن تبقى لحظية
-        var page = (TransactionsViewModel)h.Main.Shell.CurrentPage;
+        var page = (TransactionsViewModel)h.Main.Shell.CurrentPage!;
         var watch = Stopwatch.StartNew();
         page.Search = "زبون 1";
         Dispatcher.UIThread.RunJobs();

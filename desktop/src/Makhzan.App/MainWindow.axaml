@@ -7,8 +7,7 @@
         xmlns:c="using:Makhzan.App.Controls"
         xmlns:s="using:Makhzan.App.Services"
         xmlns:ed="using:Makhzan.Presentation.Editors"
-        xmlns:ps="using:Makhzan.Presentation.Services"
-        mc:Ignorable="d"
+                mc:Ignorable="d"
         x:Class="Makhzan.App.MainWindow"
         x:DataType="app:MainViewModel"
         Title="المخزن" Width="1320" Height="820" MinWidth="1000" MinHeight="640"
@@ -22,22 +21,33 @@
         <KeyBinding Gesture="Ctrl+B" Command="{Binding Shell.NewBuyCommand}"/>
         <KeyBinding Gesture="Ctrl+S" Command="{Binding Shell.NewSellCommand}"/>
         <KeyBinding Gesture="Ctrl+P" Command="{Binding Shell.NewProductCommand}"/>
-        <KeyBinding Gesture="Ctrl+D1" Command="{Binding Shell.GoToPageCommand}" CommandParameter="{x:Static ps:PageId.Dashboard}"/>
-        <KeyBinding Gesture="Ctrl+D2" Command="{Binding Shell.GoToPageCommand}" CommandParameter="{x:Static ps:PageId.Inventory}"/>
-        <KeyBinding Gesture="Ctrl+D3" Command="{Binding Shell.GoToPageCommand}" CommandParameter="{x:Static ps:PageId.Transactions}"/>
-        <KeyBinding Gesture="Ctrl+D4" Command="{Binding Shell.GoToPageCommand}" CommandParameter="{x:Static ps:PageId.Products}"/>
-        <KeyBinding Gesture="Ctrl+D5" Command="{Binding Shell.GoToPageCommand}" CommandParameter="{x:Static ps:PageId.More}"/>
+        <KeyBinding Gesture="Ctrl+T" Command="{Binding Shell.NewTruckCommand}"/>
+        <KeyBinding Gesture="Ctrl+D1" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="1"/>
+        <KeyBinding Gesture="Ctrl+D2" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="2"/>
+        <KeyBinding Gesture="Ctrl+D3" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="3"/>
+        <KeyBinding Gesture="Ctrl+D4" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="4"/>
+        <KeyBinding Gesture="Ctrl+D5" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="5"/>
+        <KeyBinding Gesture="Ctrl+D6" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="6"/>
+        <KeyBinding Gesture="Ctrl+D7" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="7"/>
+        <KeyBinding Gesture="Ctrl+D8" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="8"/>
         <KeyBinding Gesture="Escape" Command="{Binding Dialogs.CancelCurrentCommand}"/>
     </Window.KeyBindings>
 
     <Window.DataTemplates>
         <DataTemplate DataType="ed:ProductEditorViewModel"><v:ProductEditorView/></DataTemplate>
         <DataTemplate DataType="ed:TransactionEditorViewModel"><v:TransactionEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:CustomerEditorViewModel"><v:CustomerEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:PaymentEditorViewModel"><v:PaymentEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:TruckEditorViewModel"><v:TruckEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:ReceiptViewModel"><v:ReceiptView/></DataTemplate>
+        <DataTemplate DataType="ed:UserEditorViewModel"><v:UserEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:PasswordEditorViewModel"><v:PasswordEditorView/></DataTemplate>
         <DataTemplate DataType="s:ConfirmViewModel"><v:ConfirmView/></DataTemplate>
     </Window.DataTemplates>
 
     <Grid>
         <Panel IsVisible="{Binding ShowShell}"><v:ShellView DataContext="{Binding Shell}"/></Panel>
+        <Panel IsVisible="{Binding ShowLogin}"><v:LoginView DataContext="{Binding Login}"/></Panel>
 
         <!-- شاشة التحميل (تظهر النافذة فوراً ثم تُقرأ البيانات) -->
         <Border IsVisible="{Binding IsLoading}" Background="{DynamicResource Bg}">

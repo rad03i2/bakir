@@ -1,10 +1,18 @@
 package com.bakir.makhzan.core
 
-import com.bakir.makhzan.core.logic.CsvExporter
+import com.bakir.makhzan.core.logic.CustomerAccounts
 import com.bakir.makhzan.core.logic.DatabaseMerger
 import com.bakir.makhzan.core.logic.InventoryCalculator
 import com.bakir.makhzan.core.logic.Ledger
 import com.bakir.makhzan.core.logic.Numbers
+import com.bakir.makhzan.core.logic.PaymentReceipt
+import com.bakir.makhzan.core.logic.Phone
+import com.bakir.makhzan.core.logic.Receipts
+import com.bakir.makhzan.core.logic.SaleReceipt
+import com.bakir.makhzan.core.logic.TruckTotals
+import com.bakir.makhzan.core.model.PaymentKind
+import com.bakir.makhzan.core.model.PaymentMethod
+import java.time.LocalDate
 import com.bakir.makhzan.core.model.TransactionType
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -72,16 +80,6 @@ class GoldenTest {
     }
 
     @Test
-    fun `csv matches reference`() {
-        for (c in Vectors.section("csv")) {
-            val o = c.jsonObject
-            val db = Vectors.named(o.getValue("db").str())
-            assertEquals(o.getValue("inventory").str(), CsvExporter.inventory(db))
-            assertEquals(o.getValue("transactions").str(), CsvExporter.transactions(db))
-        }
-    }
-
-    @Test
     fun `merge matches reference and is idempotent`() {
         for (c in Vectors.section("merge")) {
             val o = c.jsonObject
@@ -141,6 +139,116 @@ class GoldenTest {
             val actual = Ledger.lastPrice(db, o.getValue("productId").str(), type)
             val exp = o.getValue("expected")
             if (exp.isNull()) assertNull(actual) else same(exp.dec(), assertNotNull(actual), "lastPrice")
+        }
+    }
+
+    // ---------------------------------------------------------------- الإصدار 0.4: ديون وهاتف ووصولات
+    private fun d(s: String): LocalDate = LocalDate.parse(s)
+    private fun dn(e: kotlinx.serialization.json.JsonElement): LocalDate? = if (e.isNull()) null else d(e.str())
+
+    @Test
+    fun `customer accounts and statements match reference`() {
+        for (c in Vectors.section("debts")) {
+            val o = c.jsonObject
+            val name = o.getValue("name").str()
+            val db = Vectors.db(o.getValue("db"))
+            val asOf = d(o.getValue("asOf").str())
+            for (e in o.getValue("expected").jsonArray) {
+                val x = e.jsonObject
+                val customer = db.customers.single { it.id == x.getValue("customerId").str() }
+                val a = CustomerAccounts.compute(db, customer, asOf)
+                val tag = "$name/${customer.id}"
+                same(x.getValue("balance").dec(), a.balance, "$tag balance")
+                same(x.getValue("totalSales").dec(), a.totalSales, "$tag sales")
+                same(x.getValue("totalPaid").dec(), a.totalPaid, "$tag paid")
+                same(x.getValue("totalDiscounts").dec(), a.totalDiscounts, "$tag discounts")
+                assertEquals(dn(x.getValue("lastSaleDate")), a.lastSaleDate, "$tag lastSale")
+                assertEquals(dn(x.getValue("lastPaymentDate")), a.lastPaymentDate, "$tag lastPay")
+                assertEquals(dn(x.getValue("oldestUnpaidDate")), a.oldestUnpaidDate, "$tag oldest")
+                assertEquals(x.getValue("overdueDays").jsonPrimitive.int, a.overdueDays, "$tag overdue")
+
+                val rows = CustomerAccounts.statement(db, customer)
+                val exp = x.getValue("statement").jsonArray
+                assertEquals(exp.size, rows.size, "$tag statement size")
+                exp.forEachIndexed { i, r ->
+                    val ro = r.jsonObject
+                    assertEquals(d(ro.getValue("date").str()), rows[i].date, "$tag[$i] date")
+                    assertEquals(ro.getValue("kind").str(), rows[i].kind, "$tag[$i] kind")
+                    assertEquals(ro.getValue("id").str(), rows[i].id, "$tag[$i] id")
+                    same(ro.getValue("debit").dec(), rows[i].debit, "$tag[$i] debit")
+                    same(ro.getValue("credit").dec(), rows[i].credit, "$tag[$i] credit")
+                    same(ro.getValue("total").dec(), rows[i].total, "$tag[$i] total")
+                    same(ro.getValue("paid").dec(), rows[i].paid, "$tag[$i] paid")
+                    same(ro.getValue("balance").dec(), rows[i].balance, "$tag[$i] balance")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `phone normalization matches reference`() {
+        for (a in Vectors.section("phone")) assertEquals(a.jsonArray[1].str(), Phone.normalize(a.jsonArray[0].str()), "phone(${a.jsonArray[0]})")
+        assertEquals("", Phone.normalize(null))
+        assertEquals("https://wa.me/9647701234567?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%20x", Phone.waLink("0770 123 4567", "مرحبا x"))
+        assertEquals("", Phone.waLink("123", "x"))
+    }
+
+    @Test
+    fun `money and reminder template match reference`() {
+        for (a in Vectors.section("money")) assertEquals(a.jsonArray[1].str(), Receipts.money(a.jsonArray[0].dec()), "money(${a.jsonArray[0]})")
+        for (c in Vectors.section("template")) {
+            val o = c.jsonObject
+            val v = o.getValue("vars").jsonObject
+            assertEquals(
+                o.getValue("expected").str(),
+                Receipts.renderTemplate(
+                    o.getValue("template").str(), v.getValue("name").str(), v.getValue("amount").str(), v.getValue("currency").str(),
+                    v.getValue("shop").str(), v.getValue("days").jsonPrimitive.int,
+                ),
+            )
+        }
+    }
+
+    private fun decN(e: kotlinx.serialization.json.JsonElement) = if (e.isNull()) null else e.dec()
+
+    @Test
+    fun `receipt texts match reference`() {
+        val rs = Vectors.root.getValue("receipts").jsonObject
+        for (c in rs.getValue("sale").jsonArray) {
+            val i = c.jsonObject.getValue("input").jsonObject
+            val r = SaleReceipt(
+                i.getValue("shop").str(), i.getValue("receiptNo").str(), i.getValue("date").str(), i.getValue("customerName").str(),
+                i.getValue("productName").str(), i.getValue("unit").str(), i.getValue("qty").dec(), i.getValue("price").dec(),
+                i.getValue("total").dec(), i.getValue("paid").dec(), decN(i.getValue("balance")), i.getValue("footer").str(), i.getValue("currency").str(),
+            )
+            assertEquals(c.jsonObject.getValue("expected").str(), Receipts.saleText(r))
+        }
+        for (c in rs.getValue("payment").jsonArray) {
+            val i = c.jsonObject.getValue("input").jsonObject
+            val kind = PaymentKind.valueOf(i.getValue("kind").str().replaceFirstChar { it.uppercase() })
+            val method = PaymentMethod.valueOf(i.getValue("method").str().replaceFirstChar { it.uppercase() })
+            val r = PaymentReceipt(
+                i.getValue("shop").str(), i.getValue("receiptNo").str(), i.getValue("date").str(), i.getValue("customerName").str(),
+                kind, method, i.getValue("amount").dec(), i.getValue("note").str(), decN(i.getValue("balance")),
+                i.getValue("footer").str(), i.getValue("currency").str(),
+            )
+            assertEquals(c.jsonObject.getValue("expected").str(), Receipts.paymentText(r))
+        }
+    }
+
+    @Test
+    fun `truck totals match reference`() {
+        for (c in Vectors.section("trucks")) {
+            val db = Vectors.db(c.jsonObject.getValue("db"))
+            for (e in c.jsonObject.getValue("expected").jsonArray) {
+                val o = e.jsonObject
+                val s = TruckTotals.compute(db, db.trucks.single { it.id == o.getValue("id").str() })
+                assertEquals(o.getValue("itemCount").jsonPrimitive.int, s.itemCount)
+                same(o.getValue("totalQty").dec(), s.totalQty, "qty")
+                same(o.getValue("itemsTotal").dec(), s.itemsTotal, "items")
+                same(o.getValue("extraCosts").dec(), s.extraCosts, "extra")
+                same(o.getValue("grandTotal").dec(), s.grandTotal, "grand")
+            }
         }
     }
 }

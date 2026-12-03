@@ -19,11 +19,43 @@ enum class TransactionType {
     Sell,
 }
 
-/** إعدادات المحل. [updatedAt] لدمج الإعدادات بين الأجهزة. */
+/** نوع قيد في حساب الزبون: تسديد، أو خصم/إعفاء، أو زيادة على الدين. */
+@Serializable
+enum class PaymentKind {
+    @SerialName("payment")
+    Payment,
+
+    @SerialName("discount")
+    Discount,
+
+    @SerialName("charge")
+    Charge,
+}
+
+@Serializable
+enum class PaymentMethod {
+    @SerialName("cash")
+    Cash,
+
+    @SerialName("transfer")
+    Transfer,
+
+    @SerialName("check")
+    Check,
+
+    @SerialName("other")
+    Other,
+}
+
+/** العملة ثابتة: دينار عراقي، رمزها «د.ع». */
+object Money {
+    const val SYMBOL = "د.ع"
+}
+
+/** إعدادات المحل (اسم المحل يأتي من السحابة ولا يُعدَّل من التطبيق). [updatedAt] لدمج الإعدادات. */
 @Serializable
 data class Settings(
     val shopName: String = "المخزن",
-    val currency: String = "IQD",
     @Serializable(with = LenientLongSerializer::class) val updatedAt: Long = 0,
 )
 
@@ -53,18 +85,125 @@ data class Transaction(
     @Serializable(with = DecimalSerializer::class) val qty: BigDecimal = BigDecimal.ZERO,
     @Serializable(with = DecimalSerializer::class) val price: BigDecimal = BigDecimal.ZERO,
     @Serializable(with = LenientDateSerializer::class) val date: LocalDate = LocalDate.now(),
-    /** المورد (للشراء) أو الزبون (للبيع). */
+    /** المورد (للشراء) أو الزبون (للبيع) نصاً حراً. */
     val party: String = "",
     val note: String = "",
+    /** بيع لزبون مسجَّل (للدين). */
+    val customerId: String? = null,
+    /** المبلغ المدفوع عند البيع. null = دُفع كاملاً. الدين = الإجمالي − المدفوع. */
+    @Serializable(with = DecimalSerializer::class) val paidAmount: BigDecimal? = null,
+    /** بند ضمن شاحنة (شراء فقط). */
+    val truckId: String? = null,
+    val receiptNo: String = "",
+    val deviceId: String? = null,
     @Serializable(with = LenientLongSerializer::class) val updatedAt: Long = 0,
     val deleted: Boolean = false,
 ) {
     val total: BigDecimal get() = qty.multiply(price)
+
+    /** الإجمالي مقرَّباً لخانتين (أساس حساب الدين). */
+    val roundedTotal: BigDecimal get() = com.bakir.makhzan.core.logic.Numbers.r2(qty.multiply(price))
+
+    /** المدفوع فعلياً عند البيع (غير المحدد = كامل الإجمالي). */
+    val paid: BigDecimal get() = paidAmount ?: roundedTotal
+
+    /** الباقي ديناً على الزبون من هذا البيع. */
+    val remaining: BigDecimal get() = roundedTotal.subtract(paid)
+}
+
+/** زبون مسجَّل: بياناته ودينه السابق (قبل استعمال البرنامج) ومهلة السداد. */
+@Serializable
+data class Customer(
+    val id: String = "",
+    val name: String = "",
+    val phone: String = "",
+    val phone2: String = "",
+    val address: String = "",
+    val area: String = "",
+    val category: String = "",
+    val notes: String = "",
+    /** الدين السابق (يحتاج [openingDate]). */
+    @Serializable(with = DecimalSerializer::class) val openingBalance: BigDecimal = BigDecimal.ZERO,
+    @Serializable(with = LenientDateSerializer::class) val openingDate: LocalDate? = null,
+    /** 0 = بلا حد. */
+    @Serializable(with = DecimalSerializer::class) val creditLimit: BigDecimal = BigDecimal.ZERO,
+    /** مهلة السداد بالأيام بعد تاريخ الدين. */
+    val paymentTermDays: Int = 0,
+    val remindersEnabled: Boolean = true,
+    @Serializable(with = LenientLongSerializer::class) val updatedAt: Long = 0,
+    val deleted: Boolean = false,
+)
+
+/** قيد في حساب زبون: تسديد أو خصم أو زيادة. */
+@Serializable
+data class Payment(
+    val id: String = "",
+    val customerId: String = "",
+    @Serializable(with = DecimalSerializer::class) val amount: BigDecimal = BigDecimal.ZERO,
+    val kind: PaymentKind = PaymentKind.Payment,
+    val method: PaymentMethod = PaymentMethod.Cash,
+    @Serializable(with = LenientDateSerializer::class) val date: LocalDate = LocalDate.now(),
+    val note: String = "",
+    val receiptNo: String = "",
+    val deviceId: String? = null,
+    @Serializable(with = LenientLongSerializer::class) val updatedAt: Long = 0,
+    val deleted: Boolean = false,
+)
+
+/** شاحنة = وصول بضاعة. بنودها حركات شراء ([Transaction.truckId]) فتدخل المخزون تلقائياً. */
+@Serializable
+data class Truck(
+    val id: String = "",
+    val truckNo: String = "",
+    val plate: String = "",
+    val driverName: String = "",
+    val driverPhone: String = "",
+    val supplier: String = "",
+    @Serializable(with = LenientDateSerializer::class) val arrivedOn: LocalDate = LocalDate.now(),
+    /** «HH:mm» أو null. */
+    val arrivedTime: String? = null,
+    @Serializable(with = DecimalSerializer::class) val freightCost: BigDecimal = BigDecimal.ZERO,
+    @Serializable(with = DecimalSerializer::class) val otherCosts: BigDecimal = BigDecimal.ZERO,
+    val note: String = "",
+    @Serializable(with = LenientLongSerializer::class) val updatedAt: Long = 0,
+    val deleted: Boolean = false,
+)
+
+/** رسالة في طابور الإرسال (تذكير ديون أو وصل). الإرسال اليدوي عبر wa.me، والتلقائي عبر الخادم. */
+@Serializable
+data class OutboundMessage(
+    val id: String = "",
+    /** reminder | receipt | statement | custom. */
+    val kind: String = REMINDER,
+    /** manual | auto. */
+    val mode: String = "manual",
+    /** queued | sending | sent | failed | skipped | cancelled. */
+    val status: String = "queued",
+    val customerId: String? = null,
+    val phoneWa: String = "",
+    val body: String = "",
+    val refType: String? = null,
+    val refId: String? = null,
+    /** نص زمني من الخادم (معتم). */
+    val scheduledFor: String? = null,
+    val sentAt: String? = null,
+    val attempts: Int = 0,
+    val error: String? = null,
+    @Serializable(with = DecimalSerializer::class) val balanceSnapshot: BigDecimal? = null,
+    @Serializable(with = LenientLongSerializer::class) val updatedAt: Long = 0,
+    val deleted: Boolean = false,
+) {
+    companion object {
+        const val REMINDER = "reminder"
+        const val RECEIPT = "receipt"
+        const val STATEMENT = "statement"
+        const val CUSTOM = "custom"
+    }
 }
 
 /**
- * كامل بيانات المحل. الشكل مطابق لملف النسخة الاحتياطية في تطبيق ويندوز وكل الإصدارات،
- * فيمكن نقل الملف بين الأجهزة ودمجه.
+ * كامل بيانات المحل على هذا الجهاز (نسخة محلية كاملة تتزامن مع السحابة).
+ * كل سجل: معرّف + `updatedAt` (الأحدث يفوز) + حذف ناعم.
  */
 @Serializable
 data class Database(
@@ -73,9 +212,13 @@ data class Database(
     val settings: Settings = Settings(),
     val products: List<Product> = emptyList(),
     val transactions: List<Transaction> = emptyList(),
+    val customers: List<Customer> = emptyList(),
+    val payments: List<Payment> = emptyList(),
+    val trucks: List<Truck> = emptyList(),
+    val messages: List<OutboundMessage> = emptyList(),
 ) {
     companion object {
-        const val CURRENT_VERSION = 1
+        const val CURRENT_VERSION = 2
 
         fun empty(deviceId: String? = null): Database =
             if (deviceId == null) Database() else Database(deviceId = deviceId)

@@ -1,5 +1,6 @@
 using Makhzan.Core.Logic;
 using Makhzan.Core.Model;
+using Makhzan.Testing;
 
 namespace Makhzan.Presentation.Tests;
 
@@ -11,7 +12,7 @@ public class ChartsTests
     private static Transaction Tx(string id, TransactionType type, string pid, int qty, int price, DateOnly date, bool deleted = false) =>
         new() { Id = id, Type = type, ProductId = pid, Qty = qty, Price = price, Date = date, UpdatedAt = 1, Deleted = deleted };
 
-    private static Database Demo() => DemoData.AddTo(Database.Empty("t"), 1, Today);
+    private static Database Demo() => SampleData.AddTo(Database.Empty("t"), 1, Today);
 
     [Fact]
     public void Weekday_names_and_labels()

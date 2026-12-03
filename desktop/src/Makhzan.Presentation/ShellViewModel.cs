@@ -1,72 +1,178 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Makhzan.Core.Cloud;
 using Makhzan.Core.Model;
+using Makhzan.Core.Updates;
 using Makhzan.Presentation.Pages;
 using Makhzan.Presentation.Services;
+using Makhzan.Presentation.Sync;
+using Makhzan.Presentation.Updates;
 
 namespace Makhzan.Presentation;
 
 /// <summary>عنصر قائمة التنقل: <see cref="Icon"/> اسم أيقونة Phosphor، و<see cref="Hint"/> اختصار لوحة المفاتيح.</summary>
 public sealed record NavItem(PageId Id, string Title, string Icon, string Hint);
 
-/// <summary>الإطار العام: التنقل بين الصفحات والأزرار السريعة للشراء والبيع.</summary>
+/// <summary>الإطار العام: التنقل بين الصفحات (حسب الصلاحيات) والأزرار السريعة للشراء والبيع والشاحنات.</summary>
 public sealed partial class ShellViewModel : ObservableObject, INavigator
 {
     private readonly AppModel _app;
     private readonly Workflows _flows;
     private readonly Dictionary<PageId, object> _pages;
+    private readonly CustomersViewModel _customers;
+    private readonly TrucksViewModel _trucks;
+    private readonly UsersViewModel _users;
 
     [ObservableProperty]
-    private NavItem _selected;
+    private NavItem? _selected;
 
     [ObservableProperty]
-    private object _currentPage;
+    private object? _currentPage;
 
-    public ShellViewModel(AppModel app, IDialogService dialogs, IFileService files, INotificationService notify, AppInfo info)
+    public ShellViewModel(
+        AppModel app, IDialogService dialogs, INotificationService notify, AppInfo info, ICloud cloud, SyncCoordinator sync,
+        ILauncher launcher, IUpdateService updates, Func<Task> logout)
     {
         _app = app;
-        _flows = new Workflows(app, dialogs, notify);
-        var data = new DataActions(app, dialogs, files, notify, this);
+        Sync = sync;
+        var messaging = new Messaging(app, launcher);
+        _flows = new Workflows(app, dialogs, notify, messaging, launcher, this);
+        Update = new UpdateViewModel(updates);
+        _customers = new CustomersViewModel(app, _flows, notify, cloud, () => sync.SyncNowAsync());
+        _trucks = new TrucksViewModel(app, _flows);
+        _users = new UsersViewModel(app, cloud, dialogs, notify);
         _pages = new Dictionary<PageId, object>
         {
-            [PageId.Dashboard] = new DashboardViewModel(app, _flows, data),
-            [PageId.Inventory] = new InventoryViewModel(app, _flows, data),
-            [PageId.Transactions] = new TransactionsViewModel(app, _flows, data),
+            [PageId.Dashboard] = new DashboardViewModel(app, _flows, this),
+            [PageId.Inventory] = new InventoryViewModel(app, _flows),
+            [PageId.Transactions] = new TransactionsViewModel(app, _flows),
             [PageId.Products] = new ProductsViewModel(app, _flows),
-            [PageId.More] = new MoreViewModel(app, data, notify, info),
+            [PageId.Customers] = _customers,
+            [PageId.Trucks] = _trucks,
+            [PageId.Users] = _users,
+            [PageId.More] = new MoreViewModel(app, sync, Update, dialogs, info, logout),
         };
-        Items =
-        [
-            new NavItem(PageId.Dashboard, "الرئيسية", "house", "Ctrl+1"),
-            new NavItem(PageId.Inventory, "المخزن", "package", "Ctrl+2"),
-            new NavItem(PageId.Transactions, "الحركات", "arrows-left-right", "Ctrl+3"),
-            new NavItem(PageId.Products, "الأصناف", "tag", "Ctrl+4"),
-            new NavItem(PageId.More, "المزيد", "gear-six", "Ctrl+5"),
-        ];
-        _selected = Items[0];
-        _currentPage = _pages[PageId.Dashboard];
-        app.Changed += () => OnPropertyChanged(nameof(ShopName));
+        RebuildNav();
+        app.Changed += OnAppChanged;
     }
 
-    public IReadOnlyList<NavItem> Items { get; }
+    public SyncCoordinator Sync { get; }
 
-    public string ShopName => _app.Db.Settings.ShopName;
+    public UpdateViewModel Update { get; }
 
-    public string PageTitle => Selected.Title;
+    public ObservableCollection<NavItem> Items { get; } = [];
+
+    public string ShopName => _app.ShopName;
+
+    public string PageTitle => Selected?.Title ?? "";
 
     public string DateLine => ArabicDates.DateLine(_app.Clock.Today);
 
-    /// <summary>الصفحة الحالية مختارة (لتلوين عنصر القائمة).</summary>
-    public PageId CurrentId => Selected.Id;
+    public Access Access => _app.Access;
 
-    partial void OnSelectedChanged(NavItem value)
+    /// <summary>الصفحة الحالية مختارة (لتلوين عنصر القائمة).</summary>
+    public PageId CurrentId => Selected?.Id ?? PageId.Dashboard;
+
+    /// <summary>هذه النسخة أقدم من الحد الأدنى المسموح به من الخادم: يلزم التحديث.</summary>
+    public bool UpdateRequired =>
+        _app.Me is { } me && UpdateChecker.IsNewer(Update.CurrentVersion, me.MinClientVersion);
+
+    private void OnAppChanged()
     {
+        OnPropertyChanged(nameof(ShopName));
+        OnPropertyChanged(nameof(Access));
+        OnPropertyChanged(nameof(UpdateRequired));
+        RebuildNav();
+    }
+
+    private static readonly (PageId Id, string Title, string Icon)[] AllNav =
+    [
+        (PageId.Dashboard, "الرئيسية", "house"),
+        (PageId.Inventory, "المخزن", "package"),
+        (PageId.Transactions, "الحركات", "arrows-left-right"),
+        (PageId.Products, "الأصناف", "tag"),
+        (PageId.Customers, "الزبائن", "users"),
+        (PageId.Trucks, "الشاحنات", "truck"),
+        (PageId.Users, "المستخدمون", "user-gear"),
+        (PageId.More, "المزيد", "gear-six"),
+    ];
+
+    private bool Visible(PageId id) => id switch
+    {
+        PageId.Inventory or PageId.Products => _app.Access.CanViewProducts,
+        PageId.Transactions => _app.Access.CanViewTransactions && _app.Access.CanViewProducts,
+        PageId.Customers => _app.Access.CanViewCustomers,
+        PageId.Trucks => _app.Access.CanViewTrucks,
+        PageId.Users => _app.Access.CanManageUsers,
+        _ => true,
+    };
+
+    /// <summary>القائمة حسب صلاحيات المستخدم؛ تتغير عند تغيّر صلاحياته.</summary>
+    private void RebuildNav()
+    {
+        var wanted = AllNav.Where(n => Visible(n.Id)).Select((n, i) => new NavItem(n.Id, n.Title, n.Icon, $"Ctrl+{i + 1}")).ToList();
+        if (Items.Select(i => i.Id).SequenceEqual(wanted.Select(w => w.Id)))
+        {
+            return;
+        }
+
+        var keep = Selected?.Id ?? PageId.Dashboard;
+        Items.Clear();
+        foreach (var w in wanted)
+        {
+            Items.Add(w);
+        }
+
+        Selected = Items.FirstOrDefault(i => i.Id == keep) ?? Items[0];
+    }
+
+    partial void OnSelectedChanged(NavItem? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
         CurrentPage = _pages[value.Id];
+        if (value.Id == PageId.Users && !_users.Loaded)
+        {
+            _ = _users.LoadAsync();
+        }
+
         OnPropertyChanged(nameof(PageTitle));
         OnPropertyChanged(nameof(CurrentId));
     }
 
-    public void GoTo(PageId page) => Selected = Items.First(i => i.Id == page);
+    public void GoTo(PageId page)
+    {
+        if (Items.FirstOrDefault(i => i.Id == page) is { } item)
+        {
+            Selected = item;
+        }
+    }
+
+    public void OpenCustomer(string customerId)
+    {
+        GoTo(PageId.Customers);
+        _customers.OpenById(customerId);
+    }
+
+    public void OpenTruck(string truckId)
+    {
+        GoTo(PageId.Trucks);
+        _trucks.OpenById(truckId);
+    }
+
+    /// <summary>اختصار لوحة المفاتيح Ctrl+رقم: الصفحة رقم n في القائمة الحالية.</summary>
+    [RelayCommand]
+    private void GoToIndex(string? index)
+    {
+        if (int.TryParse(index, out var i) && i >= 1 && i <= Items.Count)
+        {
+            Selected = Items[i - 1];
+        }
+    }
 
     [RelayCommand]
     private void GoToPage(PageId page) => GoTo(page);
@@ -79,4 +185,10 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator
 
     [RelayCommand]
     private Task NewSellAsync() => _flows.NewTransactionAsync(TransactionType.Sell);
+
+    [RelayCommand]
+    private Task NewTruckAsync() => _flows.NewTruckAsync();
+
+    [RelayCommand]
+    private Task NewCustomerAsync() => _flows.NewCustomerAsync(openAfter: true);
 }

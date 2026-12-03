@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:ed="using:Makhzan.Presentation.Editors"
+             xmlns:m="using:Makhzan.Core.Model"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="760"
+             x:Class="Makhzan.App.Views.TruckEditorView"
+             x:DataType="ed:TruckEditorViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding SaveCommand}"/>
+    </UserControl.KeyBindings>
+    <Grid>
+        <Border Classes="scrim"/>
+        <Border Classes="dialog" Width="580" Padding="30">
+            <StackPanel Spacing="18">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <Border Classes="iconTile" Tag="purchase"><c:PhIcon Kind="truck-fill" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <TextBlock Grid.Column="1" Classes="h2" Text="{Binding Title}" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Classes="mk icon" Command="{Binding CancelCommand}" ToolTip.Tip="إغلاق (Esc)"><c:PhIcon Kind="x" Size="18"/></Button>
+                </Grid>
+                <ScrollViewer Classes="page" MaxHeight="520" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="18" Margin="0,0,0,2">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel>
+                    <TextBlock Classes="label" Text="رقم الشاحنة"/>
+                    <TextBox Classes="field" Watermark="مثال: 12" x:Name="NoBox" Text="{Binding TruckNo}"/>
+                </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="رقم اللوحة"/>
+                        <TextBox Classes="field" Text="{Binding Plate}"/>
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="اسم السائق"/>
+                        <TextBox Classes="field" Text="{Binding DriverName}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="هاتف السائق"/>
+                        <TextBox Classes="field" FlowDirection="LeftToRight" Text="{Binding DriverPhone}"/>
+                    </StackPanel>
+                </Grid>
+                <StackPanel>
+                    <TextBlock Classes="label" Text="المورد / المصدر"/>
+                    <TextBox Classes="field" Text="{Binding Supplier}"/>
+                </StackPanel>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="تاريخ الوصول"/>
+                        <CalendarDatePicker Classes="field" SelectedDate="{Binding Date}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="وقت الوصول (اختياري)"/>
+                        <TextBox Classes="field" Classes.error="{Binding TimeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" FlowDirection="LeftToRight" Text="{Binding TimeText}" Watermark="08:30"/>
+                        <TextBlock Classes="error" Text="{Binding TimeError}" IsVisible="{Binding TimeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" IsVisible="{Binding ShowFinance}">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="أجرة النقل"/>
+                        <TextBox Classes="field" FlowDirection="LeftToRight" Text="{Binding FreightText}" Watermark="0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="تكاليف أخرى"/>
+                        <TextBox Classes="field" FlowDirection="LeftToRight" Text="{Binding OtherText}" Watermark="0"/>
+                    </StackPanel>
+                </Grid>
+                <StackPanel>
+                    <TextBlock Classes="label" Text="ملاحظة (اختياري)"/>
+                    <TextBox Classes="field" Text="{Binding Note}"/>
+                </StackPanel>
+
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,6,0,0">
+                    <Button Classes="mk primary" Command="{Binding SaveCommand}" HorizontalAlignment="Stretch" MinHeight="50">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check" Size="19"/><TextBlock Text="حفظ"/></StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Classes="mk tonal" Command="{Binding CancelCommand}" MinHeight="50" Padding="26,0" Content="إلغاء"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -161,15 +161,17 @@ public sealed record TransactionGroup(DateOnly Date, string Label, IReadOnlyList
 public static class TransactionList
 {
     /// <summary>الحركات المرشّحة (الأحدث أولاً).</summary>
-    public static IReadOnlyList<TransactionItem> Filter(Database db, TransactionFilter f)
+    public static IReadOnlyList<TransactionItem> Filter(Database db, TransactionFilter f, bool showFinance = true)
     {
         var products = db.Products.ToDictionary(p => p.Id);
+        var customers = db.Customers.ToDictionary(c => c.Id);
         var q = f.Query.Trim();
         return [.. db.Transactions
             .Where(t => !t.Deleted)
             .Where(t => f.Type == TypeFilter.All || (f.Type == TypeFilter.Buy) == (t.Type == TransactionType.Buy))
             .Where(t => f.ProductId is null || t.ProductId == f.ProductId)
-            .Select(t => new TransactionItem(t, products.GetValueOrDefault(t.ProductId)))
+            .Select(t => new TransactionItem(t, products.GetValueOrDefault(t.ProductId),
+                t.CustomerId is { } cid && customers.TryGetValue(cid, out var c) ? c.Name : "", showFinance))
             .Where(i => q.Length == 0 || $"{i.ProductName} {i.Party} {i.Note} {i.DateText}".Contains(q, StringComparison.CurrentCultureIgnoreCase))
             .OrderByDescending(i => i.Model.Date).ThenByDescending(i => i.Model.UpdatedAt)];
     }
@@ -178,8 +180,8 @@ public static class TransactionList
         $"{Display.Num(items.Count)} حركة · الإجمالي: {Display.Num(items.Sum(i => i.Model.Total))} {currency}";
 
     /// <summary>الحركات المرشّحة مجمّعة حسب اليوم (الأحدث أولاً).</summary>
-    public static IReadOnlyList<TransactionGroup> Groups(Database db, TransactionFilter f, DateOnly today) =>
-        [.. Filter(db, f).GroupBy(i => i.Model.Date).OrderByDescending(g => g.Key).Select(g =>
+    public static IReadOnlyList<TransactionGroup> Groups(Database db, TransactionFilter f, DateOnly today, bool showFinance = true) =>
+        [.. Filter(db, f, showFinance).GroupBy(i => i.Model.Date).OrderByDescending(g => g.Key).Select(g =>
             new TransactionGroup(g.Key, ArabicDates.DayLabel(g.Key, today), [.. g],
                 g.Sum(i => i.IsBuy ? -i.Model.Total : i.Model.Total)))];
 }

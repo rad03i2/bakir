@@ -13,6 +13,8 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="..\Shared\InMemoryCloud.cs" Link="InMemoryCloud.cs" />
+    <Compile Include="..\Shared\SampleData.cs" Link="SampleData.cs" />
     <ProjectReference Include="..\..\src\Makhzan.Presentation\Makhzan.Presentation.csproj" />
   </ItemGroup>
 </Project>

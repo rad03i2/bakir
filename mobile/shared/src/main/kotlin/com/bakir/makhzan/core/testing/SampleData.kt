@@ -1,4 +1,4 @@
-package com.bakir.makhzan.core.logic
+package com.bakir.makhzan.core.testing
 
 import com.bakir.makhzan.core.model.Database
 import com.bakir.makhzan.core.model.Product
@@ -9,10 +9,10 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * بيانات تجريبية مأخوذة من نموذج الإكسل الذي أرسله العميل — لتجربة التطبيق والتحقق من الحسابات.
+ * بيانات عيّنة للاختبار (أصناف ومبيعات واقعية) — لا تُستعمل في التطبيق.
  * التواريخ تجريبية.
  */
-object DemoData {
+object SampleData {
     private data class P(val name: String, val pallet: Int, val buy: Int, val sell: Int, val color: String, val min: Int)
     private data class T(val product: String, val type: TransactionType, val qty: Int, val price: Int)
 

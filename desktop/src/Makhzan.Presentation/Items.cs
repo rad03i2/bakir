@@ -36,8 +36,8 @@ public sealed class InventoryRowItem(InventoryRow row)
     public double Fill => Row.BoughtQty <= 0 ? 0 : Math.Clamp(Math.Round((double)(Row.Available / Row.BoughtQty), 6), 0, 1);
 }
 
-/// <summary>سطر حركة بقيم جاهزة للعرض.</summary>
-public sealed class TransactionItem(Transaction tx, Product? product)
+/// <summary>سطر حركة بقيم جاهزة للعرض. سعر الشراء يُخفى عمّن لا يملك finance.view.</summary>
+public sealed class TransactionItem(Transaction tx, Product? product, string customerName = "", bool showFinance = true)
 {
     public Transaction Model { get; } = tx;
     public string ProductName => product?.Name ?? "(صنف محذوف)";
@@ -45,23 +45,32 @@ public sealed class TransactionItem(Transaction tx, Product? product)
     public bool IsBuy => Model.Type == TransactionType.Buy;
     public string TypeText => Display.TypeText(Model.Type);
     public string DateText => Display.Date(Model.Date);
-    public string Party => Model.Party;
+    public string Party => customerName.Length > 0 ? customerName : Model.Party;
     public string Note => Model.Note;
     public string QtyText => Display.Num(Model.Qty);
-    public string PriceText => Display.Num(Model.Price);
-    public string TotalText => Display.Num(Model.Total);
+    public bool PriceHidden => IsBuy && !showFinance;
+    public string PriceText => PriceHidden ? "" : Display.Num(Model.Price);
+    public string TotalText => PriceHidden ? "" : Display.Num(Model.Total);
 
     /// <summary>إجمالي بإشارة: + للبيع و − للشراء.</summary>
-    public string SignedTotal => (IsBuy ? "−" : "+") + TotalText;
+    public string SignedTotal => PriceHidden ? "" : (IsBuy ? "−" : "+") + TotalText;
 
     /// <summary>buy / sell: يحدد لون الشارة والأيقونة.</summary>
     public string Kind => IsBuy ? "buy" : "sell";
 
     public string TileKind => IsBuy ? "purchase" : "sale";
     public string IconKind => IsBuy ? "arrow-down-left" : "arrow-up-right";
-    public string QtyPrice => $"{QtyText} × {PriceText}";
+    public string QtyPrice => PriceHidden ? QtyText : $"{QtyText} × {PriceText}";
 
-    public string Sub => string.Join(" · ", new[] { Display.Ltr(DateText), Model.Party, Model.Note }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    /// <summary>بيع آجل: دُفع جزء من الإجمالي فقط.</summary>
+    public bool IsCredit => !IsBuy && Model.CustomerId is not null && Model.Remaining > 0;
+
+    public string CreditText => IsCredit ? $"آجل · متبقٍ {Display.Num(Model.Remaining)}" : "";
+    public string ReceiptNo => Model.ReceiptNo;
+    public bool HasReceipt => !IsBuy && Model.ReceiptNo.Length > 0;
+    public bool InTruck => Model.TruckId is not null;
+
+    public string Sub => string.Join(" · ", new[] { Display.Ltr(DateText), Party, Note }.Where(s => !string.IsNullOrWhiteSpace(s)));
 }
 
 /// <summary>سطر صنف في صفحة الأصناف.</summary>

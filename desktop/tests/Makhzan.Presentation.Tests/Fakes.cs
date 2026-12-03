@@ -1,8 +1,13 @@
+using Makhzan.Core.Cloud;
 using Makhzan.Core.Model;
+using Makhzan.Core.Updates;
 using Makhzan.Core.Storage;
 using Makhzan.Presentation;
 using Makhzan.Presentation.Editors;
 using Makhzan.Presentation.Services;
+using Makhzan.Presentation.Sync;
+using Makhzan.Presentation.Updates;
+using Makhzan.Testing;
 
 namespace Makhzan.Presentation.Tests;
 
@@ -76,21 +81,56 @@ internal sealed class FakeDialogs : IDialogService
     }
 }
 
-internal sealed class FakeFiles : IFileService
+internal sealed class FakeLauncher : ILauncher
 {
-    public List<(string Name, string Content, FileKind Kind)> Saved { get; } = [];
-    public string? ToPick { get; set; }
+    public List<string> Urls { get; } = [];
+    public List<string> Copied { get; } = [];
+    public bool CanOpen { get; set; } = true;
 
-    public Task<string?> SaveTextAsync(string suggestedName, string content, FileKind kind)
+    public Task<bool> OpenUrlAsync(string url)
     {
-        Saved.Add((suggestedName, content, kind));
-        return Task.FromResult<string?>("C:\\Docs\\" + suggestedName);
+        Urls.Add(url);
+        return Task.FromResult(CanOpen);
     }
 
-    public Task<string?> PickTextAsync() => Task.FromResult(ToPick);
+    public Task CopyTextAsync(string text)
+    {
+        Copied.Add(text);
+        return Task.CompletedTask;
+    }
 }
 
-/// <summary>تجميعة جاهزة: نموذج + شاشة رئيسية + خدمات وهمية.</summary>
+internal sealed class FakeUpdates : IUpdateService
+{
+    public string CurrentVersion { get; set; } = "0.4.0";
+    public ReleaseInfo? Latest { get; set; }
+    public Exception? Fail { get; set; }
+    public ReleaseInfo? Installed { get; set; }
+
+    public Task<UpdateCheck> CheckAsync(CancellationToken ct = default)
+    {
+        if (Fail is not null)
+        {
+            throw Fail;
+        }
+
+        return Task.FromResult(new UpdateCheck(Latest is not null && UpdateChecker.IsNewer(CurrentVersion, Latest.Version), Latest, CurrentVersion));
+    }
+
+    public Task DownloadAndInstallAsync(ReleaseInfo release, IProgress<double> progress, CancellationToken ct = default)
+    {
+        if (Fail is not null)
+        {
+            throw Fail;
+        }
+
+        progress.Report(1);
+        Installed = release;
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>تجميعة جاهزة: نموذج + شاشة رئيسية + خدمات وهمية + خادم سحابي في الذاكرة.</summary>
 internal sealed class TestApp
 {
     public required AppModel App { get; init; }
@@ -98,27 +138,48 @@ internal sealed class TestApp
     public required InMemoryStore Store { get; init; }
     public required FakeNotifier Notes { get; init; }
     public required FakeDialogs Dialogs { get; init; }
-    public required FakeFiles Files { get; init; }
+    public required FakeLauncher Launcher { get; init; }
+    public required FakeUpdates Updates { get; init; }
+    public required InMemoryCloud Server { get; init; }
+    public required ICloud Cloud { get; init; }
+    public required SyncCoordinator Sync { get; init; }
+    public bool LoggedOut { get; set; }
 
-    public static async Task<TestApp> CreateAsync(bool demo = false)
+    /// <summary>عمليات مستقلة عن الصفحات (لاختبار الحركات مباشرة).</summary>
+    public Workflows Flows => new(App, Dialogs, Notes, new Messaging(App, Launcher), Launcher, Shell);
+
+    public static async Task<TestApp> CreateAsync(bool demo = false, MeInfo? me = null, InMemoryCloud? server = null)
     {
         var store = new InMemoryStore();
         var notes = new FakeNotifier();
         var dialogs = new FakeDialogs();
-        var files = new FakeFiles();
-        var app = await AppModel.LoadAsync(store, new FakeClock(), notes);
-        var shell = new ShellViewModel(app, dialogs, files, notes, new AppInfo("0.2.0-test", "C:\\data.json", "Documents"));
+        var launcher = new FakeLauncher();
+        var updates = new FakeUpdates();
+        server ??= new InMemoryCloud();
+        me ??= InMemoryCloud.Manager("m@x", "مخزن الاختبار");
+        var cloud = server.ClientFor(me);
+        var app = await AppModel.LoadAsync(store, new FakeClock(), notes, new MemorySyncStateStore());
+        app.SetMe(me); // الصلاحيات معروفة قبل أول مزامنة
+        var engine = new SyncEngine(cloud, app, app.Sync, new MemorySyncStateStore(), new SyncOptions("اختبار", "windows", "0.4.0"));
+        var sync = new SyncCoordinator(engine, app, notes);
+        TestApp? self = null;
+        var shell = new ShellViewModel(app, dialogs, notes, new AppInfo("0.4.0", "C:\\data.json"), cloud, sync, launcher, updates, () =>
+        {
+            self!.LoggedOut = true;
+            return Task.CompletedTask;
+        });
         if (demo)
         {
-            await app.CommitAsync(db => Makhzan.Core.Logic.DemoData.AddTo(db, app.Now, app.Clock.Today));
+            await app.CommitAsync(db => SampleData.AddTo(db, app.Now, app.Clock.Today));
         }
 
-        return new TestApp { App = app, Shell = shell, Store = store, Notes = notes, Dialogs = dialogs, Files = files };
+        self = new TestApp { App = app, Shell = shell, Store = store, Notes = notes, Dialogs = dialogs, Launcher = launcher, Updates = updates, Server = server, Cloud = cloud, Sync = sync };
+        return self;
     }
 
     public T Page<T>(PageId id) where T : class
     {
         Shell.GoTo(id);
-        return (T)Shell.CurrentPage;
+        return (T)Shell.CurrentPage!;
     }
 }

@@ -20,7 +20,8 @@
                     <TextBlock Grid.Column="1" Classes="h2" Text="{Binding Title}" VerticalAlignment="Center"/>
                     <Button Grid.Column="2" Classes="mk icon" Command="{Binding CancelCommand}" ToolTip.Tip="إغلاق (Esc)"><c:PhIcon Kind="x" Size="18"/></Button>
                 </Grid>
-
+                <ScrollViewer Classes="page" MaxHeight="540" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="18" Margin="0,0,0,2">
                 <StackPanel>
                     <TextBlock Classes="label" Text="اسم الصنف"/>
                     <TextBox x:Name="NameBox" Classes="field" Classes.error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding Name}" Watermark="مثال: بطل 500ml"/>
@@ -40,11 +41,11 @@
                 <ListBox Classes="units" ItemsSource="{x:Static ed:ProductEditorViewModel.Units}" SelectedItem="{Binding Unit}" Margin="0,-8,0,0"/>
 
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
-                    <StackPanel>
+                    <StackPanel IsVisible="{Binding ShowBuyPrice}">
                         <TextBlock Classes="label" Text="سعر الشراء الافتراضي"/>
                         <TextBox Classes="field" Text="{Binding BuyPriceText}" FlowDirection="LeftToRight" Watermark="0"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="1">
+                    <StackPanel Grid.Column="{Binding SellColumn}">
                         <TextBlock Classes="label" Text="سعر البيع الافتراضي"/>
                         <TextBox Classes="field" Text="{Binding SellPriceText}" FlowDirection="LeftToRight" Watermark="0"/>
                     </StackPanel>
@@ -66,6 +67,8 @@
                     </ListBox>
                 </StackPanel>
 
+                    </StackPanel>
+                </ScrollViewer>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,6,0,0">
                     <Button Classes="mk primary" Command="{Binding SaveCommand}" HorizontalAlignment="Stretch" MinHeight="50">
                         <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check" Size="19"/><TextBlock Text="حفظ"/></StackPanel>

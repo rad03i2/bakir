@@ -2,6 +2,7 @@ using System.Text.Json;
 using Makhzan.Core.Logic;
 using Makhzan.Core.Model;
 using Makhzan.Core.Storage;
+using Makhzan.Testing;
 using Makhzan.Presentation.Editors;
 using Makhzan.Presentation.Pages;
 using Makhzan.Presentation.Services;
@@ -33,15 +34,6 @@ public class DashboardTests
         Assert.Contains(d.Alerts, a => a.Name == "كولا" && a.Status == StockStatus.Out);
         Assert.Equal(6, d.Recent.Count);
         Assert.Equal(1.0, d.StockBars[0].Ratio, 6); // أكبر صنف = 100%
-    }
-
-    [Fact]
-    public async Task Loading_demo_navigates_to_inventory()
-    {
-        var t = await TestApp.CreateAsync();
-        var d = t.Page<DashboardViewModel>(PageId.Dashboard);
-        await d.LoadDemoCommand.ExecuteAsync(null);
-        Assert.Equal(PageId.Inventory, t.Shell.Selected.Id);
     }
 }
 
@@ -88,18 +80,6 @@ public class InventoryTests
         Assert.Equal("1750", ed.PriceText); // آخر سعر بيع
         Assert.Equal("المتوفر حالياً: 325 قطعة", ed.AvailableText);
     }
-
-    [Fact]
-    public async Task Export_sends_csv_to_the_file_service()
-    {
-        var t = await TestApp.CreateAsync(demo: true);
-        await t.Page<InventoryViewModel>(PageId.Inventory).ExportCommand.ExecuteAsync(null);
-        var f = Assert.Single(t.Files.Saved);
-        Assert.Equal(FileKind.Csv, f.Kind);
-        Assert.Equal("المخزن-2026-12-02.csv", f.Name);
-        Assert.StartsWith("المنتج,", f.Content);
-        Assert.StartsWith("تم الحفظ في:", t.Notes.Last);
-    }
 }
 
 public class TransactionEditorTests
@@ -115,7 +95,7 @@ public class TransactionEditorTests
     public async Task Buy_then_sell_updates_stock_and_remembers_the_last_price()
     {
         var (t, _) = await Setup();
-        var flows = new Workflows(t.App, t.Dialogs, t.Notes);
+        var flows = t.Flows;
 
         t.Dialogs.Script = e => { var x = (TransactionEditorViewModel)e; x.QtyText = "١٠٠"; x.PriceText = "٨٣٣"; x.Party = "مورد"; return true; };
         await flows.NewTransactionAsync(TransactionType.Buy, "a");
@@ -138,7 +118,7 @@ public class TransactionEditorTests
         var (t, _) = await Setup();
         await t.App.CommitAsync(db => db with { Transactions = [new Transaction { Id = "b1", ProductId = "a", Type = TransactionType.Buy, Qty = 10, Price = 800 }] });
         var saves = t.Store.SaveCount;
-        var flows = new Workflows(t.App, t.Dialogs, t.Notes);
+        var flows = t.Flows;
         TransactionEditorViewModel? ed = null;
         t.Dialogs.Script = e => { ed = (TransactionEditorViewModel)e; ed.QtyText = "11"; return true; };
         await flows.NewTransactionAsync(TransactionType.Sell, "a");
@@ -183,7 +163,7 @@ public class TransactionEditorTests
     public async Task Editing_keeps_the_original_price_and_blocks_shrinking_below_sold()
     {
         var t = await TestApp.CreateAsync(demo: true);
-        var flows = new Workflows(t.App, t.Dialogs, t.Notes);
+        var flows = t.Flows;
         var cola = t.App.Db.Products.Single(p => p.Name == "كولا");
         var buy = t.App.Db.Transactions.Single(x => x.ProductId == cola.Id && x.Type == TransactionType.Buy);
 
@@ -204,7 +184,7 @@ public class TransactionEditorTests
     public async Task No_products_redirects_to_adding_one()
     {
         var t = await TestApp.CreateAsync();
-        var flows = new Workflows(t.App, t.Dialogs, t.Notes);
+        var flows = t.Flows;
         t.Dialogs.Script = _ => false;
         await flows.NewTransactionAsync(TransactionType.Buy);
         Assert.IsType<ProductEditorViewModel>(t.Dialogs.LastEditor);
@@ -218,7 +198,7 @@ public class DeleteAndProductTests
     public async Task Cannot_delete_a_product_that_has_transactions()
     {
         var t = await TestApp.CreateAsync(demo: true);
-        var flows = new Workflows(t.App, t.Dialogs, t.Notes);
+        var flows = t.Flows;
         await flows.DeleteProductAsync(t.App.Db.Products[0]);
         Assert.True(t.Notes.LastIsError);
         Assert.Empty(t.Dialogs.Confirms);
@@ -229,7 +209,7 @@ public class DeleteAndProductTests
     public async Task Unused_product_can_be_deleted_after_confirmation()
     {
         var t = await TestApp.CreateAsync();
-        var flows = new Workflows(t.App, t.Dialogs, t.Notes);
+        var flows = t.Flows;
         t.Dialogs.Script = e => { ((ProductEditorViewModel)e).Name = "صنف مؤقت"; return true; };
         await flows.NewProductAsync();
         var p = t.App.Db.Products.Single();
@@ -248,7 +228,7 @@ public class DeleteAndProductTests
     public async Task Deleting_a_purchase_that_was_sold_is_blocked_but_a_sale_can_go()
     {
         var t = await TestApp.CreateAsync(demo: true);
-        var flows = new Workflows(t.App, t.Dialogs, t.Notes);
+        var flows = t.Flows;
         var cola = t.App.Db.Products.Single(p => p.Name == "كولا");
         var buy = t.App.Db.Transactions.Single(x => x.ProductId == cola.Id && x.Type == TransactionType.Buy);
         var sell = t.App.Db.Transactions.Single(x => x.ProductId == cola.Id && x.Type == TransactionType.Sell);
@@ -326,7 +306,7 @@ public class TransactionsPageTests
         var page = t.Page<TransactionsViewModel>(PageId.Transactions);
         var dates = page.Items.Select(i => i.DateText).ToList();
         Assert.Equal(dates.OrderByDescending(x => x, StringComparer.Ordinal), dates);
-        var flows = new Workflows(t.App, t.Dialogs, t.Notes);
+        var flows = t.Flows;
         await flows.DeleteTransactionAsync(page.Items[0].Model);
         Assert.Equal(17, page.Items.Count);
     }
@@ -334,86 +314,6 @@ public class TransactionsPageTests
 
 public class MoreAndModelTests
 {
-    private static string BackupWith(Func<Database, Database> change, TestApp src) =>
-        MakhzanJson.Serialize(change(src.App.Db));
-
-    [Fact]
-    public async Task Import_merge_adds_new_records_after_confirmation()
-    {
-        var local = await TestApp.CreateAsync(demo: true);
-        var other = await TestApp.CreateAsync();
-        await other.App.ReplaceAsync(local.App.Db with { DeviceId = "other" });
-        var first = other.App.Db.Products[0];
-        var json = BackupWith(db => db with
-        {
-            Products = [.. db.Products.Select(p => p.Id == first.Id ? p with { Name = "اسم معدّل", UpdatedAt = p.UpdatedAt + 5000 } : p)],
-            Transactions = [.. db.Transactions, new Transaction { Id = "new", ProductId = first.Id, Type = TransactionType.Buy, Qty = 5, Price = 10, UpdatedAt = 9_999_999_999_999 }],
-        }, other);
-
-        var more = local.Page<MoreViewModel>(PageId.More);
-        local.Files.ToPick = json;
-        await more.ImportMergeCommand.ExecuteAsync(null);
-
-        Assert.Contains("1 سجل جديد", local.Dialogs.Confirms[0]);
-        Assert.Contains("1 سجل", local.Dialogs.Confirms[0]);
-        Assert.Equal("اسم معدّل", local.App.Db.Products.Single(p => p.Id == first.Id).Name);
-        Assert.Contains(local.App.Db.Transactions, x => x.Id == "new");
-        Assert.StartsWith("تم الدمج", local.Notes.Last);
-    }
-
-    [Fact]
-    public async Task Import_rejects_invalid_files_and_ignores_cancel()
-    {
-        var t = await TestApp.CreateAsync(demo: true);
-        var more = t.Page<MoreViewModel>(PageId.More);
-        var before = t.App.Db;
-
-        t.Files.ToPick = null; // إلغاء
-        await more.ImportMergeCommand.ExecuteAsync(null);
-        t.Files.ToPick = "not json";
-        await more.ImportMergeCommand.ExecuteAsync(null);
-        Assert.True(t.Notes.LastIsError);
-        t.Files.ToPick = "{\"hello\":1}";
-        await more.ImportMergeCommand.ExecuteAsync(null);
-        Assert.True(t.Notes.LastIsError);
-        Assert.Equal(before, t.App.Db);
-
-        t.Files.ToPick = MakhzanJson.Serialize(before); // نفس البيانات: لا جديد
-        await more.ImportMergeCommand.ExecuteAsync(null);
-        Assert.Contains("لا جديد", t.Notes.Last);
-        Assert.Empty(t.Dialogs.Confirms);
-    }
-
-    [Fact]
-    public async Task Settings_save_and_reset()
-    {
-        var t = await TestApp.CreateAsync(demo: true);
-        var more = t.Page<MoreViewModel>(PageId.More);
-        more.ShopName = "مخزن النور";
-        more.CurrencyText = "USD";
-        await more.SaveSettingsCommand.ExecuteAsync(null);
-        Assert.Equal("مخزن النور", t.Shell.ShopName);
-        Assert.Equal("USD", t.App.Currency);
-
-        var device = t.App.Db.DeviceId;
-        await more.ResetCommand.ExecuteAsync(null);
-        Assert.Empty(t.App.Report.Rows);
-        Assert.Equal(device, t.App.Db.DeviceId);
-        Assert.True(more.IsEmpty);
-    }
-
-    [Fact]
-    public async Task Backup_is_valid_json_in_the_shared_format()
-    {
-        var t = await TestApp.CreateAsync(demo: true);
-        await t.Page<MoreViewModel>(PageId.More).BackupCommand.ExecuteAsync(null);
-        var f = Assert.Single(t.Files.Saved);
-        Assert.Equal(FileKind.Json, f.Kind);
-        using var doc = JsonDocument.Parse(f.Content);
-        Assert.Equal(10, doc.RootElement.GetProperty("products").GetArrayLength());
-        Assert.Equal(18, doc.RootElement.GetProperty("transactions").GetArrayLength());
-    }
-
     [Fact]
     public async Task Save_failure_keeps_memory_state_and_warns()
     {
@@ -438,7 +338,7 @@ public class MoreAndModelTests
     public async Task Navigation_selects_pages()
     {
         var t = await TestApp.CreateAsync();
-        Assert.Equal(PageId.Dashboard, t.Shell.Selected.Id);
+        Assert.Equal(PageId.Dashboard, t.Shell.Selected!.Id);
         t.Shell.GoTo(PageId.Products);
         Assert.IsType<ProductsViewModel>(t.Shell.CurrentPage);
         Assert.Equal("الأصناف", t.Shell.PageTitle);

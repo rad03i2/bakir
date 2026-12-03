@@ -49,7 +49,7 @@ public class ScreenshotTests
     {
         using var h = await Harness.OpenAsync();
         await h.GoAsync(PageId.Inventory);
-        var inv = (InventoryViewModel)h.Main.Shell!.CurrentPage;
+        var inv = (InventoryViewModel)h.Main.Shell!.CurrentPage!;
         inv.IsOut = true;
         await h.SettleAsync();
         AssertDrawn(await h.ShotAsync("win-inventory-out"));
@@ -77,6 +77,18 @@ public class ScreenshotTests
         AssertDrawn(await h.ShotAsync("win-products"));
         await h.GoAsync(PageId.More);
         AssertDrawn(await h.ShotAsync("win-more"));
+    }
+
+    [AvaloniaFact]
+    public async Task More_with_available_update()
+    {
+        using var h = await Harness.OpenAsync();
+        h.Updates.Latest = new Makhzan.Core.Updates.ReleaseInfo("0.5.0", "v0.5.0", "- تحسينات وإصلاحات", "https://x/Makhzan-0.5.0-windows-x64.exe", null, null, "https://x");
+        await h.GoAsync(PageId.More);
+        var more = (MoreViewModel)h.Main.Shell!.CurrentPage!;
+        await more.Update.CheckCommand.ExecuteAsync(null);
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-more-update"));
     }
 
     [AvaloniaFact]
@@ -119,12 +131,125 @@ public class ScreenshotTests
     {
         using var h = await Harness.OpenAsync();
         await h.GoAsync(PageId.Transactions);
-        var tx = (TransactionsViewModel)h.Main.Shell!.CurrentPage;
+        var tx = (TransactionsViewModel)h.Main.Shell!.CurrentPage!;
         h.Main.Toasts.Show("تم تسجيل البيع");
         h.Main.Toasts.Show("تعذّر حفظ البيانات", isError: true);
         tx.DeleteCommand.Execute(tx.Items.First(i => !i.IsBuy)); // حذف بيع مسموح دائماً (حذف شراء قد يجعل المتوفر سالباً)
         await h.SettleAsync();
         AssertDrawn(await h.ShotAsync("win-confirm"));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Customers_list_and_detail(bool dark)
+    {
+        using var h = await Harness.OpenAsync(dark: dark);
+        await h.GoAsync(PageId.Customers);
+        var sfx = dark ? "-dark" : "";
+        AssertDrawn(await h.ShotAsync("win-customers" + sfx));
+        var page = (CustomersViewModel)h.Main.Shell!.CurrentPage!;
+        page.OpenById("c-rafidain");
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-customer-detail" + sfx));
+    }
+
+    [AvaloniaFact]
+    public async Task Customers_ranking_and_reminders()
+    {
+        using var h = await Harness.OpenAsync();
+        await h.GoAsync(PageId.Customers);
+        var page = (CustomersViewModel)h.Main.Shell!.CurrentPage!;
+        page.Sort = page.SortOptions.First(o => o.Sort == Makhzan.Presentation.CustomerSort.Overdue);
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-customers-ranking"));
+        page.IsRemindersTab = true;
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-reminders"));
+    }
+
+    [AvaloniaFact]
+    public async Task Customer_payment_and_receipt_dialogs()
+    {
+        using var h = await Harness.OpenAsync();
+        await h.GoAsync(PageId.Customers);
+        var page = (CustomersViewModel)h.Main.Shell!.CurrentPage!;
+        page.OpenById("c-rafidain");
+        await h.SettleAsync();
+        var detail = Assert.IsType<CustomerDetailViewModel>(page.Detail);
+        detail.PayCommand.Execute(null);
+        await h.SettleAsync();
+        Assert.IsType<PaymentEditorViewModel>(h.Main.Dialogs.Current);
+        AssertDrawn(await h.ShotAsync("win-payment-editor"));
+        h.Main.Dialogs.CancelCurrent();
+        h.Main.Shell.NewCustomerCommand.Execute(null);
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-customer-editor"));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Trucks_list_and_detail(bool dark)
+    {
+        using var h = await Harness.OpenAsync(dark: dark);
+        await h.GoAsync(PageId.Trucks);
+        var sfx = dark ? "-dark" : "";
+        AssertDrawn(await h.ShotAsync("win-trucks" + sfx));
+        ((TrucksViewModel)h.Main.Shell!.CurrentPage!).OpenById("t-1");
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-truck-detail" + sfx));
+    }
+
+    [AvaloniaFact]
+    public async Task Truck_editor_and_item_editor()
+    {
+        using var h = await Harness.OpenAsync();
+        h.Main.Shell!.NewTruckCommand.Execute(null);
+        await h.SettleAsync();
+        Assert.IsType<TruckEditorViewModel>(h.Main.Dialogs.Current);
+        AssertDrawn(await h.ShotAsync("win-truck-editor"));
+    }
+
+    [AvaloniaFact]
+    public async Task Users_page_and_user_editor()
+    {
+        using var h = await Harness.OpenAsync();
+        await h.GoAsync(PageId.Users);
+        await h.SettleAsync(300);
+        AssertDrawn(await h.ShotAsync("win-users"));
+        var page = (UsersViewModel)h.Main.Shell!.CurrentPage!;
+        page.NewCommand.Execute(null);
+        await h.SettleAsync(300);
+        Assert.IsType<UserEditorViewModel>(h.Main.Dialogs.Current);
+        AssertDrawn(await h.ShotAsync("win-user-editor"));
+    }
+
+    [AvaloniaFact]
+    public async Task Login_screen_with_error()
+    {
+        using var h = await Harness.OpenAsync(demo: false, signedIn: false);
+        Assert.True(h.Main.ShowLogin);
+        AssertDrawn(await h.ShotAsync("win-login"));
+        h.Main.Login!.Login = "ahmed";
+        h.Main.Login.Password = "bad";
+        await h.Main.Login.SignInCommand.ExecuteAsync(null);
+        await h.SettleAsync();
+        Assert.True(h.Main.Login.HasError);
+        AssertDrawn(await h.ShotAsync("win-login-error"));
+    }
+
+    [AvaloniaFact]
+    public async Task Supervisor_sees_a_limited_app()
+    {
+        var me = Makhzan.Testing.InMemoryCloud.Supervisor("s@x", "products.view", "sales.view", "sales.create", "customers.view", "customers.create", "payments.view", "payments.create", "trucks.view", "trucks.create");
+        using var h = await Harness.OpenAsync(me: me);
+        Assert.DoesNotContain(h.Main.Shell!.Items, i => i.Id == PageId.Users);
+        AssertDrawn(await h.ShotAsync("win-supervisor-dashboard"));
+        await h.GoAsync(PageId.Trucks);
+        ((TrucksViewModel)h.Main.Shell.CurrentPage!).OpenById("t-1");
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-supervisor-truck"));
     }
 
     [AvaloniaFact]

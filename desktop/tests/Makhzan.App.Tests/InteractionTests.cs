@@ -62,8 +62,9 @@ public class InteractionTests
     public async Task Ctrl_digits_switch_pages()
     {
         using var h = await Harness.OpenAsync();
-        var expected = new[] { PageId.Inventory, PageId.Transactions, PageId.Products, PageId.More, PageId.Dashboard };
-        var keys = new[] { PhysicalKey.Digit2, PhysicalKey.Digit3, PhysicalKey.Digit4, PhysicalKey.Digit5, PhysicalKey.Digit1 };
+        // المدير: الرئيسية، المخزن، الحركات، الأصناف، الزبائن، الشاحنات، المستخدمون، المزيد
+        var expected = new[] { PageId.Inventory, PageId.Transactions, PageId.Products, PageId.Customers, PageId.Trucks, PageId.Users, PageId.More, PageId.Dashboard };
+        var keys = new[] { PhysicalKey.Digit2, PhysicalKey.Digit3, PhysicalKey.Digit4, PhysicalKey.Digit5, PhysicalKey.Digit6, PhysicalKey.Digit7, PhysicalKey.Digit8, PhysicalKey.Digit1 };
         for (var i = 0; i < keys.Length; i++)
         {
             await Press(h, keys[i], RawInputModifiers.Control);
@@ -78,7 +79,7 @@ public class InteractionTests
         var item = h.Window.GetVisualDescendants().OfType<ListBoxItem>().First(i => i.DataContext is NavItem { Id: PageId.Transactions });
         await Click(h, item);
         Assert.Equal(PageId.Transactions, h.Main.Shell!.CurrentId);
-        Assert.IsType<TransactionsViewModel>(h.Main.Shell!.CurrentPage);
+        Assert.IsType<TransactionsViewModel>(h.Main.Shell!.CurrentPage!);
     }
 
     [AvaloniaFact]
@@ -87,7 +88,7 @@ public class InteractionTests
         using var h = await Harness.OpenAsync();
         h.Main.Shell!.GoTo(PageId.Products);
         await h.SettleAsync();
-        var products = Assert.IsType<ProductsViewModel>(h.Main.Shell.CurrentPage);
+        var products = Assert.IsType<ProductsViewModel>(h.Main.Shell.CurrentPage!);
         var before = products.Items.Count;
 
         await Press(h, PhysicalKey.P, RawInputModifiers.Control);
@@ -160,6 +161,68 @@ public class InteractionTests
             Directory.Delete(dir, recursive: true);
         }
     }
+
+    [AvaloniaFact]
+    public async Task Ctrl_T_opens_the_truck_editor()
+    {
+        using var h = await Harness.OpenAsync();
+        await Press(h, PhysicalKey.T, RawInputModifiers.Control);
+        Assert.IsType<TruckEditorViewModel>(h.Main.Dialogs.Current);
+        await Press(h, PhysicalKey.Escape);
+        Assert.Null(h.Main.Dialogs.Current);
+    }
+
+    [AvaloniaFact]
+    public async Task Login_with_a_wrong_password_shows_an_error_then_the_right_one_opens_the_app()
+    {
+        using var h = await Harness.OpenAsync(demo: false, signedIn: false);
+        Assert.True(h.Main.ShowLogin);
+        Assert.False(h.Main.ShowShell);
+
+        h.Main.Login!.Login = "m@x";
+        h.Main.Login.Password = "wrong";
+        await Press(h, PhysicalKey.Enter);
+        await h.SettleAsync(300);
+        Assert.True(h.Main.Login.HasError);
+
+        h.Main.Login.Password = "correct-password";
+        await h.Main.Login.SignInCommand.ExecuteAsync(null);
+        await h.SettleAsync(300);
+        Assert.True(h.Main.ShowShell);
+        Assert.False(h.Main.ShowLogin);
+    }
+
+    [AvaloniaFact]
+    public async Task Logout_wipes_local_data_and_returns_to_login()
+    {
+        using var h = await Harness.OpenAsync();
+        Assert.NotEmpty(h.Main.Model!.Db.Products);
+        await h.Main.LogoutAsync();
+        await h.SettleAsync();
+        Assert.True(h.Main.ShowLogin);
+        Assert.Empty(h.Main.Model.Db.Products);
+        Assert.Empty(h.Main.Model.Db.Customers);
+    }
+
+    [AvaloniaFact]
+    public async Task A_credit_sale_to_a_customer_creates_debt_and_offers_the_receipt()
+    {
+        using var h = await Harness.OpenAsync();
+        var before = h.Main.Model!.AccountOf("c-noor").Balance;
+        await Press(h, PhysicalKey.S, RawInputModifiers.Control);
+        var ed = Assert.IsType<TransactionEditorViewModel>(h.Main.Dialogs.Current);
+        ed.SelectedCustomer = ed.Customers.Single(c => c.Id == "c-noor");
+        ed.QtyText = "10";
+        ed.PaidText = "1000";
+        await h.SettleAsync();
+        Assert.True(ed.CanSaveAndReceipt);
+        AssertShot(await h.ShotAsync("win-tx-editor-credit"));
+        await ed.SaveCommand.ExecuteAsync(null);
+        await h.SettleAsync();
+        Assert.True(h.Main.Model.AccountOf("c-noor").Balance > before);
+    }
+
+    private static void AssertShot(string path) => Assert.True(new FileInfo(path).Length > 15_000);
 
     [AvaloniaFact]
     public async Task A_corrupt_data_file_is_reported_and_never_overwritten()

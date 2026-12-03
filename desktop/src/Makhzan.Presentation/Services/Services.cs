@@ -1,11 +1,5 @@
 namespace Makhzan.Presentation.Services;
 
-public enum FileKind
-{
-    Csv,
-    Json,
-}
-
 /// <summary>حوارات التأكيد وعرض نوافذ التحرير (تنفّذها طبقة الواجهة).</summary>
 public interface IDialogService
 {
@@ -15,19 +9,18 @@ public interface IDialogService
     Task<bool> ShowEditorAsync(Editors.EditorViewModel editor);
 }
 
-/// <summary>حفظ الملفات واختيارها (تنفّذها طبقة الواجهة).</summary>
-public interface IFileService
-{
-    /// <summary>يحفظ نصاً (CSV بترميز UTF-8 مع BOM ليفتح في الإكسل). يُرجع المسار أو null عند الإلغاء.</summary>
-    Task<string?> SaveTextAsync(string suggestedName, string content, FileKind kind);
-
-    /// <summary>يفتح نافذة اختيار ملف ويُرجع محتواه نصاً، أو null عند الإلغاء.</summary>
-    Task<string?> PickTextAsync();
-}
-
 public interface INotificationService
 {
     void Show(string message, bool isError = false);
+}
+
+/// <summary>أفعال النظام: فتح رابط (واتساب) ونسخ نص (تنفّذها طبقة الواجهة).</summary>
+public interface ILauncher
+{
+    /// <summary>يفتح رابطاً في التطبيق/المتصفح الافتراضي. يُرجع false إن تعذّر.</summary>
+    Task<bool> OpenUrlAsync(string url);
+
+    Task CopyTextAsync(string text);
 }
 
 public interface IClock
@@ -63,13 +56,22 @@ public enum PageId
     Inventory,
     Transactions,
     Products,
+    Customers,
+    Trucks,
+    Users,
     More,
 }
 
 public interface INavigator
 {
     void GoTo(PageId page);
+
+    /// <summary>يفتح صفحة الزبائن على تفاصيل زبون.</summary>
+    void OpenCustomer(string customerId);
+
+    /// <summary>يفتح صفحة الشاحنات على تفاصيل شاحنة.</summary>
+    void OpenTruck(string truckId);
 }
 
 /// <summary>معلومات للعرض في صفحة «المزيد».</summary>
-public sealed record AppInfo(string Version, string DataPath, string ExportHint);
+public sealed record AppInfo(string Version, string DataPath, string Platform = "windows", string DeviceName = "ويندوز");
