@@ -1,16 +1,18 @@
 # المخزن — تعليمات العمل على المشروع
 
-برنامج محاسبة مخازن عربي (RTL) بتطبيقين **أصليين** يتشاركان نفس صيغة البيانات والقواعد:
-**ويندوز = C# / .NET 10 / WPF**، **أندرويد = Kotlin / Jetpack Compose**.
+برنامج محاسبة مخازن عربي (RTL) بتطبيقين **أصليين** يتشاركان نفس صيغة البيانات والقواعد والهوية البصرية:
+**ويندوز = C# / .NET 10 / Avalonia (XAML)**، **أندرويد = Kotlin / Jetpack Compose**.
 
 ## البنية
 ```
 spec/      المتجهات الذهبية (vectors.json) + generate.js — مصدر الحقيقة لأرقام الحسابات
-desktop/   حل .NET:  Core (منطق) ← Presentation (ViewModels) ← App (WPF)  + tests/
+desktop/   حل .NET:  Core (منطق) ← Presentation (ViewModels) ← App (Avalonia)  + tests/ (Core, Presentation, App.Tests)
 mobile/    Gradle:  :shared (منطق + عرض بلغة Kotlin نقية) ← :app (Compose)
+design/    أصول التصميم المشتركة: خط IBM Plex Sans Arabic + أيقونات Phosphor — build-assets.py يولّد ملفات التطبيقين
+tools/     montage.py — يضمّ لقطات الشاشة جنباً إلى جنب للمراجعة البصرية
 scripts/   test-all.sh و release.sh
 legacy/    النسخة الأولى المختلطة (ويب + Go/WebView) — للمرجع فقط؛ spec/generate.js يستعمل web/js/core.js منها
-docs/      DESIGN.md ولقطات شاشة أندرويد
+docs/      DESIGN.md ولقطات الشاشة (android-*.png و win-*.png)
 releases/  ملفات exe و APK الجاهزة + SHA256SUMS.txt
 ```
 
@@ -19,29 +21,58 @@ releases/  ملفات exe و APK الجاهزة + SHA256SUMS.txt
 (`legacy/web/js/core.js`)، ثم `node spec/generate.js` لتحديث `spec/vectors.json`.
 اختبارات اللغتين (`GoldenTests.cs` و`GoldenTest.kt`) تقرأ نفس الملف فيكشف أي اختلاف فوراً.
 الأرقام المالية بـ `decimal` (C#) و`BigDecimal` (Kotlin) — لا `double`. التقريب: نصف للأعلى (`Numbers.R2`).
+وكذلك طبقة العرض (`Presentation` في C# و`shared.presentation` في Kotlin): نفس الأسماء والنصوص والترتيب وكل منهما باختباراتها.
 
 ## أوامر
 ```bash
 ./scripts/test-all.sh            # كل الاختبارات
 ./scripts/release.sh             # يبني releases/Makhzan-<ver>-windows-x64.exe و .apk
-dotnet test desktop/Makhzan.sln  # C# فقط
+dotnet test desktop/Makhzan.sln  # C# فقط (تشمل اختبارات الواجهة وتلتقط صوراً)
 (cd mobile && ./gradlew :shared:test :app:testDebugUnitTest)   # Kotlin فقط
+python3 design/build-assets.py   # يعيد توليد الخط والأيقونات للتطبيقين (يحتاج npm مرة واحدة داخل design/)
 ```
 متطلبات: .NET 10 SDK، JDK 17+، Android SDK (`ANDROID_HOME`، منصة 36 وbuild-tools 35)، node.
-WPF يُترجم وينشر من لينكس (`EnableWindowsTargeting`)، لكنه **لا يُشغَّل** إلا على ويندوز.
+الإصدار في مكانين يجب أن يتطابقا: `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
 
-## اختبارات الواجهة
-- **WPF**: لا يمكن تشغيله على لينكس؛ `XamlTests.cs` يفحص كل Binding ومورد في ملفات XAML (أخطاء الربط في WPF صامتة).
-  لا تُضف `{Binding X}` دون خاصية `X` في الـ ViewModel، ولا مورداً دون تعريفه. استعمل `d:DataContext` في كل View جديد.
-- **Compose**: `ScreensTest.kt` (Robolectric + Roborazzi) يعرض الشاشات ويلتقط صوراً إلى `mobile/app/build/screenshots/`.
+## اختبارات الواجهة (تعمل كلها على لينكس)
+- **ويندوز / Avalonia**: `desktop/tests/Makhzan.App.Tests` يفتح `MainWindow` الحقيقي بلا شاشة (Avalonia.Headless + Skia).
+  - `ScreenshotTests.cs`: يرسم كل صفحة ومحرر وحوار بالفاتح والداكن ويحفظ PNG في `MAKHZAN_SHOTS` (أو `bin/.../screenshots`).
+    **راجع اللقطات بعينك بعد أي تعديل بصري** (`tools/montage.py out.png a.png b.png --w 800` لضمّ عدة لقطات).
+  - `InteractionTests.cs`: ضغط مفاتيح (Ctrl+B/S/P/D1..D5/F وEsc وEnter) ونقر وكتابة ثم فحص النتيجة؛ وملف تالف لا يُكتب فوقه.
+  - الربط مُترجَم (`AvaloniaUseCompiledBindingsByDefault`): خاصية ناقصة في الـ ViewModel = خطأ ترجمة، لا خطأ صامت. استعمل `x:DataType` في كل View.
+- **أندرويد / Compose**: `ScreensTest.kt` (Robolectric + Roborazzi) يعرض الشاشات ويلتقط صوراً إلى `mobile/app/build/screenshots/`.
+- أي لقطة جديدة تُنسخ إلى `docs/screenshots/` فقط عند الإصدار (أسماؤها `win-*.png` و`android-*.png`).
+- exe ويندوز لا يمكن تشغيله على لينكس: الذي يُفحص هنا هو الواجهة نفسها (نفس الكود والأنماط)، لا الحزمة النهائية؛ شغّله على ويندوز قبل التسليم.
 
-## قواعد التصميم والبيانات
+## دروس Avalonia و RTL (تعلّمناها بالتجربة — لا تُعد اكتشافها)
+- النافذة `FlowDirection=RightToLeft`: `HorizontalAlignment=Left` تضع العنصر عند **بداية** السطر (يميناً)، وأول عمود في `Grid` يميناً،
+  و`BorderThickness="0,0,1,0"` يرسم على اليسار، والـ `Margin/Padding` بإحداثيات معكوسة، وشريط التمرير العمودي يظهر يساراً.
+- **الاتجاه الثنائي (Bidi)**: محرك نصوص Avalonia يتجاهل `LRI/PDI` و`LRE/PDF`. لعزل مقطع لاتيني/رقمي داخل نص عربي استعمل
+  `Display.Ltr(text)` = `LRM + النص + RLM` (الـ RLM بعده يمنع اندماجه مع لاتيني يليه). أندرويد (Compose) يدعم العزل العادي.
+  للأرقام الصرفة استعمل الصنف `num` (TextBlock بـ LTR) كي تبقى الإشارة السالبة والفواصل في مكانها.
+- الأنماط بلا «خصوصية CSS»: **الأخير يغلب**، والأنماط المحلية داخل الـ View تغلب أنماط التطبيق. لا تضع `Foreground` على `TextBlock` عاماً (يحجب الوراثة من الأزرار).
+- أي `Control` مخصّص حجمه 0 ما لم تُعطه `Width` أو تمدّه (`LevelBar` مثلاً).
+- اختصارات لوحة المفاتيح بالأرقام تُكتب `Ctrl+D1` لا `Ctrl+1` (الثانية تُقرأ رمز المفتاح رقم 1 = Cancel ولا تعمل أبداً).
+- `LinearGradientBrush` وغيره يُعرَّف في `Styles/Tokens.axaml` بفرش تتبع السمة؛ الألوان الفاتحة/الداكنة في `ThemeDictionaries`. لا ألوان ثابتة داخل الـ Views (عدا تراكبات الأبيض الشفاف فوق بطاقات التدرّج الداكنة).
+- أغلب أنماط Fluent الافتراضية (تحديد القوائم، شريط التمرير، التقويم) تُضبط بمفاتيح الموارد في `Tokens.axaml` لا بتقليد القوالب.
+- التقويم: `UiCulture.Apply()` يضبط ثقافة `ar-IQ` (أسماء أشهر وأيام عربية) **مع أرقام وفواصل ثابتة** (`NumberFormat` الثابت) كي لا يتأثر أي تحليل للأرقام.
+- القوائم الطويلة: `ItemsControl` بقالب يحوي `ScrollViewer` و`VirtualizingStackPanel`؛ أوامر الصفوف عبر `$parent[ItemsControl].((vm:Type)DataContext).Command`.
+
+## قواعد التصميم (واجهة)
+- الهوية واحدة في التطبيقين: الخط IBM Plex Sans Arabic، أيقونات Phosphor (عادي + `-fill` للمحدد)، اللون الأساسي teal `#0F766E`،
+  أخضر للبيع `#059669`، نيلي للشراء `#4F46E5`، أحمر للسالب `#E11D48`، برتقالي للتنبيه `#D97706`، وسمة داكنة كاملة.
+- المكوّنات: بطاقات مدوّرة بظل ناعم، شارات ملونة، أقراص أيقونات، شريط مستوى للمخزون، حوارات كطبقات داخل النافذة، إشعارات منبثقة، حركة ظهور قصيرة.
+- أي تغيير بصري في تطبيق يُقابَل بنظيره في الآخر ما أمكن، ويُراجع بلقطة شاشة قبل الالتزام.
+
+## قواعد البيانات
 - لا يُخزَّن أي رقم مشتق (المتوفر، الأرباح...): يُحسب من الحركات.
 - كل سجل: `id` (UUID) + `updatedAt` (ms) + `deleted` (حذف ناعم). الدمج: الأحدث يفوز (LWW). لا حذف فعلي.
-- ملف البيانات: ويندوز `%APPDATA%\Makhzan\data.json`، أندرويد `files/data.json`. ملف تالف = لا نكتب فوقه أبداً.
+- ملف البيانات: ويندوز `%APPDATA%\Makhzan\data.json` (أو `MAKHZAN_DATA_DIR`)، أندرويد `files/data.json`. ملف تالف = لا نكتب فوقه أبداً.
+- تفضيل المظهر (تلقائي/فاتح/داكن) في ويندوز: `ui.json` بجانب البيانات.
 - منع الكمية السالبة (`Ledger.ProductGoingNegative`) عند الإضافة/التعديل/الحذف، ومنع حذف صنف عليه حركات.
 
 ## ملاحظات بيئة السحابة
 - Maven Central يردّ 429 أحياناً: أعد المحاولة، أو أضف مرآة `maven-central.storage-download.googleapis.com` في `~/.gradle/init.d`.
 - Robolectric يحتاج `android-all-instrumented` في `~/.m2` (نزّله من المرآة إن فشل التحميل التلقائي).
 - مفتاح التوقيع `mobile/app/sideload.keystore` تجريبي (كلمة المرور `android`) — للنشر العام أنشئ مفتاحاً خاصاً.
+- بناء exe من لينكس يعمل (`dotnet publish -r win-x64` مع ReadyToRun) لكنه لا يُشغَّل إلا على ويندوز.

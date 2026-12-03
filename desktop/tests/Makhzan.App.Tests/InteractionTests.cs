@@ -1,0 +1,176 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Styling;
+using Avalonia.VisualTree;
+using Makhzan.App.Services;
+using Makhzan.Presentation;
+using Makhzan.Presentation.Editors;
+using Makhzan.Presentation.Pages;
+using Makhzan.Presentation.Services;
+
+namespace Makhzan.App.Tests;
+
+/// <summary>يستعمل النافذة الحقيقية كما يفعل المستخدم: ضغط مفاتيح ونقر بالفأرة وكتابة، ثم يتحقق من النتيجة.</summary>
+public class InteractionTests
+{
+    private static async Task Press(Harness h, PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        h.Window.KeyPressQwerty(key, modifiers);
+        h.Window.KeyReleaseQwerty(key, modifiers);
+        await h.SettleAsync(150);
+    }
+
+    private static async Task ClickAt(Harness h, Point point)
+    {
+        h.Window.MouseMove(point);
+        h.Window.MouseDown(point, MouseButton.Left);
+        h.Window.MouseUp(point, MouseButton.Left);
+        await h.SettleAsync(150);
+    }
+
+    private static Task Click(Harness h, Control target) =>
+        ClickAt(h, target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), h.Window)
+                   ?? throw new InvalidOperationException("العنصر غير ظاهر"));
+
+    [AvaloniaFact]
+    public async Task Shortcuts_open_editors_and_escape_closes_them()
+    {
+        using var h = await Harness.OpenAsync();
+
+        await Press(h, PhysicalKey.B, RawInputModifiers.Control);
+        var buy = Assert.IsType<TransactionEditorViewModel>(h.Main.Dialogs.Current);
+        Assert.True(buy.IsBuy);
+        await Press(h, PhysicalKey.Escape);
+        Assert.Null(h.Main.Dialogs.Current);
+
+        await Press(h, PhysicalKey.S, RawInputModifiers.Control);
+        var sell = Assert.IsType<TransactionEditorViewModel>(h.Main.Dialogs.Current);
+        Assert.True(sell.IsSell);
+        await Press(h, PhysicalKey.Escape);
+        Assert.Null(h.Main.Dialogs.Current);
+
+        await Press(h, PhysicalKey.P, RawInputModifiers.Control);
+        Assert.IsType<ProductEditorViewModel>(h.Main.Dialogs.Current);
+        await Press(h, PhysicalKey.Escape);
+        Assert.Null(h.Main.Dialogs.Current);
+    }
+
+    [AvaloniaFact]
+    public async Task Ctrl_digits_switch_pages()
+    {
+        using var h = await Harness.OpenAsync();
+        var expected = new[] { PageId.Inventory, PageId.Transactions, PageId.Products, PageId.More, PageId.Dashboard };
+        var keys = new[] { PhysicalKey.Digit2, PhysicalKey.Digit3, PhysicalKey.Digit4, PhysicalKey.Digit5, PhysicalKey.Digit1 };
+        for (var i = 0; i < keys.Length; i++)
+        {
+            await Press(h, keys[i], RawInputModifiers.Control);
+            Assert.Equal(expected[i], h.Main.Shell!.CurrentId);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Clicking_a_sidebar_item_navigates()
+    {
+        using var h = await Harness.OpenAsync();
+        var item = h.Window.GetVisualDescendants().OfType<ListBoxItem>().First(i => i.DataContext is NavItem { Id: PageId.Transactions });
+        await Click(h, item);
+        Assert.Equal(PageId.Transactions, h.Main.Shell!.CurrentId);
+        Assert.IsType<TransactionsViewModel>(h.Main.Shell!.CurrentPage);
+    }
+
+    [AvaloniaFact]
+    public async Task Typing_a_name_and_pressing_enter_saves_a_new_product()
+    {
+        using var h = await Harness.OpenAsync();
+        h.Main.Shell!.GoTo(PageId.Products);
+        await h.SettleAsync();
+        var products = Assert.IsType<ProductsViewModel>(h.Main.Shell.CurrentPage);
+        var before = products.Items.Count;
+
+        await Press(h, PhysicalKey.P, RawInputModifiers.Control);
+        Assert.IsType<ProductEditorViewModel>(h.Main.Dialogs.Current);
+        h.Window.KeyTextInput("عصير برتقال 250ml");
+        await Press(h, PhysicalKey.Enter);
+
+        Assert.Null(h.Main.Dialogs.Current);
+        await h.SettleAsync();
+        Assert.Equal(before + 1, products.Items.Count);
+        Assert.Contains(products.Items, p => p.Name == "عصير برتقال 250ml");
+        Assert.Contains(h.Main.Toasts.Toasts, t => !t.IsError);
+    }
+
+    [AvaloniaFact]
+    public async Task Enter_on_an_empty_product_keeps_the_dialog_open_and_shows_the_error()
+    {
+        using var h = await Harness.OpenAsync();
+        await Press(h, PhysicalKey.P, RawInputModifiers.Control);
+        await Press(h, PhysicalKey.Enter);
+
+        var editor = Assert.IsType<ProductEditorViewModel>(h.Main.Dialogs.Current);
+        Assert.False(string.IsNullOrEmpty(editor.NameError));
+        Assert.Contains(h.Window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == editor.NameError && t.IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task Clicking_the_scrim_closes_the_dialog()
+    {
+        using var h = await Harness.OpenAsync();
+        await Press(h, PhysicalKey.B, RawInputModifiers.Control);
+        Assert.NotNull(h.Main.Dialogs.Current);
+
+        await ClickAt(h, new Point(12, 12)); // خارج البطاقة: على الستار المعتم
+        Assert.Null(h.Main.Dialogs.Current);
+    }
+
+    [AvaloniaFact]
+    public async Task Ctrl_F_focuses_the_search_box()
+    {
+        using var h = await Harness.OpenAsync();
+        await h.GoAsync(PageId.Inventory);
+        await Press(h, PhysicalKey.F, RawInputModifiers.Control);
+
+        var focused = Assert.IsType<TextBox>(h.Window.FocusManager!.GetFocusedElement());
+        Assert.Contains("bare", focused.Classes);
+    }
+
+    [AvaloniaFact]
+    public async Task Choosing_the_dark_theme_applies_and_is_remembered()
+    {
+        using var h = await Harness.OpenAsync();
+        var dir = Path.Combine(Path.GetTempPath(), "makhzan-theme-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            ThemeService.LoadAndApply(dir);
+            await h.GoAsync(PageId.More);
+
+            var dark = h.Window.GetVisualDescendants().OfType<RadioButton>().First(r => r.Name == "ThemeDark");
+            await Click(h, dark);
+
+            Assert.Equal(ThemeMode.Dark, ThemeService.Mode);
+            Assert.Equal(ThemeVariant.Dark, Application.Current!.ActualThemeVariant);
+            Assert.Contains("Dark", await File.ReadAllTextAsync(Path.Combine(dir, "ui.json")));
+            await h.ShotAsync("win-more-dark");
+        }
+        finally
+        {
+            ThemeService.Set(ThemeMode.Light);
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_corrupt_data_file_is_reported_and_never_overwritten()
+    {
+        const string garbage = "{ هذا ليس json";
+        using var h = await Harness.OpenAsync(demo: false, corruptData: garbage);
+
+        Assert.True(h.Main.HasFatal);
+        Assert.False(h.Main.ShowShell);
+        Assert.Equal(garbage, await File.ReadAllTextAsync(h.DataFile));
+        Assert.Contains(h.Window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains("ولم يتم تعديل أي شيء") == true);
+        await h.ShotAsync("win-fatal");
+    }
+}

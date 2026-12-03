@@ -1,0 +1,128 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- رموز التصميم: نفس ألوان تطبيق أندرويد (Mk.c). فاتح / داكن حسب سمة النظام -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <Color x:Key="BgColor">#F4F6F9</Color>
+            <Color x:Key="SurfaceColor">#FFFFFF</Color>
+            <Color x:Key="SurfaceAltColor">#F0F3F7</Color>
+            <Color x:Key="OutlineColor">#DDE3EB</Color>
+            <Color x:Key="OutlineSoftColor">#E9EDF3</Color>
+            <Color x:Key="InkColor">#0E1B2C</Color>
+            <Color x:Key="InkSoftColor">#5A6B80</Color>
+            <Color x:Key="InkFaintColor">#8A99AB</Color>
+            <Color x:Key="BrandColor">#0F766E</Color>
+            <Color x:Key="BrandHoverColor">#0B5F59</Color>
+            <Color x:Key="BrandSoftColor">#DDF3EF</Color>
+            <Color x:Key="OnBrandSoftColor">#064E48</Color>
+            <Color x:Key="HeroStartColor">#0A5651</Color>
+            <Color x:Key="HeroMidColor">#0F766E</Color>
+            <Color x:Key="HeroEndColor">#16988D</Color>
+            <Color x:Key="SaleColor">#059669</Color>
+            <Color x:Key="SaleSoftColor">#DCF7EB</Color>
+            <Color x:Key="PurchaseColor">#4F46E5</Color>
+            <Color x:Key="PurchaseSoftColor">#E8E9FF</Color>
+            <Color x:Key="NegColor">#E11D48</Color>
+            <Color x:Key="NegSoftColor">#FFE4EA</Color>
+            <Color x:Key="WarnColor">#D97706</Color>
+            <Color x:Key="WarnSoftColor">#FFF1D6</Color>
+            <Color x:Key="OnBrandColor">#FFFFFF</Color>
+            <Color x:Key="OnSaleColor">#FFFFFF</Color>
+            <Color x:Key="OnPurchaseColor">#FFFFFF</Color>
+            <Color x:Key="OnNegColor">#FFFFFF</Color>
+            <Color x:Key="ShadowColor">#14102030</Color>
+            <Color x:Key="ScrollBarThumbBackgroundColor">#668A99AB</Color>
+            <Color x:Key="ScrollBarPanningThumbBackgroundColor">#668A99AB</Color>
+            <SolidColorBrush x:Key="ScrollBarPanningThumbBackground" Color="#668A99AB"/>
+            <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#668A99AB"/>
+            <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#998A99AB"/>
+            <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#CC5A6B80"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <Color x:Key="BgColor">#0A1018</Color>
+            <Color x:Key="SurfaceColor">#111A27</Color>
+            <Color x:Key="SurfaceAltColor">#172233</Color>
+            <Color x:Key="OutlineColor">#263550</Color>
+            <Color x:Key="OutlineSoftColor">#1C293C</Color>
+            <Color x:Key="InkColor">#EAF0F8</Color>
+            <Color x:Key="InkSoftColor">#9AABC0</Color>
+            <Color x:Key="InkFaintColor">#6F8099</Color>
+            <Color x:Key="BrandColor">#2DD4BF</Color>
+            <Color x:Key="BrandHoverColor">#5EEAD4</Color>
+            <Color x:Key="BrandSoftColor">#12332F</Color>
+            <Color x:Key="OnBrandSoftColor">#B8F3EA</Color>
+            <Color x:Key="HeroStartColor">#0B3F3B</Color>
+            <Color x:Key="HeroMidColor">#0F5F58</Color>
+            <Color x:Key="HeroEndColor">#138075</Color>
+            <Color x:Key="SaleColor">#34D399</Color>
+            <Color x:Key="SaleSoftColor">#0F2E25</Color>
+            <Color x:Key="PurchaseColor">#818CF8</Color>
+            <Color x:Key="PurchaseSoftColor">#1B1F45</Color>
+            <Color x:Key="NegColor">#FB7185</Color>
+            <Color x:Key="NegSoftColor">#3B1520</Color>
+            <Color x:Key="WarnColor">#FBBF24</Color>
+            <Color x:Key="WarnSoftColor">#3A2A0B</Color>
+            <Color x:Key="OnBrandColor">#04201C</Color>
+            <Color x:Key="OnSaleColor">#03241A</Color>
+            <Color x:Key="OnPurchaseColor">#0B0F2E</Color>
+            <Color x:Key="OnNegColor">#2B0912</Color>
+            <Color x:Key="ShadowColor">#66000000</Color>
+            <Color x:Key="ScrollBarThumbBackgroundColor">#666F8099</Color>
+            <Color x:Key="ScrollBarPanningThumbBackgroundColor">#666F8099</Color>
+            <SolidColorBrush x:Key="ScrollBarPanningThumbBackground" Color="#666F8099"/>
+            <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#666F8099"/>
+            <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#996F8099"/>
+            <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#CC9AABC0"/>
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- فرش مشتقة (تتغير تلقائياً مع السمة) -->
+    <SolidColorBrush x:Key="Bg" Color="{DynamicResource BgColor}"/>
+    <SolidColorBrush x:Key="Surface" Color="{DynamicResource SurfaceColor}"/>
+    <SolidColorBrush x:Key="SurfaceAlt" Color="{DynamicResource SurfaceAltColor}"/>
+    <SolidColorBrush x:Key="Outline" Color="{DynamicResource OutlineColor}"/>
+    <SolidColorBrush x:Key="OutlineSoft" Color="{DynamicResource OutlineSoftColor}"/>
+    <SolidColorBrush x:Key="Ink" Color="{DynamicResource InkColor}"/>
+    <SolidColorBrush x:Key="InkSoft" Color="{DynamicResource InkSoftColor}"/>
+    <SolidColorBrush x:Key="InkFaint" Color="{DynamicResource InkFaintColor}"/>
+    <SolidColorBrush x:Key="Brand" Color="{DynamicResource BrandColor}"/>
+    <SolidColorBrush x:Key="BrandHover" Color="{DynamicResource BrandHoverColor}"/>
+    <SolidColorBrush x:Key="BrandSoft" Color="{DynamicResource BrandSoftColor}"/>
+    <SolidColorBrush x:Key="OnBrandSoft" Color="{DynamicResource OnBrandSoftColor}"/>
+    <SolidColorBrush x:Key="OnBrand" Color="{DynamicResource OnBrandColor}"/>
+    <SolidColorBrush x:Key="OnSale" Color="{DynamicResource OnSaleColor}"/>
+    <SolidColorBrush x:Key="OnPurchase" Color="{DynamicResource OnPurchaseColor}"/>
+    <SolidColorBrush x:Key="OnNeg" Color="{DynamicResource OnNegColor}"/>
+    <SolidColorBrush x:Key="Sale" Color="{DynamicResource SaleColor}"/>
+    <SolidColorBrush x:Key="SaleSoft" Color="{DynamicResource SaleSoftColor}"/>
+    <SolidColorBrush x:Key="Purchase" Color="{DynamicResource PurchaseColor}"/>
+    <SolidColorBrush x:Key="PurchaseSoft" Color="{DynamicResource PurchaseSoftColor}"/>
+    <SolidColorBrush x:Key="Neg" Color="{DynamicResource NegColor}"/>
+    <SolidColorBrush x:Key="NegSoft" Color="{DynamicResource NegSoftColor}"/>
+    <SolidColorBrush x:Key="Warn" Color="{DynamicResource WarnColor}"/>
+    <SolidColorBrush x:Key="WarnSoft" Color="{DynamicResource WarnSoftColor}"/>
+    <LinearGradientBrush x:Key="HeroBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="{DynamicResource HeroStartColor}" Offset="0"/>
+        <GradientStop Color="{DynamicResource HeroMidColor}" Offset="0.55"/>
+        <GradientStop Color="{DynamicResource HeroEndColor}" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="TotalsBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#0F1D31" Offset="0"/>
+        <GradientStop Color="#1A3350" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- ألوان Fluent للقوائم المنسدلة: تحديد بلون العلامة الفاتح بدل الأخضر المعتم -->
+    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="{DynamicResource SurfaceAltColor}"/>
+    <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="{DynamicResource SurfaceAltColor}"/>
+    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="{DynamicResource BrandSoftColor}"/>
+    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="{DynamicResource BrandSoftColor}"/>
+    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="{DynamicResource BrandSoftColor}"/>
+    <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="{DynamicResource OnBrandSoftColor}"/>
+    <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="{DynamicResource OnBrandSoftColor}"/>
+    <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPressed" Color="{DynamicResource OnBrandSoftColor}"/>
+
+    <!-- الخط: IBM Plex Sans Arabic مضمَّن في الملف التنفيذي -->
+    <FontFamily x:Key="Plex">avares://Makhzan/Assets/Fonts#IBM Plex Sans Arabic</FontFamily>
+    <BoxShadows x:Key="CardShadow">0 1 2 0 #0A102030, 0 6 20 -6 #10102030</BoxShadows>
+    <BoxShadows x:Key="FloatShadow">0 10 30 -6 #30102030</BoxShadows>
+</ResourceDictionary>

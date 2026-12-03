@@ -1,5 +1,5 @@
-# يبني ويختبر التطبيقين على خوادم GitHub، ويرفع exe و APK كملفات (Artifacts).
-# ملاحظة: كُتب ونُسخ من البيئة المحلية للتحضير؛ شغّله لأول مرة وراجع النتيجة.
+# يبني ويختبر التطبيقين على خوادم GitHub، ويرفع exe و APK ولقطات الشاشة كملفات (Artifacts).
+# ملاحظة: كُتب من بيئة لينكس ولم يُشغَّل على GitHub بعد — شغّله لأول مرة وراجع النتيجة (خصوصاً خطوة «تجربة إقلاع» على ويندوز).
 name: build
 
 on:
@@ -10,8 +10,10 @@ on:
 
 jobs:
   tests:
-    name: اختبارات (منطق + ViewModels + Compose)
+    name: اختبارات (منطق + ViewModels + واجهتا Avalonia وCompose)
     runs-on: ubuntu-latest
+    env:
+      MAKHZAN_SHOTS: ${{ github.workspace }}/windows-screenshots
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +29,11 @@ jobs:
         with:
           name: android-screenshots
           path: mobile/app/build/screenshots/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-screenshots
+          path: windows-screenshots/
 
   windows-exe:
     name: ويندوز (exe)
@@ -37,6 +44,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
       - run: dotnet publish desktop/src/Makhzan.App -c Release -r win-x64 -o publish
+      - name: تجربة إقلاع (يجب أن يبقى البرنامج يعمل 10 ثوانٍ دون انهيار)
+        shell: pwsh
+        run: |
+          $env:MAKHZAN_DATA_DIR = Join-Path $env:RUNNER_TEMP 'makhzan-smoke'
+          $p = Start-Process -FilePath (Resolve-Path 'publish\Makhzan.exe') -PassThru
+          Start-Sleep -Seconds 10
+          if ($p.HasExited) { throw "تعطّل البرنامج عند الإقلاع (رمز الخروج $($p.ExitCode))" }
+          Stop-Process -Id $p.Id -Force
       - uses: actions/upload-artifact@v4
         with:
           name: Makhzan-windows-x64

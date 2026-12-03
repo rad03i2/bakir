@@ -1,0 +1,162 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:conv="using:Makhzan.App.Converters"
+             xmlns:vm="using:Makhzan.Presentation"
+             xmlns:pages="using:Makhzan.Presentation.Pages"
+             mc:Ignorable="d" d:DesignWidth="1060" d:DesignHeight="700"
+             x:Class="Makhzan.App.Views.InventoryView"
+             x:DataType="pages:InventoryViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.totals TextBlock"><Setter Property="Foreground" Value="White"/></Style>
+        <Style Selector="Border.totals TextBlock.dim"><Setter Property="Foreground" Value="#B3FFFFFF"/></Style>
+    </UserControl.Styles>
+
+    <Grid Classes="pageIn" RowDefinitions="Auto,Auto,*" Margin="36,6,36,28" MaxWidth="1240">
+        <!-- ===== شريط الأدوات ===== -->
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <Border Classes="search">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <c:PhIcon Kind="magnifying-glass" Size="20" Foreground="{DynamicResource InkFaint}" VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="1" Classes="bare" Text="{Binding Search}" Watermark="ابحث عن صنف…  (Ctrl+F)" FontSize="14.5"/>
+                    <Button Grid.Column="2" Classes="mk icon" Width="28" Height="28" CornerRadius="9" IsVisible="{Binding Search, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Command="{Binding ClearSearchCommand}" ToolTip.Tip="مسح">
+                        <c:PhIcon Kind="x" Size="15"/>
+                    </Button>
+                </Grid>
+            </Border>
+            <Button Grid.Column="1" Classes="mk outline" Height="46" Command="{Binding ExportCommand}" ToolTip.Tip="تصدير جدول المخزن إلى Excel">
+                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="file-csv" Size="19"/><TextBlock Text="تصدير Excel"/></StackPanel>
+            </Button>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" Margin="0,16,0,16">
+            <RadioButton Classes="chip" GroupName="invf" IsChecked="{Binding IsAll}">
+                <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="الكل"/><TextBlock Classes="num" Text="{Binding Counts.All}" Opacity="0.75"/></StackPanel>
+            </RadioButton>
+            <RadioButton Classes="chip" GroupName="invf" IsChecked="{Binding IsAvailable}">
+                <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="متوفر"/><TextBlock Classes="num" Text="{Binding Counts.Available}" Opacity="0.75"/></StackPanel>
+            </RadioButton>
+            <RadioButton Classes="chip" GroupName="invf" IsChecked="{Binding IsLow}">
+                <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="قارب على النفاد"/><TextBlock Classes="num" Text="{Binding Counts.Low}" Opacity="0.75"/></StackPanel>
+            </RadioButton>
+            <RadioButton Classes="chip" GroupName="invf" IsChecked="{Binding IsOut}">
+                <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="نفد"/><TextBlock Classes="num" Text="{Binding Counts.Out}" Opacity="0.75"/></StackPanel>
+            </RadioButton>
+            <TextBlock Classes="caption" Text="{Binding Subtitle}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+        </StackPanel>
+
+        <!-- ===== الجدول ===== -->
+        <Border Grid.Row="2" Classes="card" ClipToBounds="True" IsVisible="{Binding HasRows}">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <Border Padding="22,14" Background="{DynamicResource SurfaceAlt}">
+                    <Grid ColumnDefinitions="2.3*,1.9*,1.2*,1.2*,1.1*,1.1*,132" ColumnSpacing="12">
+                        <TextBlock Classes="th" Text="الصنف"/>
+                        <TextBlock Grid.Column="1" Classes="th" Text="المتوفر"/>
+                        <TextBlock Grid.Column="2" Classes="th" Text="المشترى"/>
+                        <TextBlock Grid.Column="3" Classes="th" Text="المباع"/>
+                        <TextBlock Grid.Column="4" Classes="th" Text="الرصيد"/>
+                        <TextBlock Grid.Column="5" Classes="th" Text="الربح الفعلي"/>
+                    </Grid>
+                </Border>
+
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,6">
+                    <ItemsControl.Template>
+                        <ControlTemplate>
+                            <ScrollViewer Classes="page"><ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}"/></ScrollViewer>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:InventoryRowItem">
+                            <Border Classes="row" Padding="14,12" Margin="0,1" DoubleTapped="OnRowDoubleTapped">
+                                <Grid ColumnDefinitions="2.3*,1.9*,1.2*,1.2*,1.1*,1.1*,132" ColumnSpacing="12">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <Border Classes="avatar" Background="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}, ConverterParameter=soft}">
+                                            <TextBlock Text="{Binding Initial}" Foreground="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}, ConverterParameter=text}"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Classes="sub" Text="{Binding Name}" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Classes="caption" Text="{Binding PriceLine}" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Classes="num bold" Text="{Binding Available}" FontSize="16"/>
+                                            <Border Classes="badge" Tag="{Binding StatusKind}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <Ellipse Width="6" Height="6" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding StatusText}"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                        <c:LevelBar Value="{Binding Fill}" Height="6" HorizontalAlignment="Stretch" Fill="{DynamicResource Brand}" Track="{DynamicResource SurfaceAlt}"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <TextBlock Classes="num sub" Text="{Binding BoughtQty}"/>
+                                        <TextBlock Classes="num caption" Text="{Binding BoughtTotal}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                        <TextBlock Classes="num sub" Text="{Binding SoldQty}"/>
+                                        <TextBlock Classes="num caption" Text="{Binding SoldTotal}"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="4" Classes="num sub" Text="{Binding Balance}" Tag="{Binding BalanceKind}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="5" Classes="num sub" Text="{Binding Profit}" Tag="{Binding ProfitKind}" VerticalAlignment="Center"/>
+
+                                    <StackPanel Classes="actions" Grid.Column="6" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Button Classes="mk icon" ToolTip.Tip="شراء" Command="{Binding $parent[ItemsControl].((pages:InventoryViewModel)DataContext).BuyCommand}" CommandParameter="{Binding}">
+                                            <c:PhIcon Kind="shopping-cart" Size="20" Foreground="{DynamicResource Purchase}"/>
+                                        </Button>
+                                        <Button Classes="mk icon" ToolTip.Tip="بيع" Command="{Binding $parent[ItemsControl].((pages:InventoryViewModel)DataContext).SellCommand}" CommandParameter="{Binding}">
+                                            <c:PhIcon Kind="hand-coins" Size="20" Foreground="{DynamicResource Sale}"/>
+                                        </Button>
+                                        <Button Classes="mk icon" ToolTip.Tip="تعديل الصنف" Command="{Binding $parent[ItemsControl].((pages:InventoryViewModel)DataContext).EditCommand}" CommandParameter="{Binding}">
+                                            <c:PhIcon Kind="pencil-simple" Size="20"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- لا نتائج للبحث -->
+                <StackPanel Grid.Row="1" IsVisible="{Binding !HasResults}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+                    <c:PhIcon Kind="magnifying-glass" Size="40" Foreground="{DynamicResource InkFaint}" HorizontalAlignment="Center"/>
+                    <TextBlock Classes="soft" Text="لا توجد أصناف مطابقة" HorizontalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- الإجماليات -->
+                <Border Grid.Row="2" Classes="totals" Background="{DynamicResource TotalsBrush}" Padding="26,16">
+                    <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="12">
+                        <StackPanel><TextBlock Classes="caption dim" Text="إجمالي الشراء"/><TextBlock Classes="num bold" Text="{Binding Totals.Bought}" FontSize="17"/></StackPanel>
+                        <StackPanel Grid.Column="1"><TextBlock Classes="caption dim" Text="إجمالي المبيعات"/><TextBlock Classes="num bold" Text="{Binding Totals.Sold}" FontSize="17"/></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Classes="caption dim" Text="الرصيد"/><TextBlock Classes="num bold" Text="{Binding Totals.Balance}" FontSize="17"/></StackPanel>
+                        <StackPanel Grid.Column="3"><TextBlock Classes="caption dim" Text="الربح الفعلي"/><TextBlock Classes="num bold" Text="{Binding Totals.Profit}" FontSize="17"/></StackPanel>
+                        <StackPanel Grid.Column="4"><TextBlock Classes="caption dim" Text="قيمة المخزون"/><TextBlock Classes="num bold" Text="{Binding Totals.StockValue}" FontSize="17"/></StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- لا توجد أصناف أصلاً -->
+        <Border Grid.Row="2" Classes="card" Padding="48" IsVisible="{Binding !HasRows}" VerticalAlignment="Top">
+            <StackPanel Spacing="14" HorizontalAlignment="Center">
+                <Border Width="84" Height="84" CornerRadius="28" Background="{DynamicResource BrandSoft}" HorizontalAlignment="Center">
+                    <c:PhIcon Kind="package-fill" Size="42" Foreground="{DynamicResource Brand}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Classes="h2" Text="لا توجد أصناف بعد" HorizontalAlignment="Center"/>
+                <TextBlock Classes="soft" Text="أضف صنفك الأول لتبدأ تسجيل الشراء والبيع." HorizontalAlignment="Center"/>
+                <Button Classes="mk primary" Command="{Binding NewProductCommand}" HorizontalAlignment="Center" Margin="0,8,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="صنف جديد"/></StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

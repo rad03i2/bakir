@@ -9,9 +9,16 @@ namespace Makhzan.Presentation.Pages;
 
 public sealed record Kpi(string Label, string Value, string Hint, string Accent, int Sign);
 
-public sealed record AlertItem(string Name, string Color, string AvailableText, string StatusText, StockStatus Status);
+public sealed record AlertItem(string Name, string Color, string AvailableText, string StatusText, StockStatus Status)
+{
+    public string Kind => Display.StatusKind(Status);
+    public string Initial => Display.Initial(Name);
+}
 
 public sealed record BarItem(string Name, string Color, string ValueText, double Ratio);
+
+/// <summary>يوم في رسم النشاط: نسبتا البيع والشراء (0..1) من أكبر عمود.</summary>
+public sealed record DayBarItem(string Label, double SalesRatio, double PurchaseRatio, bool IsToday, string SalesText, string PurchasesText);
 
 public sealed partial class DashboardViewModel : PageViewModel
 {
@@ -22,6 +29,49 @@ public sealed partial class DashboardViewModel : PageViewModel
     [ObservableProperty]
     private bool _hasProducts;
 
+    [ObservableProperty]
+    private string _heroValue = "0";
+
+    [ObservableProperty]
+    private string _boughtText = "0";
+
+    [ObservableProperty]
+    private string _soldText = "0";
+
+    /// <summary>نسبة ما استُرجع من رأس المال (0..1، وقد تتجاوز 1 عند الربح).</summary>
+    [ObservableProperty]
+    private double _recovery;
+
+    [ObservableProperty]
+    private int _recoveryPercent;
+
+    [ObservableProperty]
+    private string _balanceText = "0";
+
+    [ObservableProperty]
+    private string _balanceKind = "zero";
+
+    [ObservableProperty]
+    private string _profitText = "0";
+
+    [ObservableProperty]
+    private string _profitKind = "zero";
+
+    [ObservableProperty]
+    private string _profitIcon = "trend-up";
+
+    [ObservableProperty]
+    private string _productCountText = "0";
+
+    [ObservableProperty]
+    private string _weekSalesText = "0";
+
+    [ObservableProperty]
+    private string _weekPurchasesText = "0";
+
+    [ObservableProperty]
+    private bool _weekHasActivity;
+
     public DashboardViewModel(AppModel app, Workflows flows, DataActions data)
         : base(app)
     {
@@ -31,11 +81,19 @@ public sealed partial class DashboardViewModel : PageViewModel
         Refresh();
     }
 
+    public string ShopName => _app.Db.Settings.ShopName;
+
+    public string DateLine => ArabicDates.DateLine(_app.Clock.Today);
+
     public ObservableCollection<Kpi> Kpis { get; } = [];
 
     public ObservableCollection<AlertItem> Alerts { get; } = [];
 
     public ObservableCollection<BarItem> StockBars { get; } = [];
+
+    public ObservableCollection<StockSlice> Slices { get; } = [];
+
+    public ObservableCollection<DayBarItem> WeekDays { get; } = [];
 
     public ObservableCollection<TransactionItem> Recent { get; } = [];
 
@@ -45,6 +103,15 @@ public sealed partial class DashboardViewModel : PageViewModel
     private Task NewProductAsync() => _flows.NewProductAsync();
 
     [RelayCommand]
+    private Task NewBuyAsync() => _flows.NewTransactionAsync(TransactionType.Buy);
+
+    [RelayCommand]
+    private Task NewSellAsync() => _flows.NewTransactionAsync(TransactionType.Sell);
+
+    [RelayCommand]
+    private Task ExportAsync() => _data.ExportInventoryAsync();
+
+    [RelayCommand]
     private Task LoadDemoAsync() => _data.LoadDemoAsync();
 
     protected override void Refresh()
@@ -52,8 +119,22 @@ public sealed partial class DashboardViewModel : PageViewModel
         var report = _app.Report;
         HasProducts = report.Rows.Count > 0;
         OnPropertyChanged(nameof(Currency));
+        OnPropertyChanged(nameof(ShopName));
+        OnPropertyChanged(nameof(DateLine));
 
         var t = report.Totals;
+        HeroValue = Display.Num(t.StockValue);
+        BoughtText = Display.Num(t.BoughtTotal);
+        SoldText = Display.Num(t.SoldTotal);
+        Recovery = DistributionBuilder.Recovery(report);
+        RecoveryPercent = (int)(Recovery * 100);
+        BalanceText = Display.Num(t.Balance);
+        BalanceKind = Display.SignKind(t.Balance);
+        ProfitText = Display.Num(t.Profit);
+        ProfitKind = Display.SignKind(t.Profit);
+        ProfitIcon = t.Profit >= 0 ? "trend-up" : "trend-down";
+        ProductCountText = Display.Num(t.ProductCount);
+
         Kpis.Clear();
         if (HasProducts)
         {
@@ -80,6 +161,23 @@ public sealed partial class DashboardViewModel : PageViewModel
         foreach (var r in top)
         {
             StockBars.Add(new BarItem(r.Product.Name, r.Product.Color, Display.Num(r.StockValue), Math.Max(0.02, (double)(r.StockValue / max))));
+        }
+
+        Slices.Clear();
+        foreach (var s in DistributionBuilder.Slices(report))
+        {
+            Slices.Add(s);
+        }
+
+        var week = ActivityBuilder.Week(_app.Db, _app.Clock.Today);
+        WeekHasActivity = week.HasActivity;
+        WeekSalesText = Display.Num(week.SalesTotal);
+        WeekPurchasesText = Display.Num(week.PurchasesTotal);
+        WeekDays.Clear();
+        for (var i = 0; i < week.Days.Count; i++)
+        {
+            var d = week.Days[i];
+            WeekDays.Add(new DayBarItem(d.Label, week.Ratio(d.Sales), week.Ratio(d.Purchases), i == week.Days.Count - 1, Display.Num(d.Sales), Display.Num(d.Purchases)));
         }
 
         Recent.Clear();

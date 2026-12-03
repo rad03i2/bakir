@@ -65,7 +65,13 @@ public static class ActivityBuilder
 }
 
 /// <summary>شريحة في رسم توزيع قيمة المخزون.</summary>
-public sealed record StockSlice(string Name, string Color, decimal Value, double Fraction);
+public sealed record StockSlice(string Name, string Color, decimal Value, double Fraction)
+{
+    /// <summary>«71%» — نسبة الشريحة للعرض (بأرقام لاتينية دائماً).</summary>
+    public string PercentText => ((int)Math.Round(Fraction * 100, MidpointRounding.AwayFromZero)).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    public string ValueText => Display.Num(Value);
+}
 
 public static class DistributionBuilder
 {
@@ -142,7 +148,15 @@ public enum TypeFilter
 public sealed record TransactionFilter(TypeFilter Type = TypeFilter.All, string? ProductId = null, string Query = "");
 
 /// <summary>حركات يوم واحد: <see cref="Net"/> = مبيعات اليوم − مشترياته.</summary>
-public sealed record TransactionGroup(DateOnly Date, string Label, IReadOnlyList<TransactionItem> Items, decimal Net);
+public sealed record TransactionGroup(DateOnly Date, string Label, IReadOnlyList<TransactionItem> Items, decimal Net)
+{
+    /// <summary>صافي اليوم بإشارة صريحة: «+391,000» أو «−250,950».</summary>
+    public string NetText => (Net > 0 ? "+" : Net < 0 ? "−" : "") + Display.Num(Math.Abs(Net));
+
+    public string NetKind => Display.SignKind(Net);
+
+    public string CountText => Display.Num(Items.Count);
+}
 
 public static class TransactionList
 {

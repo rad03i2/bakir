@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:conv="using:Makhzan.App.Converters"
+             xmlns:vm="using:Makhzan.Presentation"
+             xmlns:pages="using:Makhzan.Presentation.Pages"
+             mc:Ignorable="d" d:DesignWidth="1060" d:DesignHeight="700"
+             x:Class="Makhzan.App.Views.TransactionsView"
+             x:DataType="pages:TransactionsViewModel">
+    <Grid Classes="pageIn" RowDefinitions="Auto,Auto,*" Margin="36,6,36,28" MaxWidth="1240">
+        <!-- ===== شريط الأدوات ===== -->
+        <Grid ColumnDefinitions="Auto,230,*,Auto" ColumnSpacing="12">
+            <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="16" Padding="4" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <RadioButton Classes="seg" GroupName="txf" IsChecked="{Binding IsAll}" Width="84" Content="الكل"/>
+                    <RadioButton Classes="seg purchase" GroupName="txf" IsChecked="{Binding IsBuy}" Width="84" Content="شراء"/>
+                    <RadioButton Classes="seg sale" GroupName="txf" IsChecked="{Binding IsSell}" Width="84" Content="بيع"/>
+                </StackPanel>
+            </Border>
+            <ComboBox Grid.Column="1" Classes="field" ItemsSource="{Binding ProductFilters}" SelectedItem="{Binding Product}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="pages:ProductFilterItem"><TextBlock Text="{Binding Name}"/></DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Border Grid.Column="2" Classes="search">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <c:PhIcon Kind="magnifying-glass" Size="20" Foreground="{DynamicResource InkFaint}" VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="1" Classes="bare" Text="{Binding Search}" Watermark="صنف، زبون، ملاحظة…" FontSize="14.5"/>
+                    <Button Grid.Column="2" Classes="mk icon" Width="28" Height="28" CornerRadius="9" IsVisible="{Binding Search, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Command="{Binding ClearSearchCommand}" ToolTip.Tip="مسح">
+                        <c:PhIcon Kind="x" Size="15"/>
+                    </Button>
+                </Grid>
+            </Border>
+            <Button Grid.Column="3" Classes="mk outline" Height="46" Command="{Binding ExportCommand}" ToolTip.Tip="تصدير الحركات إلى Excel">
+                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="file-csv" Size="19"/><TextBlock Text="تصدير Excel"/></StackPanel>
+            </Button>
+        </Grid>
+
+        <TextBlock Grid.Row="1" Classes="caption" Text="{Binding Summary}" Margin="6,14,0,12"/>
+
+        <!-- ===== الحركات مجمّعة حسب اليوم (قائمة مُفرَّغة سريعة حتى مع آلاف الحركات) ===== -->
+        <Border Grid.Row="2" Classes="card" ClipToBounds="True" IsVisible="{Binding HasItems}">
+            <ItemsControl ItemsSource="{Binding Flat}" Margin="8,6">
+                <ItemsControl.Template>
+                    <ControlTemplate>
+                        <ScrollViewer Classes="page"><ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}"/></ScrollViewer>
+                    </ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.DataTemplates>
+                    <!-- رأس اليوم -->
+                    <DataTemplate DataType="vm:TransactionGroup">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" Margin="14,18,14,6">
+                            <TextBlock Classes="sub" Text="{Binding Label}" FontSize="15"/>
+                            <Border Grid.Column="1" Classes="badge"><TextBlock Classes="num" Text="{Binding CountText}"/></Border>
+                            <Rectangle Grid.Column="2" Classes="sep" VerticalAlignment="Center" Margin="6,0"/>
+                            <TextBlock Grid.Column="3" Classes="num bold" Text="{Binding NetText}" Tag="{Binding NetKind}"/>
+                        </Grid>
+                    </DataTemplate>
+                    <!-- حركة -->
+                    <DataTemplate DataType="vm:TransactionItem">
+                        <Border Classes="row" Padding="14,10" Margin="0,1">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="16">
+                                <Border Classes="iconTile" Tag="{Binding TileKind}">
+                                    <c:PhIcon Kind="{Binding IconKind}" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock Classes="sub" Text="{Binding ProductName}" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                                        <Border Classes="badge" Tag="{Binding Kind}"><TextBlock Text="{Binding TypeText}"/></Border>
+                                    </StackPanel>
+                                    <TextBlock Classes="caption" Text="{Binding Sub}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" MinWidth="130">
+                                    <TextBlock Classes="num bold" Text="{Binding SignedTotal}" Tag="{Binding Kind}" FontSize="16"/>
+                                    <TextBlock Classes="num caption" Text="{Binding QtyPrice}"/>
+                                </StackPanel>
+                                <StackPanel Classes="actions" Grid.Column="3" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <Button Classes="mk icon" ToolTip.Tip="تعديل" Command="{Binding $parent[ItemsControl].((pages:TransactionsViewModel)DataContext).EditCommand}" CommandParameter="{Binding}">
+                                        <c:PhIcon Kind="pencil-simple" Size="20"/>
+                                    </Button>
+                                    <Button Classes="mk icon dangerIcon" ToolTip.Tip="حذف" Command="{Binding $parent[ItemsControl].((pages:TransactionsViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}">
+                                        <c:PhIcon Kind="trash" Size="20"/>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.DataTemplates>
+            </ItemsControl>
+        </Border>
+
+        <Border Grid.Row="2" Classes="card" Padding="48" IsVisible="{Binding !HasItems}" VerticalAlignment="Top">
+            <StackPanel Spacing="14" HorizontalAlignment="Center">
+                <Border Width="84" Height="84" CornerRadius="28" Background="{DynamicResource PurchaseSoft}" HorizontalAlignment="Center">
+                    <c:PhIcon Kind="receipt-fill" Size="42" Foreground="{DynamicResource Purchase}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Classes="h2" Text="لا توجد حركات" HorizontalAlignment="Center"/>
+                <TextBlock Classes="soft" Text="سجّل أول عملية شراء أو بيع من الأزرار أعلى الصفحة." HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

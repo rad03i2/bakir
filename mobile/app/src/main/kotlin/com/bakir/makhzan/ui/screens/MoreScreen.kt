@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -63,8 +65,17 @@ class MoreActions(
 
 private val HPad = 18.dp
 
+/** رقم النسخة الحقيقي من الحزمة (versionName في build.gradle.kts) — لا نص مكتوب باليد يتقادم. */
 @Composable
-fun MoreScreen(state: AppState, dataPath: String, actions: MoreActions, modifier: Modifier = Modifier, version: String = "0.2.0", listState: LazyListState = rememberLazyListState()) {
+private fun rememberAppVersion(): String {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0.3.0"
+    }
+}
+
+@Composable
+fun MoreScreen(state: AppState, dataPath: String, actions: MoreActions, modifier: Modifier = Modifier, version: String = rememberAppVersion(), listState: LazyListState = rememberLazyListState()) {
     val c = Mk.c
     var shop by rememberSaveable(state.db.settings.shopName) { mutableStateOf(state.db.settings.shopName) }
     var cur by rememberSaveable(state.db.settings.currency) { mutableStateOf(state.db.settings.currency) }

@@ -1,0 +1,183 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Makhzan.App.Controls">
+    <!-- ========== النافذة والنصوص ========== -->
+    <Style Selector="Window">
+        <Setter Property="FontFamily" Value="{DynamicResource Plex}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Background" Value="{DynamicResource Bg}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+    </Style>
+    <Style Selector="TextBlock.h1">
+        <Setter Property="FontSize" Value="28"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="LineHeight" Value="38"/>
+    </Style>
+    <Style Selector="TextBlock.h2">
+        <Setter Property="FontSize" Value="21"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="LineHeight" Value="30"/>
+    </Style>
+    <Style Selector="TextBlock.title">
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="LineHeight" Value="24"/>
+    </Style>
+    <Style Selector="TextBlock.sub">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="TextBlock.caption">
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Foreground" Value="{DynamicResource InkSoft}"/>
+        <Setter Property="LineHeight" Value="18"/>
+    </Style>
+    <Style Selector="TextBlock.faint">
+        <Setter Property="Foreground" Value="{DynamicResource InkFaint}"/>
+    </Style>
+    <Style Selector="TextBlock.soft">
+        <Setter Property="Foreground" Value="{DynamicResource InkSoft}"/>
+    </Style>
+    <Style Selector="TextBlock.bold">
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+    <!-- الأرقام: دائماً من اليسار لليمين كي لا تنقلب إشارة السالب في سياق RTL -->
+    <Style Selector="TextBlock.num">
+        <Setter Property="FlowDirection" Value="LeftToRight"/>
+        <!-- «Left» في سياق RTL = جهة البداية (اليمين بصرياً): أرقام الأعمدة تصطف مع عناوينها -->
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
+    <Style Selector="TextBlock.pos"><Setter Property="Foreground" Value="{DynamicResource Sale}"/></Style>
+    <Style Selector="TextBlock.neg"><Setter Property="Foreground" Value="{DynamicResource Neg}"/></Style>
+    <Style Selector="TextBlock[Tag=pos]"><Setter Property="Foreground" Value="{DynamicResource Sale}"/></Style>
+    <Style Selector="TextBlock[Tag=neg]"><Setter Property="Foreground" Value="{DynamicResource Neg}"/></Style>
+    <Style Selector="TextBlock[Tag=sell]"><Setter Property="Foreground" Value="{DynamicResource Sale}"/></Style>
+    <Style Selector="TextBlock[Tag=warn]"><Setter Property="Foreground" Value="{DynamicResource Warn}"/></Style>
+    <Style Selector="TextBlock[Tag=brand]"><Setter Property="Foreground" Value="{DynamicResource Brand}"/></Style>
+
+    <!-- ========== البطاقات ========== -->
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="{DynamicResource Surface}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource OutlineSoft}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="22"/>
+        <Setter Property="BoxShadow" Value="{DynamicResource CardShadow}"/>
+    </Style>
+    <Style Selector="Border.tile">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+        <Setter Property="CornerRadius" Value="14"/>
+    </Style>
+
+    <!-- مربع أيقونة ملوّن (للحركات والإجراءات) -->
+    <Style Selector="Border.iconTile">
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="44"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+    </Style>
+    <Style Selector="Border.iconTile[Tag=sale]"><Setter Property="Background" Value="{DynamicResource SaleSoft}"/></Style>
+    <Style Selector="Border.iconTile[Tag=purchase]"><Setter Property="Background" Value="{DynamicResource PurchaseSoft}"/></Style>
+    <Style Selector="Border.iconTile[Tag=brand]"><Setter Property="Background" Value="{DynamicResource BrandSoft}"/></Style>
+    <Style Selector="Border.iconTile[Tag=warn]"><Setter Property="Background" Value="{DynamicResource WarnSoft}"/></Style>
+    <Style Selector="Border.iconTile[Tag=neg]"><Setter Property="Background" Value="{DynamicResource NegSoft}"/></Style>
+    <Style Selector="Border.iconTile[Tag=sale] c|PhIcon"><Setter Property="Foreground" Value="{DynamicResource Sale}"/></Style>
+    <Style Selector="Border.iconTile[Tag=purchase] c|PhIcon"><Setter Property="Foreground" Value="{DynamicResource Purchase}"/></Style>
+    <Style Selector="Border.iconTile[Tag=brand] c|PhIcon"><Setter Property="Foreground" Value="{DynamicResource Brand}"/></Style>
+    <Style Selector="Border.iconTile[Tag=warn] c|PhIcon"><Setter Property="Foreground" Value="{DynamicResource Warn}"/></Style>
+    <Style Selector="Border.iconTile[Tag=neg] c|PhIcon"><Setter Property="Foreground" Value="{DynamicResource Neg}"/></Style>
+
+    <!-- ========== الشارات ========== -->
+    <Style Selector="Border.badge">
+        <Setter Property="CornerRadius" Value="20"/>
+        <Setter Property="Padding" Value="10,3"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.badge TextBlock">
+        <Setter Property="FontSize" Value="11.5"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource InkSoft}"/>
+        <Setter Property="LineHeight" Value="16"/>
+    </Style>
+    <Style Selector="Border.badge Ellipse"><Setter Property="Fill" Value="{DynamicResource InkSoft}"/></Style>
+    <Style Selector="Border.badge[Tag=ok]"><Setter Property="Background" Value="{DynamicResource SaleSoft}"/></Style>
+    <Style Selector="Border.badge[Tag=ok] TextBlock"><Setter Property="Foreground" Value="{DynamicResource Sale}"/></Style>
+    <Style Selector="Border.badge[Tag=ok] Ellipse"><Setter Property="Fill" Value="{DynamicResource Sale}"/></Style>
+    <Style Selector="Border.badge[Tag=low]"><Setter Property="Background" Value="{DynamicResource WarnSoft}"/></Style>
+    <Style Selector="Border.badge[Tag=low] TextBlock"><Setter Property="Foreground" Value="{DynamicResource Warn}"/></Style>
+    <Style Selector="Border.badge[Tag=low] Ellipse"><Setter Property="Fill" Value="{DynamicResource Warn}"/></Style>
+    <Style Selector="Border.badge[Tag=out]"><Setter Property="Background" Value="{DynamicResource NegSoft}"/></Style>
+    <Style Selector="Border.badge[Tag=out] TextBlock"><Setter Property="Foreground" Value="{DynamicResource Neg}"/></Style>
+    <Style Selector="Border.badge[Tag=out] Ellipse"><Setter Property="Fill" Value="{DynamicResource Neg}"/></Style>
+    <Style Selector="Border.badge[Tag=buy]"><Setter Property="Background" Value="{DynamicResource PurchaseSoft}"/></Style>
+    <Style Selector="Border.badge[Tag=buy] TextBlock"><Setter Property="Foreground" Value="{DynamicResource Purchase}"/></Style>
+    <Style Selector="Border.badge[Tag=sell]"><Setter Property="Background" Value="{DynamicResource SaleSoft}"/></Style>
+    <Style Selector="Border.badge[Tag=sell] TextBlock"><Setter Property="Foreground" Value="{DynamicResource Sale}"/></Style>
+    <Style Selector="Border.badge.neutral">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+    </Style>
+
+    <Style Selector="Border.avatar">
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="44"/>
+        <Setter Property="CornerRadius" Value="13"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.avatar > TextBlock">
+        <Setter Property="FontSize" Value="19"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="LineHeight" Value="26"/>
+    </Style>
+    <Style Selector="Border.row">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.12"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+    </Style>
+    <Style Selector="StackPanel.actions">
+        <Setter Property="Opacity" Value="0.5"/>
+        <Setter Property="Transitions">
+            <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15"/></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.row:pointerover StackPanel.actions"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="TextBlock.th">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource InkFaint}"/>
+    </Style>
+
+    <Style Selector="Rectangle.sep">
+        <Setter Property="Height" Value="1"/>
+        <Setter Property="Fill" Value="{DynamicResource OutlineSoft}"/>
+    </Style>
+    <Style Selector="Rectangle.vsep">
+        <Setter Property="Width" Value="1"/>
+        <Setter Property="Fill" Value="{DynamicResource OutlineSoft}"/>
+    </Style>
+
+    <!-- مؤشر التمرير أنحف -->
+    <Style Selector="ScrollViewer.page">
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="AllowAutoHide" Value="True"/>
+    </Style>
+
+    <!-- حركة ظهور الصفحات -->
+    <Style Selector="ToolTip">
+        <Setter Property="Background" Value="{DynamicResource Ink}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Bg}"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="FontSize" Value="12.5"/>
+    </Style>
+</Styles>

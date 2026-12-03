@@ -1,0 +1,31 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Makhzan.App.App"
+             RequestedThemeVariant="Default">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Makhzan/Styles/Tokens.axaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+    <Application.Styles>
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Light" Accent="#0F766E" RegionColor="#FFFFFF" ErrorText="#E11D48"
+                                       BaseHigh="#0E1B2C" BaseMediumHigh="#33475B" BaseMedium="#5A6B80" BaseMediumLow="#8A99AB" BaseLow="#DDE3EB"
+                                       AltHigh="#FFFFFF" ChromeLow="#F0F3F7" ChromeMediumLow="#F0F3F7" ChromeMedium="#E9EDF3" ChromeHigh="#DDE3EB"
+                                       ListLow="#F0F3F7" ListMedium="#DDF3EF"/>
+                <ColorPaletteResources x:Key="Dark" Accent="#2DD4BF" RegionColor="#111A27" ErrorText="#FB7185"
+                                       BaseHigh="#EAF0F8" BaseMediumHigh="#C5D1E0" BaseMedium="#9AABC0" BaseMediumLow="#6F8099" BaseLow="#263550"
+                                       AltHigh="#111A27" ChromeLow="#172233" ChromeMediumLow="#172233" ChromeMedium="#1C293C" ChromeHigh="#263550"
+                                       ListLow="#172233" ListMedium="#12332F"/>
+            </FluentTheme.Palettes>
+        </FluentTheme>
+        <StyleInclude Source="avares://Makhzan/Styles/Base.axaml"/>
+        <StyleInclude Source="avares://Makhzan/Styles/Buttons.axaml"/>
+        <StyleInclude Source="avares://Makhzan/Styles/Inputs.axaml"/>
+        <StyleInclude Source="avares://Makhzan/Styles/Nav.axaml"/>
+        <StyleInclude Source="avares://Makhzan/Styles/Overlay.axaml"/>
+    </Application.Styles>
+</Application>

@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Makhzan.Core.Tests", "tests
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Makhzan.Presentation.Tests", "tests\Makhzan.Presentation.Tests\Makhzan.Presentation.Tests.csproj", "{572785C6-0D34-445A-85EC-B66784983AAF}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Makhzan.App.Tests", "tests\Makhzan.App.Tests\Makhzan.App.Tests.csproj", "{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -87,6 +89,18 @@ Global
 		{572785C6-0D34-445A-85EC-B66784983AAF}.Release|x64.Build.0 = Release|Any CPU
 		{572785C6-0D34-445A-85EC-B66784983AAF}.Release|x86.ActiveCfg = Release|Any CPU
 		{572785C6-0D34-445A-85EC-B66784983AAF}.Release|x86.Build.0 = Release|Any CPU
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}.Debug|x64.Build.0 = Debug|Any CPU
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}.Debug|x86.Build.0 = Debug|Any CPU
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}.Release|x64.ActiveCfg = Release|Any CPU
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}.Release|x64.Build.0 = Release|Any CPU
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}.Release|x86.ActiveCfg = Release|Any CPU
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -97,5 +111,6 @@ Global
 		{16D26B1F-4098-46B6-AE6F-A4B70D32AC86} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{97E6C46B-945C-4E51-9FF0-82FD47036967} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{572785C6-0D34-445A-85EC-B66784983AAF} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{3247F3AA-9173-4B53-9CF0-541DB4C2A0C7} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

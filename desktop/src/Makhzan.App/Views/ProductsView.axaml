@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:conv="using:Makhzan.App.Converters"
+             xmlns:vm="using:Makhzan.Presentation"
+             xmlns:pages="using:Makhzan.Presentation.Pages"
+             mc:Ignorable="d" d:DesignWidth="1060" d:DesignHeight="700"
+             x:Class="Makhzan.App.Views.ProductsView"
+             x:DataType="pages:ProductsViewModel">
+    <Grid Classes="pageIn" RowDefinitions="Auto,*" Margin="36,6,36,28" MaxWidth="1240">
+        <Border Classes="card" ClipToBounds="True" IsVisible="{Binding HasItems}" Grid.Row="1">
+            <Grid RowDefinitions="Auto,*">
+                <Border Padding="22,14" Background="{DynamicResource SurfaceAlt}">
+                    <Grid ColumnDefinitions="2.4*,1.2*,1.2*,1.2*,1.2*,1.6*,100" ColumnSpacing="12">
+                        <TextBlock Classes="th" Text="الصنف"/>
+                        <TextBlock Grid.Column="1" Classes="th" Text="سعر الشراء"/>
+                        <TextBlock Grid.Column="2" Classes="th" Text="سعر البيع"/>
+                        <TextBlock Grid.Column="3" Classes="th" Text="في الباليتة"/>
+                        <TextBlock Grid.Column="4" Classes="th" Text="حد التنبيه"/>
+                        <TextBlock Grid.Column="5" Classes="th" Text="المتوفر"/>
+                    </Grid>
+                </Border>
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding Items}" Margin="8,6">
+                    <ItemsControl.Template>
+                        <ControlTemplate>
+                            <ScrollViewer Classes="page"><ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}"/></ScrollViewer>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ProductItem">
+                            <Border Classes="row" Padding="14,11" Margin="0,1">
+                                <Grid ColumnDefinitions="2.4*,1.2*,1.2*,1.2*,1.2*,1.6*,100" ColumnSpacing="12">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <Border Classes="avatar" Background="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}, ConverterParameter=soft}">
+                                            <TextBlock Text="{Binding Initial}" Foreground="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}, ConverterParameter=text}"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Classes="sub" Text="{Binding Name}" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Classes="caption" Text="{Binding Unit}" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Grid.Column="1" Classes="num" Text="{Binding BuyPrice}" VerticalAlignment="Center" FontWeight="Medium"/>
+                                    <TextBlock Grid.Column="2" Classes="num" Text="{Binding SellPrice}" VerticalAlignment="Center" FontWeight="Medium"/>
+                                    <TextBlock Grid.Column="3" Classes="num soft" Text="{Binding PerPallet}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="4" Classes="num soft" Text="{Binding MinStock}" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <TextBlock Classes="num bold" Text="{Binding Available}" FontSize="15" VerticalAlignment="Center"/>
+                                        <Border Classes="badge" Tag="{Binding StatusKind}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <Ellipse Width="6" Height="6" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding StatusText}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                    <StackPanel Classes="actions" Grid.Column="6" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Button Classes="mk icon" ToolTip.Tip="تعديل" Command="{Binding $parent[ItemsControl].((pages:ProductsViewModel)DataContext).EditCommand}" CommandParameter="{Binding}">
+                                            <c:PhIcon Kind="pencil-simple" Size="20"/>
+                                        </Button>
+                                        <Button Classes="mk icon dangerIcon" ToolTip.Tip="حذف" Command="{Binding $parent[ItemsControl].((pages:ProductsViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}">
+                                            <c:PhIcon Kind="trash" Size="20"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Classes="card" Padding="48" IsVisible="{Binding !HasItems}" VerticalAlignment="Top">
+            <StackPanel Spacing="14" HorizontalAlignment="Center">
+                <Border Width="84" Height="84" CornerRadius="28" Background="{DynamicResource BrandSoft}" HorizontalAlignment="Center">
+                    <c:PhIcon Kind="tag-fill" Size="42" Foreground="{DynamicResource Brand}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Classes="h2" Text="لا توجد أصناف" HorizontalAlignment="Center"/>
+                <TextBlock Classes="soft" Text="أضف أصنافك مع أسعارها الافتراضية ليسهل تسجيل الحركات." HorizontalAlignment="Center"/>
+                <Button Classes="mk primary" Command="{Binding NewCommand}" HorizontalAlignment="Center" Margin="0,8,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="صنف جديد"/></StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

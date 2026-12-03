@@ -44,6 +44,9 @@ public sealed partial class TransactionsViewModel : PageViewModel
     /// <summary>الحركات مجمّعة حسب اليوم (الأحدث أولاً).</summary>
     public ObservableCollection<TransactionGroup> Groups { get; } = [];
 
+    /// <summary>قائمة مسطّحة للعرض المُفرَّغ (virtualized): رأس كل يوم (<see cref="TransactionGroup"/>) يتبعه حركاته (<see cref="TransactionItem"/>).</summary>
+    public ObservableCollection<object> Flat { get; } = [];
+
     public ObservableCollection<ProductFilterItem> ProductFilters { get; } = [];
 
     public bool IsAll
@@ -75,6 +78,9 @@ public sealed partial class TransactionsViewModel : PageViewModel
     partial void OnProductChanged(ProductFilterItem? value) => Refresh();
 
     partial void OnSearchChanged(string value) => Refresh();
+
+    [RelayCommand]
+    private void ClearSearch() => Search = "";
 
     [RelayCommand]
     private Task NewAsync() => _flows.NewTransactionAsync(TransactionType.Buy);
@@ -118,9 +124,15 @@ public sealed partial class TransactionsViewModel : PageViewModel
             }
 
             Groups.Clear();
+            Flat.Clear();
             foreach (var g in TransactionList.Groups(_app.Db, filter, _app.Clock.Today))
             {
                 Groups.Add(g);
+                Flat.Add(g);
+                foreach (var item in g.Items)
+                {
+                    Flat.Add(item);
+                }
             }
 
             HasItems = Items.Count > 0;

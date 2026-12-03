@@ -300,6 +300,26 @@ public class TransactionsPageTests
     }
 
     [Fact]
+    public async Task Flat_list_interleaves_day_headers_with_their_items_and_search_can_be_cleared()
+    {
+        var t = await TestApp.CreateAsync(demo: true);
+        var page = t.Page<TransactionsViewModel>(PageId.Transactions);
+
+        Assert.Equal(page.Groups.Count + page.Items.Count, page.Flat.Count);
+        Assert.IsType<TransactionGroup>(page.Flat[0]);
+        var expected = page.Groups.SelectMany(g => new object[] { g }.Concat(g.Items)).ToList();
+        Assert.Equal(expected, page.Flat.ToList());
+
+        page.Search = "لا يوجد أبداً";
+        Assert.Empty(page.Flat);
+        Assert.False(page.HasItems);
+        page.ClearSearchCommand.Execute(null);
+        Assert.Equal("", page.Search);
+        Assert.Equal(expected.Count, page.Flat.Count);
+        Assert.True(page.HasItems);
+    }
+
+    [Fact]
     public async Task List_is_sorted_newest_first_and_refreshes_after_changes()
     {
         var t = await TestApp.CreateAsync(demo: true);

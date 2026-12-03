@@ -1,20 +1,26 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Makhzan</AssemblyName>
     <RootNamespace>Makhzan.App</RootNamespace>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <NoWarn>$(NoWarn);CA1515;CA1812;CA1822;CA1002;CA1707;CA1716;CA1031;CA1001</NoWarn>
+    <!-- أخطاء الربط تظهر وقت الترجمة لا وقت التشغيل -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <NoWarn>$(NoWarn);CA1515;CA1812;CA1822;CA1002;CA1707;CA1716;CA1031;CA1001;CA2227;CA1056;CA1054;CA1724</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
     <ProjectReference Include="..\Makhzan.Presentation\Makhzan.Presentation.csproj" />
-    <Resource Include="Assets\icon.ico" />
-    <Resource Include="Assets\logo.png" />
+    <!-- الخط والشعار يُضمَّنان داخل الملف التنفيذي -->
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+    <AvaloniaResource Include="Assets\logo.png" />
+    <InternalsVisibleTo Include="Makhzan.App.Tests" />
   </ItemGroup>
 
   <!-- نشر: ملف exe واحد يعمل بلا تثبيت .NET (dotnet publish -c Release -r win-x64) -->
@@ -23,6 +29,9 @@
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- كود مُترجَم مسبقاً: يقلّل زمن الإقلاع الأول بشكل ملحوظ (يُبنى من لينكس أيضاً) -->
+    <PublishReadyToRun>true</PublishReadyToRun>
     <DebugType>none</DebugType>
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
 </Project>

@@ -1,0 +1,246 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Makhzan.App.Controls">
+    <!-- ========== حقول الإدخال ========== -->
+    <Style Selector="TextBox.field">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="1.5"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="MinHeight" Value="48"/>
+        <Setter Property="Padding" Value="14,0"/>
+        <Setter Property="FontSize" Value="14.5"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource Brand}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource BrandSoft}"/>
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Ink}"/>
+    </Style>
+    <Style Selector="TextBox.field:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}"/>
+    </Style>
+    <Style Selector="TextBox.field:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Brand}"/>
+    </Style>
+    <Style Selector="TextBox.field.error /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource Neg}"/>
+        <Setter Property="Background" Value="{DynamicResource NegSoft}"/>
+    </Style>
+    <Style Selector="TextBox.field /template/ TextBlock#PART_Watermark">
+        <Setter Property="Foreground" Value="{DynamicResource InkFaint}"/>
+    </Style>
+    <Style Selector="TextBox.field /template/ Border#PART_BorderElement">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.15"/>
+                <BrushTransition Property="Background" Duration="0:0:0.15"/>
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <!-- بحث: بلا إطار داخل حاوية -->
+    <Style Selector="TextBox.bare">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource Brand}"/>
+    </Style>
+    <Style Selector="TextBox.bare:pointerover /template/ Border#PART_BorderElement, TextBox.bare:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="TextBox.bare /template/ TextBlock#PART_Watermark">
+        <Setter Property="Foreground" Value="{DynamicResource InkFaint}"/>
+    </Style>
+
+    <Style Selector="TextBlock.label">
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource InkSoft}"/>
+        <Setter Property="Margin" Value="4,0,0,6"/>
+    </Style>
+    <Style Selector="TextBlock.error">
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Foreground" Value="{DynamicResource Neg}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Margin" Value="4,5,0,0"/>
+    </Style>
+
+    <!-- حاوية بحث -->
+    <Style Selector="Border.search">
+        <Setter Property="Background" Value="{DynamicResource Surface}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="MinHeight" Value="46"/>
+        <Setter Property="Padding" Value="14,0"/>
+    </Style>
+    <Style Selector="Border.search:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brand}"/>
+    </Style>
+
+    <!-- التاريخ: صيغة 2026-12-02 وزر بأيقونة تقويم -->
+    <Style Selector="CalendarDatePicker.field">
+        <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        <Setter Property="MinHeight" Value="48"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="FlowDirection" Value="LeftToRight"/>
+        <Setter Property="SelectedDateFormat" Value="Custom"/>
+        <Setter Property="CustomDateFormatString" Value="yyyy-MM-dd"/>
+        <Setter Property="FontSize" Value="14.5"/>
+    </Style>
+    <Style Selector="CalendarDatePicker.field /template/ Border#Background">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="1.5"/>
+        <Setter Property="CornerRadius" Value="14"/>
+    </Style>
+    <Style Selector="CalendarDatePicker.field:pointerover /template/ Border#Background">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}"/>
+    </Style>
+    <Style Selector="CalendarDatePicker.field:focus-within /template/ Border#Background">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brand}"/>
+    </Style>
+    <Style Selector="CalendarDatePicker.field /template/ TextBox#PART_TextBox">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="MinHeight" Value="44"/>
+        <Setter Property="Padding" Value="14,0,4,0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="CalendarDatePicker.field /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="CalendarDatePicker.field /template/ Button#PART_Button">
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="44"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{DynamicResource InkSoft}"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="Transparent" CornerRadius="12">
+                    <c:PhIcon Kind="calendar-blank" Size="21" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!-- نافذة التقويم: من اليمين لليسار وبحواف مدوّرة -->
+    <Style Selector="Calendar">
+        <Setter Property="FlowDirection" Value="RightToLeft"/>
+        <Setter Property="Background" Value="{DynamicResource Surface}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="Padding" Value="8"/>
+    </Style>
+
+    <!-- قائمة اختيار (Flyout) -->
+    <Style Selector="FlyoutPresenter.mk">
+        <Setter Property="Background" Value="{DynamicResource Surface}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="Padding" Value="6"/>
+    </Style>
+    <Style Selector="ListBoxItem.pick">
+        <Setter Property="Padding" Value="10,8"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="ListBoxItem.pick:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+    </Style>
+    <Style Selector="ListBoxItem.pick:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource BrandSoft}"/>
+    </Style>
+    <!-- ===== قائمة منسدلة ===== -->
+    <Style Selector="ComboBox.field">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="1.5"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="MinHeight" Value="48"/>
+        <Setter Property="Padding" Value="14,0"/>
+        <Setter Property="FontSize" Value="14.5"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="ComboBox.field:pointerover /template/ Border#Background">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}"/>
+    </Style>
+    <Style Selector="ComboBox.field:focus-visible /template/ Border#Background, ComboBox.field:dropdownopen /template/ Border#Background">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Brand}"/>
+    </Style>
+    <Style Selector="ComboBoxItem">
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="12,10"/>
+        <Setter Property="Margin" Value="4,1"/>
+    </Style>
+
+    <!-- ===== أقراص الألوان ===== -->
+    <Style Selector="ListBox.swatches">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.swatches ListBoxItem">
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Margin" Value="1.5,2"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Ring" Width="37" Height="37" CornerRadius="19" BorderThickness="2.5" BorderBrush="Transparent" Background="Transparent" Padding="3">
+                    <Border.Transitions><Transitions><BrushTransition Property="BorderBrush" Duration="0:0:0.15"/></Transitions></Border.Transitions>
+                    <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"/>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.swatches ListBoxItem:pointerover /template/ Border#Ring"><Setter Property="BorderBrush" Value="{DynamicResource Outline}"/></Style>
+    <Style Selector="ListBox.swatches ListBoxItem:selected /template/ Border#Ring"><Setter Property="BorderBrush" Value="{DynamicResource Ink}"/></Style>
+
+    <!-- ===== أقراص الوحدات ===== -->
+    <Style Selector="ListBox.units">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.units ListBoxItem">
+        <Setter Property="Padding" Value="14,6"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Chip" CornerRadius="16" Padding="{TemplateBinding Padding}" Background="{DynamicResource SurfaceAlt}">
+                    <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="0:0:0.15"/></Transitions></Border.Transitions>
+                    <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"/>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.units ListBoxItem /template/ ContentPresenter#PART_ContentPresenter, ListBox.units ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBox.units ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.units ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBox.swatches ListBoxItem /template/ ContentPresenter#PART_ContentPresenter, ListBox.swatches ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBox.swatches ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.swatches ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ListBox.units ListBoxItem:pointerover /template/ Border#Chip"><Setter Property="Background" Value="{DynamicResource OutlineSoft}"/></Style>
+    <Style Selector="ListBox.units ListBoxItem:selected /template/ Border#Chip"><Setter Property="Background" Value="{DynamicResource BrandSoft}"/></Style>
+    <Style Selector="ListBox.units ListBoxItem:selected, ListBox.units ListBoxItem:selected:pointerover"><Setter Property="Foreground" Value="{DynamicResource Brand}"/></Style>
+    <Style Selector="ListBox.units ListBoxItem:selected:pointerover /template/ Border#Chip"><Setter Property="Background" Value="{DynamicResource BrandSoft}"/></Style>
+</Styles>

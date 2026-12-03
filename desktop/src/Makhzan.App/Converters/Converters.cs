@@ -1,101 +1,77 @@
 using System.Globalization;
-using System.Windows;
-using System.Windows.Data;
-using System.Windows.Media;
-using Makhzan.Core.Logic;
+using Avalonia;
+using Avalonia.Data.Converters;
+using Avalonia.Media;
+using Avalonia.Styling;
 
 namespace Makhzan.App.Converters;
 
-/// <summary>"#rrggbb" → فرشاة.</summary>
-public sealed class HexToBrushConverter : IValueConverter
+/// <summary>"#rrggbb" ← فرشاة. المعامل "soft" لخلفية شفافة للصورة الرمزية، و"text" للون نص مقروء في السمتين.</summary>
+public sealed class HexBrushConverter : IValueConverter
 {
-    private static readonly Dictionary<string, Brush> Cache = [];
+    public static readonly HexBrushConverter Instance = new();
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        var hex = value as string;
-        if (string.IsNullOrWhiteSpace(hex))
+        var color = value is string s && Color.TryParse(s, out var c) ? c : Colors.Gray;
+        var dark = Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
+        return (parameter as string) switch
         {
-            return Brushes.Gray;
-        }
-
-        if (!Cache.TryGetValue(hex, out var brush))
-        {
-            try
-            {
-                brush = (Brush)new BrushConverter().ConvertFromInvariantString(hex)!;
-                brush.Freeze();
-            }
-            catch (FormatException)
-            {
-                brush = Brushes.Gray;
-            }
-
-            Cache[hex] = brush;
-        }
-
-        return brush;
-    }
-
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
-}
-
-/// <summary>إشارة الرقم (1 / 0 / -1) → لون النص (أخضر / عادي / أحمر).</summary>
-public sealed class SignToBrushConverter : IValueConverter
-{
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        (value is int s ? s : 0) switch
-        {
-            > 0 => Application.Current.Resources["PosBrush"],
-            < 0 => Application.Current.Resources["NegBrush"],
-            _ => Application.Current.Resources["InkBrush"],
+            "soft" => new SolidColorBrush(Color.FromArgb((byte)(dark ? 56 : 51), color.R, color.G, color.B)),
+            "text" => new SolidColorBrush(Mix(color, dark ? Colors.White : Colors.Black, dark ? 0.25 : 0.32)),
+            _ => new SolidColorBrush(color),
         };
+    }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+
+    private static Color Mix(Color a, Color b, double t) => Color.FromRgb(
+        (byte)(a.R + ((b.R - a.R) * t)), (byte)(a.G + ((b.G - a.G) * t)), (byte)(a.B + ((b.B - a.B) * t)));
 }
 
-/// <summary>حالة المخزون → لون الشارة. المعامل "bg" للخلفية، وإلا للنص.</summary>
-public sealed class StatusToBrushConverter : IValueConverter
+/// <summary>نسبة (0..1) × المعامل ← قيمة بالبكسل (أطوال الأعمدة وعرض الأشرطة).</summary>
+public sealed class RatioConverter : IValueConverter
 {
+    public static readonly RatioConverter Instance = new();
+
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        var bg = parameter as string == "bg";
-        var key = value is StockStatus s ? s switch
-        {
-            StockStatus.Ok => bg ? "PosBgBrush" : "PosBrush",
-            StockStatus.Low => bg ? "WarnBgBrush" : "WarnBrush",
-            StockStatus.Out or StockStatus.Negative => bg ? "NegBgBrush" : "NegBrush",
-            _ => bg ? "Surface2Brush" : "Ink2Brush",
-        } : "Ink2Brush";
-        return Application.Current.Resources[key];
+        var ratio = value is double d ? d : 0;
+        var max = parameter is string s && double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var m) ? m : 1;
+        return Math.Max(0, Math.Min(1, ratio)) * max;
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>نص فارغ/null → مخفي، غير ذلك ظاهر (لرسائل الأخطاء).</summary>
-public sealed class NullOrEmptyToCollapsedConverter : IValueConverter
+/// <summary>نص لون الحالة ("pos"/"neg"/"zero") ← فرشاة اللون المناسب.</summary>
+public sealed class KindBrushConverter : IValueConverter
 {
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        string.IsNullOrEmpty(value as string) ? Visibility.Collapsed : Visibility.Visible;
+    public static readonly KindBrushConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var key = (value as string) switch
+        {
+            "pos" or "ok" or "sale" => "Sale",
+            "neg" or "out" => "Neg",
+            "low" or "warn" => "Warn",
+            "buy" or "purchase" => "Purchase",
+            _ => "Ink",
+        };
+        return Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out var brush) ? brush : Brushes.Gray;
+    }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>العكس: true → مخفي.</summary>
-public sealed class InverseBoolToVisibilityConverter : IValueConverter
+/// <summary>نوع الإشارة ("pos"/"neg"/"zero") ← نوع مربع الأيقونة ("sale"/"neg"/"brand").</summary>
+public sealed class TileKindConverter : IValueConverter
 {
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is true ? Visibility.Collapsed : Visibility.Visible;
+    public static readonly TileKindConverter Instance = new();
 
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
-}
-
-/// <summary>true → ظاهر (بديل مباشر لـ BooleanToVisibilityConverter ليكون كل شيء في مكان واحد).</summary>
-public sealed class BoolToVisibilityConverter : IValueConverter
-{
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is true ? Visibility.Visible : Visibility.Collapsed;
+        (value as string) switch { "pos" => "sale", "neg" => "neg", _ => "brand" };
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }

@@ -17,13 +17,27 @@ public static class Display
         _ => "بدون حركة",
     };
 
+    /// <summary>ok / low / out / none: يحدد لون الشارات في الواجهة.</summary>
+    public static string StatusKind(StockStatus s) => s switch
+    {
+        StockStatus.Ok => "ok",
+        StockStatus.Low => "low",
+        StockStatus.Out or StockStatus.Negative => "out",
+        _ => "none",
+    };
+
+    /// <summary>pos / neg / zero: يحدد لون الأرقام (أخضر/أحمر/عادي).</summary>
+    public static string SignKind(decimal v) => Sign(v) switch { > 0 => "pos", < 0 => "neg", _ => "zero" };
+
     public static string TypeText(TransactionType t) => t == TransactionType.Buy ? "شراء" : "بيع";
 
     /// <summary>
-    /// يعزل نصاً (تاريخ، نسبة...) كي يُعرض من اليسار لليمين داخل جملة عربية. بدونه تنقلب مجموعات الأرقام:
+    /// يجعل نصاً (تاريخ، وقت...) يُعرض من اليسار لليمين داخل جملة عربية. بدونه تنقلب مجموعات الأرقام:
     /// «2026-12-02» تصير «02-12-2026» لأن الأرقام بعد حرف عربي تُعامل كأرقام عربية والشرطة تفصلها (UAX#9).
+    /// نستعمل علامتي LRM قبله وRLM بعده، لا العزل LRI/PDI، لأن محرك نصوص Avalonia (ويندوز) يتجاهل العزل،
+    /// أما RLM بعده فيمنع اندماجه مع أي مقطع لاتيني يليه (يبقى الترتيب المنطقي عند القراءة من اليمين).
     /// </summary>
-    public static string Ltr(string text) => "\u2066" + text + "\u2069";
+    public static string Ltr(string text) => "\u200E" + text + "\u200F";
 
     /// <summary>أول حرف أو رقم من الاسم (لصورة الصنف الرمزية): «بطل 500ml» ← «ب».</summary>
     public static string Initial(string name)

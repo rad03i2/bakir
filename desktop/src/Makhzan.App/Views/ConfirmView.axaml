@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:s="using:Makhzan.App.Services"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="500"
+             x:Class="Makhzan.App.Views.ConfirmView"
+             x:DataType="s:ConfirmViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding OkCommand}"/>
+    </UserControl.KeyBindings>
+    <Grid>
+        <Border Classes="scrim"/>
+        <Border Classes="dialog" Width="440" Padding="30">
+            <StackPanel Spacing="20">
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                    <Border Classes="iconTile" Tag="neg" IsVisible="{Binding IsDanger}"><c:PhIcon Kind="trash-fill" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <Border Classes="iconTile" Tag="brand" IsVisible="{Binding IsPrimary}"><c:PhIcon Kind="info-fill" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <TextBlock Classes="title" Text="{Binding Message}" TextWrapping="Wrap" MaxWidth="300" VerticalAlignment="Center" LineHeight="26"/>
+                </StackPanel>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <Button x:Name="OkButton" Classes="mk" Classes.danger="{Binding IsDanger}" Classes.primary="{Binding IsPrimary}" Command="{Binding OkCommand}" HorizontalAlignment="Stretch" MinHeight="48" Content="{Binding OkText}"/>
+                    <Button Grid.Column="1" Classes="mk tonal" Command="{Binding CancelCommand}" HorizontalAlignment="Stretch" MinHeight="48" Content="إلغاء"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:conv="using:Makhzan.App.Converters"
+             xmlns:ed="using:Makhzan.Presentation.Editors"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="760"
+             x:Class="Makhzan.App.Views.ProductEditorView"
+             x:DataType="ed:ProductEditorViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding SaveCommand}"/>
+    </UserControl.KeyBindings>
+    <Grid>
+        <Border Classes="scrim"/>
+        <Border Classes="dialog" Width="560" Padding="30">
+            <StackPanel Spacing="20">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <Border Classes="iconTile" Tag="brand"><c:PhIcon Kind="tag-fill" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <TextBlock Grid.Column="1" Classes="h2" Text="{Binding Title}" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Classes="mk icon" Command="{Binding CancelCommand}" ToolTip.Tip="إغلاق (Esc)"><c:PhIcon Kind="x" Size="18"/></Button>
+                </Grid>
+
+                <StackPanel>
+                    <TextBlock Classes="label" Text="اسم الصنف"/>
+                    <TextBox x:Name="NameBox" Classes="field" Classes.error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding Name}" Watermark="مثال: بطل 500ml"/>
+                    <TextBlock Classes="error" Text="{Binding NameError}" IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="الوحدة"/>
+                        <TextBox Classes="field" Text="{Binding Unit}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="العدد في الباليتة (اختياري)"/>
+                        <TextBox Classes="field" Text="{Binding PerPalletText}" FlowDirection="LeftToRight" Watermark="0"/>
+                    </StackPanel>
+                </Grid>
+                <ListBox Classes="units" ItemsSource="{x:Static ed:ProductEditorViewModel.Units}" SelectedItem="{Binding Unit}" Margin="0,-8,0,0"/>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="سعر الشراء الافتراضي"/>
+                        <TextBox Classes="field" Text="{Binding BuyPriceText}" FlowDirection="LeftToRight" Watermark="0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="سعر البيع الافتراضي"/>
+                        <TextBox Classes="field" Text="{Binding SellPriceText}" FlowDirection="LeftToRight" Watermark="0"/>
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel>
+                    <TextBlock Classes="label" Text="تنبيه عند نزول المتوفر إلى (اختياري)"/>
+                    <TextBox Classes="field" Text="{Binding MinStockText}" FlowDirection="LeftToRight" Watermark="0" MaxWidth="260" HorizontalAlignment="Left"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Classes="label" Text="اللون"/>
+                    <ListBox Classes="swatches" ItemsSource="{x:Static ed:ProductEditorViewModel.Palette}" SelectedItem="{Binding Color}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Ellipse Fill="{Binding Converter={x:Static conv:HexBrushConverter.Instance}}"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,6,0,0">
+                    <Button Classes="mk primary" Command="{Binding SaveCommand}" HorizontalAlignment="Stretch" MinHeight="50">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check" Size="19"/><TextBlock Text="حفظ"/></StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Classes="mk tonal" Command="{Binding CancelCommand}" MinHeight="50" Padding="26,0" Content="إلغاء"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

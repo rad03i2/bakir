@@ -137,5 +137,19 @@ public class ChartsTests
         Assert.Equal(600m, g[0].Net);
         Assert.Equal(-1000m, g[1].Net);
         Assert.Single(TransactionList.Groups(db, new TransactionFilter(TypeFilter.Buy), Today));
+
+        // نصوص العرض الجاهزة للواجهة (إشارة صريحة، ولون حسب الإشارة، وعدد الحركات)
+        Assert.Equal(new[] { "+600", "−1,000", "+100" }, g.Select(x => x.NetText).ToArray());
+        Assert.Equal(new[] { "pos", "neg", "pos" }, g.Select(x => x.NetKind).ToArray());
+        Assert.Equal(new[] { "2", "1", "1" }, g.Select(x => x.CountText).ToArray());
+    }
+
+    [Fact]
+    public void Slice_texts_round_the_percentage_and_group_the_value()
+    {
+        Assert.Equal("71%", new StockSlice("أ", "#0f766e", 1234m, 0.7142).PercentText);
+        Assert.Equal("1,234", new StockSlice("أ", "#0f766e", 1234m, 0.7142).ValueText);
+        Assert.Equal("0%", new StockSlice("ب", "#0f766e", 0m, 0.0).PercentText);
+        Assert.Equal("100%", new StockSlice("ج", "#0f766e", 5m, 1.0).PercentText);
     }
 }

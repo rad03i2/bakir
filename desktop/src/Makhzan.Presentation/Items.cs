@@ -24,7 +24,13 @@ public sealed class InventoryRowItem(InventoryRow row)
     public int ProfitSign => Display.Sign(Row.Profit);
     public StockStatus Status => Row.Status;
     public string StatusText => Display.StatusText(Row.Status);
+    public string StatusKind => Display.StatusKind(Row.Status);
+    public string BalanceKind => Display.SignKind(Row.Balance);
+    public string ProfitKind => Display.SignKind(Row.Profit);
     public string Initial => Display.Initial(Row.Product.Name);
+
+    /// <summary>سطر الأسعار تحت الاسم: «شراء 833 · بيع 930».</summary>
+    public string PriceLine => $"شراء {AvgBuy}  ·  بيع {AvgSell}";
 
     /// <summary>نسبة المتوفر من المشترى (0..1) لشريط المستوى.</summary>
     public double Fill => Row.BoughtQty <= 0 ? 0 : Math.Clamp(Math.Round((double)(Row.Available / Row.BoughtQty), 6), 0, 1);
@@ -45,6 +51,16 @@ public sealed class TransactionItem(Transaction tx, Product? product)
     public string PriceText => Display.Num(Model.Price);
     public string TotalText => Display.Num(Model.Total);
 
+    /// <summary>إجمالي بإشارة: + للبيع و − للشراء.</summary>
+    public string SignedTotal => (IsBuy ? "−" : "+") + TotalText;
+
+    /// <summary>buy / sell: يحدد لون الشارة والأيقونة.</summary>
+    public string Kind => IsBuy ? "buy" : "sell";
+
+    public string TileKind => IsBuy ? "purchase" : "sale";
+    public string IconKind => IsBuy ? "arrow-down-left" : "arrow-up-right";
+    public string QtyPrice => $"{QtyText} × {PriceText}";
+
     public string Sub => string.Join(" · ", new[] { Display.Ltr(DateText), Model.Party, Model.Note }.Where(s => !string.IsNullOrWhiteSpace(s)));
 }
 
@@ -62,4 +78,6 @@ public sealed class ProductItem(InventoryRow row)
     public string Available => Display.Num(row.Available);
     public StockStatus Status => row.Status;
     public string StatusText => Display.StatusText(row.Status);
+    public string StatusKind => Display.StatusKind(row.Status);
+    public string Initial => Display.Initial(Model.Name);
 }
