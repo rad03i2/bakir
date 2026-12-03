@@ -8,6 +8,7 @@
 spec/      المتجهات الذهبية (vectors.json) + generate.js — مصدر الحقيقة لأرقام الحسابات
 desktop/   حل .NET:  Core (منطق) ← Presentation (ViewModels) ← App (Avalonia)  + tests/ (Core, Presentation, App.Tests)
 mobile/    Gradle:  :shared (منطق + عرض بلغة Kotlin نقية) ← :app (Compose)
+supabase/  الباكند السحابي: migrations (SQL) + دوال Edge (Deno) + اختبارات + AGENT_PROMPT.md — عقد الـAPI في supabase/README.md
 design/    أصول التصميم المشتركة: خط IBM Plex Sans Arabic + أيقونات Phosphor — build-assets.py يولّد ملفات التطبيقين
 tools/     montage.py — يضمّ لقطات الشاشة جنباً إلى جنب للمراجعة البصرية
 scripts/   test-all.sh و release.sh
@@ -30,6 +31,8 @@ releases/  ملفات exe و APK الجاهزة + SHA256SUMS.txt
 dotnet test desktop/Makhzan.sln  # C# فقط (تشمل اختبارات الواجهة وتلتقط صوراً)
 (cd mobile && ./gradlew :shared:test :app:testDebugUnitTest)   # Kotlin فقط
 python3 design/build-assets.py   # يعيد توليد الخط والأيقونات للتطبيقين (يحتاج npm مرة واحدة داخل design/)
+supabase/tests/run_local.sh      # الباكند: الهجرات مرتين + 117 فحص SQL + setup_all + الصيانة + اختبار دخاني على محاكي (PostgreSQL محلي + deno)
+supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql بعد أي تعديل على migrations/
 ```
 متطلبات: .NET 10 SDK، JDK 17+، Android SDK (`ANDROID_HOME`، منصة 36 وbuild-tools 35)، node.
 الإصدار في مكانين يجب أن يتطابقا: `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
@@ -70,6 +73,13 @@ python3 design/build-assets.py   # يعيد توليد الخط والأيقون
 - ملف البيانات: ويندوز `%APPDATA%\Makhzan\data.json` (أو `MAKHZAN_DATA_DIR`)، أندرويد `files/data.json`. ملف تالف = لا نكتب فوقه أبداً.
 - تفضيل المظهر (تلقائي/فاتح/داكن) في ويندوز: `ui.json` بجانب البيانات.
 - منع الكمية السالبة (`Ledger.ProductGoingNegative`) عند الإضافة/التعديل/الحذف، ومنع حذف صنف عليه حركات.
+
+## الباكند (Supabase)
+- **العقد:** `supabase/README.md` هو مرجع الـAPI بين الباكند والتطبيقين (الدوال، الصلاحيات، بروتوكول المزامنة، قواعد العميل). أي تغيير في السلوك يُحدَّث فيه وفي التطبيقين معاً.
+- كل الجداول في مخطط `app` الخاص؛ التطبيقان يستدعيان دوال `public.api_*` فقط (RPC). **مفتاح `service_role` وكلمات المرور وسرّ `CRON_SECRET` لا تدخل التطبيقين ولا المستودع ولا أي تقرير.**
+- تغيير المخطط = ملف هجرة جديد **قابل لإعادة التشغيل** (بلا `drop`) ثم `supabase/build_setup.sh` و`supabase/tests/run_local.sh`.
+- منطق الأرصدة (الدين السابق + المبيعات الآجلة + الزيادات − التسديدات − الخصومات، FIFO، أيام التأخير) و`normalize_phone` يُطبَّقان في SQL وC# وKotlin بنتائج متطابقة؛ أضف أي تغيير إلى المتجهات الذهبية.
+- تجربة الإعداد على المشروع الحقيقي تتم بـ`supabase/AGENT_PROMPT.md` (وكيل متصفح) ثم تقريره؛ لا تعدّل لوحة Supabase يدوياً دون توثيق ذلك في README.
 
 ## ملاحظات بيئة السحابة
 - Maven Central يردّ 429 أحياناً: أعد المحاولة، أو أضف مرآة `maven-central.storage-download.googleapis.com` في `~/.gradle/init.d`.

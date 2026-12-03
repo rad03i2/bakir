@@ -1,0 +1,10 @@
+# إعداد Supabase CLI (اختياري — يُستعمل عند النشر بالأمر supabase functions deploy).
+# الدالتان تتحققان من الهوية بنفسهما، لذلك يُعطَّل فحص JWT على البوابة
+# (المشاريع الجديدة تستعمل مفاتيح توقيع غير متماثلة فيرفض الفحص القديم التوكنات الصحيحة).
+project_id = "makhzan"
+
+[functions.admin-users]
+verify_jwt = false
+
+[functions.send-reminders]
+verify_jwt = false
