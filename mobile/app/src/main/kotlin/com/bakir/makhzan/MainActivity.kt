@@ -1,18 +1,39 @@
 package com.bakir.makhzan
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import com.bakir.makhzan.ui.MakhzanApp
 
 class MainActivity : ComponentActivity() {
-    private val vm: MakhzanViewModel by viewModels()
+    private val vm: MakhzanViewModel get() = (application as MakhzanApplication).vm
+
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        AndroidNotifier.ensureChannels(this)
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent { MakhzanApp(vm) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppForeground.visible = true
+        vm.refreshNow() // عند العودة للتطبيق: التقط ما فات فوراً
+    }
+
+    override fun onStop() {
+        AppForeground.visible = false
+        super.onStop()
     }
 }

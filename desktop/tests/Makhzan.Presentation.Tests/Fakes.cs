@@ -81,6 +81,13 @@ internal sealed class FakeDialogs : IDialogService
     }
 }
 
+internal sealed class FakeSystemNotifier : ISystemNotifier
+{
+    public List<(string Title, string Body)> Items { get; } = [];
+
+    public void Notify(string title, string body) => Items.Add((title, body));
+}
+
 internal sealed class FakeLauncher : ILauncher
 {
     public List<string> Urls { get; } = [];
@@ -148,7 +155,7 @@ internal sealed class TestApp
     /// <summary>عمليات مستقلة عن الصفحات (لاختبار الحركات مباشرة).</summary>
     public Workflows Flows => new(App, Dialogs, Notes, new Messaging(App, Launcher), Launcher, Shell);
 
-    public static async Task<TestApp> CreateAsync(bool demo = false, MeInfo? me = null, InMemoryCloud? server = null)
+    public static async Task<TestApp> CreateAsync(bool demo = false, MeInfo? me = null, InMemoryCloud? server = null, ISystemNotifier? system = null)
     {
         var store = new InMemoryStore();
         var notes = new FakeNotifier();
@@ -167,7 +174,7 @@ internal sealed class TestApp
         {
             self!.LoggedOut = true;
             return Task.CompletedTask;
-        });
+        }, system);
         if (demo)
         {
             await app.CommitAsync(db => SampleData.AddTo(db, app.Now, app.Clock.Today));

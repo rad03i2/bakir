@@ -130,7 +130,7 @@ class ScreensTest {
     private val noTransactions = TransactionsActions({}, {})
     private val noCustomers = CustomerActions({}, {}, {}, {}, {})
     private val noDetail = CustomerDetailActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {})
-    private val noMore = MoreActions({}, {}, {}, {}, {}, {}, {}, {}, {})
+    private val noMore = MoreActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
     @Composable
     private fun Host(dark: Boolean = false, content: @Composable () -> Unit) = MakhzanTheme(dark = dark) {
@@ -366,12 +366,15 @@ class ScreensTest {
             }
         }
         rule.onNodeWithText("المزامنة السحابية").assertIsDisplayed()
-        rule.onNodeWithText("تحديث التطبيق").assertIsDisplayed()
         rule.onAllNodesWithText("بيانات المحل").assertCountEquals(0)
         rule.onAllNodesWithText("تصدير", substring = true).assertCountEquals(0)
         shot("more-1")
         scrollTo(4)
+        rule.onNodeWithText("الإشعارات والعمل في الخلفية").assertIsDisplayed()
         shot("more-2")
+        scrollTo(5)
+        rule.onNodeWithText("تحديث التطبيق").assertIsDisplayed()
+        shot("more-3")
     }
 
     // ------------------------------------------------------------ النماذج

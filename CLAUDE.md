@@ -27,7 +27,8 @@ releases/  ملفات exe و APK الجاهزة + SHA256SUMS.txt
 ## أوامر
 ```bash
 ./scripts/test-all.sh            # كل الاختبارات
-./scripts/release.sh             # يبني releases/Makhzan-<ver>-windows-x64.exe و .apk
+./scripts/release.sh             # يبني المثبّت Makhzan-win-Setup.exe (Velopack) وملفات التحديث والنسخة المحمولة و .apk (يحتاج vpk)
+./scripts/publish-release.sh "ملاحظات"   # ينشر Release على GitHub ليظهر التحديث في التطبيقين (يلزم gh)
 dotnet test desktop/Makhzan.sln  # C# فقط (تشمل اختبارات الواجهة وتلتقط صوراً)
 (cd mobile && ./gradlew :shared:test :app:testDebugUnitTest)   # Kotlin فقط
 python3 design/build-assets.py   # يعيد توليد الخط والأيقونات للتطبيقين (يحتاج npm مرة واحدة داخل design/)
@@ -35,7 +36,7 @@ supabase/tests/run_local.sh      # الباكند: الهجرات مرتين + 1
 supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql بعد أي تعديل على migrations/
 ```
 متطلبات: .NET 10 SDK، JDK 17+، Android SDK (`ANDROID_HOME`، منصة 36 وbuild-tools 35)، node.
-الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.4.0؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
+الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.5.0؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
 
 ## اختبارات الواجهة (تعمل كلها على لينكس)
 - **ويندوز / Avalonia**: `desktop/tests/Makhzan.App.Tests` يفتح `MainWindow` الحقيقي بلا شاشة (Avalonia.Headless + Skia).
@@ -66,6 +67,15 @@ supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql ب
   أخضر للبيع `#059669`، نيلي للشراء `#4F46E5`، أحمر للسالب `#E11D48`، برتقالي للتنبيه `#D97706`، وسمة داكنة كاملة.
 - المكوّنات: بطاقات مدوّرة بظل ناعم، شارات ملونة، أقراص أيقونات، شريط مستوى للمخزون، حوارات كطبقات داخل النافذة، إشعارات منبثقة، حركة ظهور قصيرة.
 - أي تغيير بصري في تطبيق يُقابَل بنظيره في الآخر ما أمكن، ويُراجع بلقطة شاشة قبل الالتزام.
+
+## المزامنة اللحظية والإشعارات والتحديث (0.5.0)
+- **المزامنة**: `SyncEngine` فيه دورة كاملة (`SyncAsync`: هوية + رفع + سحب + بصمة) ودورة **سريعة** (`SyncFastAsync`/`syncFast`: رفع + سحب فقط، والهوية والبصمة بمهلة 60/120 ثانية). `SyncCoordinator` (نسختان متطابقتان) يرفع بعد ~30ms من كل تعديل ثم يبثّ إشارة، ويسحب فوراً عند إشارة من جهاز آخر؛ وسحب احتياطي كل 20ث (5ث إن انقطع الوقت الفعلي).
+- **الوقت الفعلي**: `RealtimeClient` (C# عبر `ClientWebSocket`، وKotlin عبر `RawWebSocket` بلا مكتبات) على قناة Broadcast **عامة** باسم `makhzan-<shopId>` بالمفتاح العام نفسه — لا إعداد في الباكند ولا بيانات في الرسالة (اسم المرسل وعدد التغييرات فقط).
+  الخادم لا يقيّد القنوات العامة؛ سريّة المعرّف (UUID) هي الحماية، والبيانات تُسحب دائماً عبر RPC بصلاحيات المستخدم.
+- **ملاحظة سباق**: وسم التعديل للرفع يسبق ظهور السجل في `Db` داخل قفل الحفظ؛ لذلك لا يمسح المحرك علامة سجل «ناقص» إلا بعد غيابه في 3 دورات مختلفة (اختبار `LiveSync` يضغط 20 تعديلاً متتالياً).
+- **الإشعارات**: `ChangeNotifier` (C# و Kotlin بنصوص متطابقة) يحوّل `report.Incoming` إلى إشعارات بحسب `Access.CanSee`. ويندوز: `PopupNotifier` (نافذة منبثقة) + أيقونة الشريط + إغلاق النافذة يخفيها (`HideOnClose`) + `SingleInstance` توقظ النسخة المخفية. أندرويد: `SyncService` (خدمة أمامية `specialUse`) + `AndroidNotifier` + `BootReceiver`؛ والمحرك (`MakhzanViewModel`) يعيش في `MakhzanApplication` لا في ViewModel.
+- **التحديث**: ويندوز المثبَّت بـ Velopack (`VelopackApp.Run()` أول `Main`، `GithubSource`) والمحمول بالطريقة القديمة؛ أندرويد `UpdateChecker`. أصول الإصدار: `Makhzan-win-Setup.exe`، `*-full.nupkg`، `releases.win.json`، `Makhzan-<ver>-windows-x64.exe` (للنسخ المحمولة القديمة)، `Makhzan-<ver>.apk`، `SHA256SUMS.txt`.
+  ملفات `releases/` الثنائية الجديدة لا تُرفع إلى git (تُنشر على GitHub Releases) — انظر `.gitignore`.
 
 ## قواعد البيانات
 - لا يُخزَّن أي رقم مشتق (المتوفر، الأرباح...): يُحسب من الحركات.

@@ -21,6 +21,24 @@ public partial class MainWindow : Window
         }, RoutingStrategies.Tunnel);
     }
 
+    /// <summary>true (في التطبيق الحقيقي): إغلاق النافذة يخفيها في شريط المهام ويبقى البرنامج يستقبل التغييرات؛ الخروج من القائمة بجانب الساعة.</summary>
+    public bool HideOnClose { get; set; }
+
+    /// <summary>الخروج الفعلي (من أيقونة الشريط).</summary>
+    public bool ExitRequested { get; set; }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        if (HideOnClose && !ExitRequested && DataContext is MainViewModel { ShowShell: true })
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         // Ctrl+F: ركّز على حقل البحث في الصفحة الحالية

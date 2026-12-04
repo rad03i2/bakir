@@ -32,7 +32,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator
 
     public ShellViewModel(
         AppModel app, IDialogService dialogs, INotificationService notify, AppInfo info, ICloud cloud, SyncCoordinator sync,
-        ILauncher launcher, IUpdateService updates, Func<Task> logout)
+        ILauncher launcher, IUpdateService updates, Func<Task> logout, ISystemNotifier? systemNotifier = null, IStartupService? startup = null)
     {
         _app = app;
         Sync = sync;
@@ -51,10 +51,18 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator
             [PageId.Customers] = _customers,
             [PageId.Trucks] = _trucks,
             [PageId.Users] = _users,
-            [PageId.More] = new MoreViewModel(app, sync, Update, dialogs, info, logout),
+            [PageId.More] = new MoreViewModel(app, sync, Update, dialogs, info, logout, startup),
         };
         RebuildNav();
         app.Changed += OnAppChanged;
+        sync.ChangesReceived += (changes, by) =>
+        {
+            foreach (var n in ChangeNotifier.Describe(app, changes, by))
+            {
+                notify.Show(n.OneLine);
+                systemNotifier?.Notify(n.Title, n.Body);
+            }
+        };
     }
 
     public SyncCoordinator Sync { get; }

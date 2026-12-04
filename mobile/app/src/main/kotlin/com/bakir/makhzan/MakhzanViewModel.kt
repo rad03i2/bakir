@@ -1,8 +1,6 @@
 package com.bakir.makhzan
 
 import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import com.bakir.makhzan.core.cloud.CloudConfig
 import com.bakir.makhzan.core.cloud.CloudErrorKind
 import com.bakir.makhzan.core.cloud.CloudException
@@ -15,6 +13,8 @@ import com.bakir.makhzan.core.cloud.PermissionCatalog
 import com.bakir.makhzan.core.cloud.ReminderSettings
 import com.bakir.makhzan.core.cloud.ShopPatch
 import com.bakir.makhzan.core.cloud.SupabaseCloud
+import com.bakir.makhzan.core.cloud.RawWebSocket
+import com.bakir.makhzan.core.cloud.RealtimeClient
 import com.bakir.makhzan.core.cloud.SyncEngine
 import com.bakir.makhzan.core.cloud.SyncOptions
 import com.bakir.makhzan.core.cloud.UrlConnectionTransport
@@ -30,7 +30,9 @@ import com.bakir.makhzan.core.storage.DataCorruptedException
 import com.bakir.makhzan.core.storage.FileDatabaseStore
 import com.bakir.makhzan.presentation.AppModel
 import com.bakir.makhzan.presentation.AppState
+import com.bakir.makhzan.presentation.ChangeNotifier
 import com.bakir.makhzan.presentation.ComposedMessage
+import com.bakir.makhzan.presentation.IncomingChanges
 import com.bakir.makhzan.presentation.CustomerForm
 import com.bakir.makhzan.presentation.CustomerFormLogic
 import com.bakir.makhzan.presentation.CustomerFormResult
@@ -93,7 +95,10 @@ data class UsersUi(val items: List<UserItem> = emptyList(), val loading: Boolean
  * والكتابة إلى القرص والمزامنة على مجرى الإدخال/الإخراج كي لا تتجمد الواجهة. التطبيق يعمل دون اتصال على نسخته المحلية
  * ويزامن تلقائياً عند توفر الإنترنت.
  */
-class MakhzanViewModel(application: Application) : AndroidViewModel(application) {
+class MakhzanViewModel(private val application: Application) {
+    /** نطاق التطبيق (لا الشاشة): تستمر المزامنة والإشعارات حتى لو أُغلقت الواجهة. */
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
+
     private val _boot = MutableStateFlow<Boot>(Boot.Loading)
     val boot: StateFlow<Boot> = _boot.asStateFlow()
 
@@ -136,7 +141,7 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
     val deviceCode: String get() = model?.syncState?.deviceCode?.ifEmpty { null } ?: "-"
 
     init {
-        viewModelScope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
             try {
                 // نفس المسار والصيغة في الإصدارات السابقة (files/data.json): التحديث فوقها يحفظ البيانات.
                 val m = AppModel.load(FileDatabaseStore(dir), SystemClock(), syncStore)
@@ -177,7 +182,7 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         _session.value = Session.SignedOut(busy = true)
-        viewModelScope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
             try {
                 cloud.login(login.trim(), password)
                 onLoggedIn(cloud.me()) // يتأكد أنه عضو فعّال (وإلا AccountDisabled)
@@ -204,7 +209,7 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
     fun resolveAdopt(upload: Boolean) {
         val m = model ?: return
         _askAdopt.value = false
-        viewModelScope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
             if (upload) m.adoptLocalData() else m.wipe()
             enterApp()
         }
@@ -214,19 +219,35 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
         val m = model ?: return
         coordinator?.stop()
         val engine = SyncEngine(cloud, m, m.syncState, syncStore, SyncOptions("أندرويد", "android", BuildConfig.VERSION_NAME))
-        val co = SyncCoordinator(engine, m, viewModelScope)
+        val co = SyncCoordinator(
+            engine, m, scope,
+            realtimeFactory = { shop ->
+                RealtimeClient(scope, ::RawWebSocket, RealtimeClient.urlFor(CloudConfig.PRODUCTION), RealtimeClient.channelFor(shop), m.db.deviceId)
+            },
+        )
         coordinator = co
-        viewModelScope.launch { co.ui.collect { _sync.value = it } }
-        viewModelScope.launch { co.authLost.collect { onAuthLost(it) } }
-        viewModelScope.launch { co.rejected.collect { notify("رفض الخادم $it تعديلاً (خارج صلاحياتك) وأُعيدت نسخة الخادم", isError = true) } }
+        scope.launch { co.incoming.collect { onIncoming(it) } }
+        scope.launch { co.ui.collect { _sync.value = it } }
+        scope.launch { co.authLost.collect { onAuthLost(it) } }
+        scope.launch { co.rejected.collect { notify("رفض الخادم $it تعديلاً (خارج صلاحياتك) وأُعيدت نسخة الخادم", isError = true) } }
         _session.value = Session.SignedIn
         co.start()
+        SyncService.start(application) // خدمة أمامية: تبقي القناة اللحظية حيّة والتطبيق في الخلفية
+    }
+
+    /** وصل تغيير من جهاز/مستخدم آخر: إشعار داخل التطبيق، وإشعار نظام إن كان التطبيق في الخلفية. */
+    private fun onIncoming(i: IncomingChanges) {
+        val st = model?.state?.value ?: return
+        for (n in ChangeNotifier.describe(st, i.changes, i.by)) {
+            if (AppForeground.visible) notify(n.oneLine) else AndroidNotifier.change(application, n.title, n.body)
+        }
     }
 
     /** الجلسة انتهت (نبقي البيانات والتعديلات المعلّقة)، أو عُطِّل الحساب (تُمسح البيانات). */
     private fun onAuthLost(e: CloudException) {
         coordinator?.stop()
-        viewModelScope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
+            SyncService.stop(application)
             if (e.kind == CloudErrorKind.AccountDisabled) {
                 cloud.logout()
                 model?.wipe()
@@ -237,7 +258,8 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
 
     fun logout() {
         coordinator?.stop()
-        viewModelScope.launch(Dispatchers.IO) {
+        SyncService.stop(application)
+        scope.launch(Dispatchers.IO) {
             cloud.logout()
             model?.wipe()
             _users.value = UsersUi()
@@ -245,21 +267,26 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** عند العودة للتطبيق: سحب سريع فوراً. */
+    fun refreshNow() {
+        coordinator?.pullNow()
+    }
+
     fun syncNow(full: Boolean = false) {
         val co = coordinator ?: return
-        viewModelScope.launch(Dispatchers.IO) { co.syncNow(full) }
+        scope.launch(Dispatchers.IO) { co.syncNow(full) }
     }
 
     // ------------------------------------------------------------ عام
     private fun commit(change: (Database) -> Database) {
         val m = model ?: return
-        viewModelScope.launch(Dispatchers.IO) { m.commit(change)?.let { notify(it, isError = true) } }
+        scope.launch(Dispatchers.IO) { m.commit(change)?.let { notify(it, isError = true) } }
     }
 
     /** يحفظ ثم ينفّذ [after] على المجرى الرئيسي (بعد أن صارت الحالة محدَّثة: لعرض وصل برصيد صحيح). */
     private fun commitThen(change: (Database) -> Database, after: () -> Unit) {
         val m = model ?: return
-        viewModelScope.launch {
+        scope.launch {
             val err = withContext(Dispatchers.IO) { m.commit(change) }
             err?.let { notify(it, isError = true) }
             after()
@@ -398,7 +425,7 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun generateReminders() {
-        viewModelScope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
             try {
                 val n = cloud.generateReminders(false)
                 coordinator?.syncNow()
@@ -410,7 +437,7 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun saveReminderSettings(cfg: ReminderSettings) {
-        viewModelScope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
             try {
                 cloud.updateShop(ShopPatch(reminders = cfg))
                 coordinator?.syncNow()
@@ -424,7 +451,7 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
     // ------------------------------------------------------------ المستخدمون (للمدير)
     fun loadUsers() {
         _users.value = _users.value.copy(loading = true, error = null)
-        viewModelScope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
             try {
                 val list = cloud.listUsers()
                 _users.value = UsersUi(UserItem.sorted(list, model?.access?.me?.userId ?: ""), loading = false, loaded = true)
@@ -470,7 +497,7 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun toggleUser(user: CloudUser, active: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
             try {
                 cloud.updateUser(user.id, com.bakir.makhzan.core.cloud.UserPatch(active = active))
                 notify(if (active) "تم تفعيل الحساب" else "تم تعطيل الحساب")
@@ -483,10 +510,10 @@ class MakhzanViewModel(application: Application) : AndroidViewModel(application)
 
     // ------------------------------------------------------------ التحديث
     fun checkUpdate() {
-        viewModelScope.launch { updates.check() }
+        scope.launch { updates.check() }
     }
 
     fun installUpdate() {
-        viewModelScope.launch { updates.install() }
+        scope.launch { updates.install() }
     }
 }

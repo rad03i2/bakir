@@ -21,4 +21,19 @@ object Launch {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("المخزن", text))
     }
+
+    /** يفتح طلب استثناء التطبيق من توفير البطارية (ليبقى متصلاً)، وإلا إعدادات الإشعارات. */
+    fun backgroundSettings(context: Context) {
+        val pm = context.getSystemService(android.os.PowerManager::class.java)
+        val intent = if (!pm.isIgnoringBatteryOptimizations(context.packageName)) {
+            Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
+        } else {
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
+        try {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: ActivityNotFoundException) {
+            context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
 }

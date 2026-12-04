@@ -2,22 +2,86 @@ using System.Diagnostics;
 using System.Reflection;
 using Makhzan.Core.Updates;
 using Makhzan.Presentation.Updates;
+using Velopack;
+using Velopack.Sources;
 
 namespace Makhzan.App.Services;
 
 /// <summary>
-/// تحديث ويندوز: يبحث عن أحدث إصدار على GitHub، ينزّل ملف exe (ويتحقق من بصمته)، ثم يشغّل سكربتاً صغيراً
-/// ينتظر إغلاق البرنامج ويستبدل الملف الحالي بالجديد ويعيد تشغيله. البيانات في %APPDATA% فلا تتأثر.
+/// تحديث ويندوز. عند التثبيت بالمثبّت (Velopack): يبحث عن أحدث Release على GitHub، ينزّل الفرق فقط (delta) أو الحزمة الكاملة، ثم يطبّقها ويعيد التشغيل
+/// بنفس الصفحة خلال ثوانٍ. وعند التشغيل المحمول القديم (ملف exe منفرد): ينزّل ملف exe الجديد (ويتحقق من بصمته) ويستبدل الملف الحالي عبر سكربت صغير.
+/// البيانات في %APPDATA%\Makhzan فلا تتأثر في الحالتين.
 /// </summary>
-public sealed class WindowsUpdateService(HttpClient http, Action requestExit, string? repo = null) : IUpdateService
+public sealed class WindowsUpdateService : IUpdateService
 {
-    private readonly UpdateChecker _checker = repo is null ? new UpdateChecker(http) : new UpdateChecker(http, repo);
+    private readonly UpdateChecker _checker;
+    private readonly Action _requestExit;
+    private readonly UpdateManager? _velopack;
+    private UpdateInfo? _pending;
 
-    public string CurrentVersion { get; } = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
+    public WindowsUpdateService(HttpClient http, Action requestExit, string? repo = null)
+    {
+        _checker = repo is null ? new UpdateChecker(http) : new UpdateChecker(http, repo);
+        _requestExit = requestExit;
+        try
+        {
+            var mgr = new UpdateManager(new GithubSource($"https://github.com/{repo ?? "rad03i2/bakir"}", null, false));
+            _velopack = mgr.IsInstalled ? mgr : null;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or IOException)
+        {
+            _velopack = null; // خارج مثبّت Velopack (محمول أو أثناء التطوير)
+        }
 
-    public Task<UpdateCheck> CheckAsync(CancellationToken ct = default) => _checker.CheckAsync(CurrentVersion, ct);
+        CurrentVersion = _velopack?.CurrentVersion?.ToString() ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
+    }
+
+    /// <summary>مثبَّت بالمثبّت (تحديث تلقائي بفروقات) أم محمول.</summary>
+    public bool IsInstalled => _velopack is not null;
+
+    public string CurrentVersion { get; }
+
+    public async Task<UpdateCheck> CheckAsync(CancellationToken ct = default)
+    {
+        if (_velopack is null)
+        {
+            return await _checker.CheckAsync(CurrentVersion, ct).ConfigureAwait(false);
+        }
+
+        _pending = await _velopack.CheckForUpdatesAsync().ConfigureAwait(false);
+        if (_pending is null)
+        {
+            return new UpdateCheck(false, null, CurrentVersion);
+        }
+
+        var notes = "";
+        try
+        {
+            notes = (await _checker.CheckAsync(CurrentVersion, ct).ConfigureAwait(false)).Latest?.Notes ?? "";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
+        {
+            // ملاحظات الإصدار اختيارية
+        }
+
+        var v = _pending.TargetFullRelease.Version.ToString();
+        return new UpdateCheck(true, new ReleaseInfo(v, "v" + v, notes, null, null, null, $"https://github.com/rad03i2/bakir/releases/tag/v{v}"), CurrentVersion);
+    }
 
     public async Task DownloadAndInstallAsync(ReleaseInfo release, IProgress<double> progress, CancellationToken ct = default)
+    {
+        if (_velopack is not null && _pending is not null)
+        {
+            await _velopack.DownloadUpdatesAsync(_pending, p => progress.Report(p / 100.0), cancelToken: ct).ConfigureAwait(false);
+            progress.Report(1);
+            _velopack.ApplyUpdatesAndRestart(_pending); // يغلق البرنامج ويطبّق ثم يعيد تشغيله
+            return;
+        }
+
+        await PortableInstallAsync(release, progress, ct).ConfigureAwait(false);
+    }
+
+    private async Task PortableInstallAsync(ReleaseInfo release, IProgress<double> progress, CancellationToken ct)
     {
         var current = Environment.ProcessPath ?? throw new InvalidOperationException("تعذّر تحديد مسار البرنامج");
         var dir = Path.Combine(Path.GetTempPath(), "makhzan-update");
@@ -46,6 +110,6 @@ public sealed class WindowsUpdateService(HttpClient http, Action requestExit, st
             $"start \"\" \"{current}\"\r\n" +
             "del \"%~f0\"\r\n");
         Process.Start(new ProcessStartInfo("cmd.exe", $"/c \"{script}\"") { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden });
-        requestExit();
+        _requestExit();
     }
 }

@@ -88,6 +88,7 @@ class AppModel(
     override val db: Database get() = _state.value.db
     val report: InventoryReport get() = _state.value.report
     val access: Access get() = _state.value.access
+    val me: MeInfo? get() = access.me
 
     /** طابع تعديل جديد: وقت الجهاز + فرق ساعة الخادم، ويزداد دائماً. */
     fun now(): Long = synchronized(lock) {

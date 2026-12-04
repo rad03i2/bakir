@@ -19,7 +19,11 @@ public interface ISyncHost
     void SetMe(MeInfo identity);
 }
 
-public sealed record SyncOptions(string DeviceName, string Platform, string AppVersion, Func<long>? NowMs = null, int PageSize = 1000, int PushChunk = 500);
+/// <param name="IdentityTtlMs">في الدورة السريعة نعيد قراءة الهوية والصلاحيات (api_me) مرة كل هذه المدة فقط.</param>
+/// <param name="VerifyTtlMs">والتحقق بالبصمة (api_stats) مرة كل هذه المدة فقط في الدورة السريعة.</param>
+public sealed record SyncOptions(
+    string DeviceName, string Platform, string AppVersion, Func<long>? NowMs = null, int PageSize = 1000, int PushChunk = 500,
+    long IdentityTtlMs = 60_000, long VerifyTtlMs = 120_000);
 
 public sealed class SyncReport
 {
@@ -31,6 +35,9 @@ public sealed class SyncReport
     public List<string> ChecksumMismatch { get; } = [];
 
     public bool Changed => Added + Updated > 0;
+
+    /// <summary>ما وصل من السحابة في هذه الدورة (سجلات جديدة/معدَّلة/محذوفة من غيرك) لتوليد الإشعارات.</summary>
+    public List<RecordChange> Incoming { get; } = [];
 }
 
 /// <summary>
@@ -42,6 +49,10 @@ public sealed class SyncEngine(ICloud cloud, ISyncHost host, SyncState state, IS
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Func<long> _now = options.NowMs ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
     private bool _registered;
+    private readonly Dictionary<string, (int Count, int Last)> _missing = new(StringComparer.Ordinal);
+    private int _cycle;
+    private long _identityAt = long.MinValue;
+    private long _verifyAt = long.MinValue;
 
     public SyncState State => state;
 
@@ -53,7 +64,7 @@ public sealed class SyncEngine(ICloud cloud, ISyncHost host, SyncState state, IS
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            return await RunAsync(forceFull, ct).ConfigureAwait(false);
+            return await RunAsync(forceFull, fast: false, pull: true, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -61,23 +72,51 @@ public sealed class SyncEngine(ICloud cloud, ISyncHost host, SyncState state, IS
         }
     }
 
-    private async Task<SyncReport> RunAsync(bool forceFull, CancellationToken ct)
+    /// <summary>
+    /// الدورة السريعة (لحظية): ترفع المعلَّق وتسحب الجديد فقط، وتتخطى فحص الهوية والبصمة ما لم تنقضِ مدتاهما (SyncOptions).
+    /// <paramref name="pull"/> = false: رفع فقط (بعد تعديل محلي) لأن ما يصل من غيرك تُطلقه إشارة الوقت الفعلي.
+    /// </summary>
+    public async Task<SyncReport> SyncFastAsync(bool pull = true, CancellationToken ct = default)
+    {
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            return await RunAsync(false, fast: true, pull, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<SyncReport> RunAsync(bool forceFull, bool fast, bool pull, CancellationToken ct)
     {
         var report = new SyncReport();
-        var me = await cloud.MeAsync(ct).ConfigureAwait(false);
-        var access = new Access(me);
-        var fpChanged = state.PermissionsFingerprint.Length > 0 && state.PermissionsFingerprint != access.Fingerprint;
-        state.Me = me;
-        state.PermissionsFingerprint = access.Fingerprint;
-        host.SetClockOffset(me.ServerMs - _now());
-        host.SetMe(me);
-        await WipeInvisibleAsync(access).ConfigureAwait(false);
-
-        if (!_registered || state.DeviceCode.Length == 0)
+        _cycle++;
+        var now = _now();
+        Access access;
+        var fpChanged = false;
+        if (fast && state.Me is not null && _registered && now - _identityAt < options.IdentityTtlMs)
         {
-            var d = await cloud.RegisterDeviceAsync(host.Db.DeviceId, options.DeviceName, options.Platform, options.AppVersion, ct).ConfigureAwait(false);
-            state.DeviceCode = d.Code;
-            _registered = true;
+            access = new Access(state.Me);
+        }
+        else
+        {
+            var me = await cloud.MeAsync(ct).ConfigureAwait(false);
+            access = new Access(me);
+            fpChanged = state.PermissionsFingerprint.Length > 0 && state.PermissionsFingerprint != access.Fingerprint;
+            state.Me = me;
+            state.PermissionsFingerprint = access.Fingerprint;
+            host.SetClockOffset(me.ServerMs - _now());
+            host.SetMe(me);
+            await WipeInvisibleAsync(access).ConfigureAwait(false);
+            _identityAt = now;
+            if (!_registered || state.DeviceCode.Length == 0)
+            {
+                var d = await cloud.RegisterDeviceAsync(host.Db.DeviceId, options.DeviceName, options.Platform, options.AppVersion, ct).ConfigureAwait(false);
+                state.DeviceCode = d.Code;
+                _registered = true;
+            }
         }
 
         var full = forceFull || state.Cursor is null || fpChanged || state.NeedFull;
@@ -88,14 +127,22 @@ public sealed class SyncEngine(ICloud cloud, ISyncHost host, SyncState state, IS
             full = true; // رُفضت تعديلات: أعد نسخة الخادم لها
         }
 
-        await PullAsync(access, full, forced, report, ct).ConfigureAwait(false);
-        if (full)
+        if (pull || full)
         {
-            report.Full = true;
-            await PushAllAsync(report, new HashSet<string>(StringComparer.Ordinal), ct).ConfigureAwait(false); // ما رُفع بالمطابقة الكاملة
+            await PullAsync(access, full, forced, report, ct).ConfigureAwait(false);
+            if (full)
+            {
+                report.Full = true;
+                await PushAllAsync(report, new HashSet<string>(StringComparer.Ordinal), ct).ConfigureAwait(false); // ما رُفع بالمطابقة الكاملة
+            }
+
+            if (!fast || now - _verifyAt >= options.VerifyTtlMs || full)
+            {
+                await VerifyAsync(access, report, ct).ConfigureAwait(false);
+                _verifyAt = now;
+            }
         }
 
-        await VerifyAsync(access, report, ct).ConfigureAwait(false);
         state.NeedFull = false;
         state.LastSyncMs = _now();
         store.Save(state);
@@ -220,9 +267,28 @@ public sealed class SyncEngine(ICloud cloud, ISyncHost host, SyncState state, IS
             {
                 if (!byId.TryGetValue(i, out var row))
                 {
-                    state.ClearDirty(table, i); // لم يعد موجوداً محلياً
+                    // التعديل يُوسَم للرفع قبل أن تظهر نسخته في البيانات (داخل نفس قفل الحفظ)، فقد نراه ناقصاً للحظة:
+                    // لا نمسح العلامة إلا إن غاب في ثلاث دورات مزامنة مختلفة
+                    var m = _missing.GetValueOrDefault(table + "/" + i);
+                    if (m.Last != _cycle)
+                    {
+                        m = (m.Count + 1, _cycle);
+                    }
+
+                    if (m.Count >= 3)
+                    {
+                        _missing.Remove(table + "/" + i);
+                        state.ClearDirty(table, i); // لم يعد موجوداً محلياً
+                    }
+                    else
+                    {
+                        _missing[table + "/" + i] = m;
+                    }
+
                     continue;
                 }
+
+                _missing.Remove(table + "/" + i);
 
                 if (budget <= 0)
                 {
@@ -284,6 +350,11 @@ public sealed class SyncEngine(ICloud cloud, ISyncHost host, SyncState state, IS
             await host.ApplyRemoteAsync(d =>
             {
                 merged = DatabaseMerger.Merge(d, page.Data, (t, id) => forced.Contains(t + "/" + id));
+                if (merged.HasChanges && !full)
+                {
+                    report.Incoming.AddRange(ChangeSet.Between(d, merged.Database));
+                }
+
                 return merged.Database;
             }).ConfigureAwait(false);
             report.Added += merged?.Added ?? 0;

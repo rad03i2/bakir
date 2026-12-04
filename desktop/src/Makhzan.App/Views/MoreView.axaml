@@ -26,6 +26,13 @@
                                 <TextBlock Grid.Row="2" Classes="soft" Text="المحل"/>
                                 <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ShopName}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                             </Grid>
+                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowStartup}">
+                                <StackPanel>
+                                    <TextBlock Classes="sub" Text="تشغيل مع ويندوز"/>
+                                    <TextBlock Classes="caption" Text="يبقى في شريط المهام لتصلك إشعارات التغييرات فوراً" TextWrapping="Wrap" MaxWidth="320" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding RunAtStartup}" OnContent="" OffContent=""/>
+                            </Grid>
                             <Button Classes="mk dangerSoft" Command="{Binding LogoutCommand}" HorizontalAlignment="Left">
                                 <StackPanel Orientation="Horizontal" Spacing="10"><c:PhIcon Kind="sign-out" Size="19"/><TextBlock Text="تسجيل الخروج"/></StackPanel>
                             </Button>

@@ -358,6 +358,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState) {
                         onOpenTransactions = { pages.add(Page.Transactions) }, onOpenTrucks = { pages.add(Page.Trucks) },
                         onOpenUsers = { pages.add(Page.Users); if (!usersUi.loaded) vm.loadUsers() },
                         onOpenReminders = { pages.add(Page.Reminders) },
+                        onBackgroundSettings = { Launch.backgroundSettings(context) },
                     ),
                     listState = moreList,
                 )

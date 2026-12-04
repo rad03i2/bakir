@@ -385,3 +385,54 @@ class UsersFormTest {
         assertEquals("لم يدخل بعد", items[1].lastSeen)
     }
 }
+
+
+class ChangeNotifierTest {
+    private fun n(table: String, id: String, isNew: Boolean = true, deleted: Boolean = false) = com.bakir.makhzan.core.logic.RecordChange(table, id, isNew, deleted)
+
+    @Test
+    fun `a new credit sale names the product, quantity, customer and the author`() {
+        val s = state(sample())
+        val notice = ChangeNotifier.describe(s, listOf(n("transactions", "s-1")), "علي").single()
+        assertEquals("بيع جديد", notice.title)
+        assertTrue(notice.body.contains("بطل 500ml × 30"))
+        assertTrue(notice.body.contains("مطعم الرافدين"))
+        assertTrue(notice.body.endsWith("— علي"))
+        assertTrue(notice.oneLine.startsWith("بيع جديد: "))
+    }
+
+    @Test
+    fun `truck items, payments, customers, trucks and products have their own wording`() {
+        val s = state(sample())
+        val d = ChangeNotifier.describe(s, listOf(n("transactions", "ti-1")), null).single()
+        assertEquals("بند شاحنة جديد", d.title)
+        assertTrue(d.body.contains("شاحنة 12"))
+        val pay = ChangeNotifier.describe(s, listOf(n("payments", "p-1")), null).single()
+        assertEquals("تسديد جديد", pay.title)
+        assertTrue(pay.body.contains("مطعم الرافدين") && pay.body.contains("200,000"))
+        assertEquals("زبون جديد", ChangeNotifier.describe(s, listOf(n("customers", "c-noor")), null).single().title)
+        assertEquals("شاحنة جديدة", ChangeNotifier.describe(s, listOf(n("trucks", "t-2")), null).single().title)
+        val prod = s.db.products.first()
+        assertEquals("صنف جديد", ChangeNotifier.describe(s, listOf(n("products", prod.id)), null).single().title)
+        assertEquals("تعديل صنف", ChangeNotifier.describe(s, listOf(n("products", prod.id, isNew = false)), null).single().title)
+        assertEquals("حذف زبون", ChangeNotifier.describe(s, listOf(n("customers", "c-noor", isNew = false, deleted = true)), null).single().title)
+    }
+
+    @Test
+    fun `many changes collapse into one notice`() {
+        val s = state(sample())
+        val list = listOf(n("customers", "c-noor"), n("customers", "c-ahmed"), n("trucks", "t-1"), n("trucks", "t-2"))
+        val notice = ChangeNotifier.describe(s, list, "حسن").single()
+        assertEquals("4 تغييرات جديدة", notice.title)
+        assertEquals("من حسن", notice.body)
+    }
+
+    @Test
+    fun `tables the user cannot see produce no notice and unknown records are ignored`() {
+        val sup = me("supervisor", "products.view", "sales.view")
+        val s = state(sample(), sup)
+        assertTrue(ChangeNotifier.describe(s, listOf(n("payments", "p-1"), n("customers", "c-noor"), n("trucks", "t-1")), "علي").isEmpty())
+        assertEquals(1, ChangeNotifier.describe(s, listOf(n("transactions", "s-1")), null).size)
+        assertTrue(ChangeNotifier.describe(state(sample()), listOf(n("customers", "nope")), null).isEmpty())
+    }
+}

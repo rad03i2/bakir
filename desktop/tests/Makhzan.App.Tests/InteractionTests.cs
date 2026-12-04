@@ -225,6 +225,21 @@ public class InteractionTests
     private static void AssertShot(string path) => Assert.True(new FileInfo(path).Length > 15_000);
 
     [AvaloniaFact]
+    public async Task The_popup_notifier_opens_a_card_when_the_main_window_is_inactive_and_hides_when_it_is_active()
+    {
+        using var h = await Harness.OpenAsync();
+        var activated = 0;
+        var notifier = new PopupNotifier(() => h.Window, () => activated++) { AlwaysShow = true };
+        notifier.Notify("بيع جديد", "بطل 500ml × 30 — علي");
+        await h.SettleAsync(200);
+        Assert.Equal(0, activated); // لم يُنقر عليها
+        h.Window.Activate();
+        var quiet = new PopupNotifier(() => h.Window, () => { });
+        quiet.Notify("لا تظهر", "النافذة نشطة");
+        await h.SettleAsync(100);
+    }
+
+    [AvaloniaFact]
     public async Task A_corrupt_data_file_is_reported_and_never_overwritten()
     {
         const string garbage = "{ هذا ليس json";

@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Makhzan.Core.Cloud;
+using Makhzan.Core.Logic;
 using Makhzan.Presentation.Services;
 
 namespace Makhzan.Presentation.Sync;
@@ -15,9 +16,10 @@ public enum SyncStatus
 }
 
 /// <summary>
-/// يشغّل المزامنة تلقائياً: عند كل تعديل محلي (بتأخير قصير لتجميع التعديلات)، ودورياً كل 30 ثانية، وعند الطلب.
-/// يحوّل أخطاء الشبكة إلى حالة «غير متصل» دون إزعاج المستخدم (التعديلات محفوظة وتُرفع لاحقاً)،
-/// ويُطلق <see cref="AuthLost"/> عند انتهاء الجلسة أو تعطيل الحساب.
+/// يشغّل المزامنة بشكل لحظي: كل تعديل محلي يُرفع فوراً (بعد ~30 مللي ثانية لتجميع التعديلات المتتالية) ثم يُرسَل «إشارة» عبر قناة الوقت الفعلي،
+/// وكل إشارة من جهاز آخر تُشغّل سحباً فورياً؛ ودورياً (كل 20 ثانية، وكل 5 ثوانٍ إن انقطع الوقت الفعلي) سحبٌ احتياطي.
+/// يحوّل أخطاء الشبكة إلى حالة «غير متصل» دون إزعاج (التعديلات محفوظة وتُرفع لاحقاً)، ويُطلق <see cref="AuthLost"/> عند انتهاء الجلسة أو تعطيل الحساب،
+/// و<see cref="ChangesReceived"/> بما وصل من الآخرين (للإشعارات).
 /// </summary>
 public sealed partial class SyncCoordinator : ObservableObject, IDisposable
 {
@@ -27,8 +29,16 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
     private readonly SynchronizationContext? _ui;
     private readonly TimeSpan _debounce;
     private readonly TimeSpan _period;
+    private readonly Func<string, RealtimeClient?>? _realtimeFactory;
+    private readonly Func<string> _userName;
+    private readonly object _gate = new();
     private CancellationTokenSource? _cts;
-    private int _debouncing;
+    private RealtimeClient? _realtime;
+    private bool _wantPush;
+    private bool _wantPull;
+    private bool _pumping;
+    private string? _lastBy;
+    private long _lastByAt;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(IsSyncing), nameof(Icon))]
@@ -45,20 +55,30 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
     [ObservableProperty]
     private string? _lastError;
 
-    public SyncCoordinator(SyncEngine engine, AppModel app, INotificationService notify, SynchronizationContext? ui = null, TimeSpan? debounce = null, TimeSpan? period = null)
+    [ObservableProperty]
+    private bool _isLive;
+
+    public SyncCoordinator(
+        SyncEngine engine, AppModel app, INotificationService notify, SynchronizationContext? ui = null, TimeSpan? debounce = null, TimeSpan? period = null,
+        Func<string, RealtimeClient?>? realtimeFactory = null, Func<string>? userName = null)
     {
         _engine = engine;
         _app = app;
         _notify = notify;
         _ui = ui;
-        _debounce = debounce ?? TimeSpan.FromMilliseconds(1500);
-        _period = period ?? TimeSpan.FromSeconds(30);
+        _debounce = debounce ?? TimeSpan.FromMilliseconds(30);
+        _period = period ?? TimeSpan.FromSeconds(20);
+        _realtimeFactory = realtimeFactory;
+        _userName = userName ?? (() => app.Me?.FullName ?? "");
         _lastSyncMs = app.Sync.LastSyncMs;
         _pending = app.Sync.PendingCount;
     }
 
     /// <summary>الجلسة انتهت أو عُطِّل الحساب: يجب العودة لشاشة الدخول.</summary>
     public event Action<CloudException>? AuthLost;
+
+    /// <summary>وصل من الآخرين سجلات جديدة/معدَّلة (ومن غيّرها إن عُرف) — تُحوَّل إلى إشعارات.</summary>
+    public event Action<IReadOnlyList<RecordChange>, string?>? ChangesReceived;
 
     public bool IsSyncing => Status == SyncStatus.Syncing;
 
@@ -79,12 +99,14 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
         SyncStatus.Syncing => "جارٍ المزامنة…",
         SyncStatus.Offline => Pending > 0 ? $"غير متصل — {Display.Num(Pending)} تعديل سيُرفع عند عودة الاتصال" : "غير متصل — تعمل على نسخة هذا الجهاز",
         SyncStatus.Error => LastError ?? "تعذّرت المزامنة",
-        _ => Pending > 0 ? $"{Display.Num(Pending)} تعديل بانتظار الرفع" : "متزامن مع السحابة",
+        _ => Pending > 0 ? $"{Display.Num(Pending)} تعديل بانتظار الرفع" : IsLive ? "متزامن لحظياً" : "متزامن مع السحابة",
     };
+
+    partial void OnIsLiveChanged(bool value) => OnPropertyChanged(nameof(StatusText));
 
     public SyncEngine Engine => _engine;
 
-    /// <summary>يبدأ المزامنة الدورية ويراقب التعديلات المحلية. يزامن فوراً أول مرة.</summary>
+    /// <summary>يبدأ: مزامنة كاملة أولى (هوية وصلاحيات)، ثم الاتصال بقناة الوقت الفعلي، ثم الدورة اللحظية.</summary>
     public void Start()
     {
         Stop();
@@ -94,18 +116,64 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
         _ = Task.Run(async () =>
         {
             await SyncNowAsync().ConfigureAwait(false);
-            using var timer = new PeriodicTimer(_period);
-            try
+            ConnectRealtime();
+            while (!token.IsCancellationRequested)
             {
-                while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false))
+                try
                 {
-                    await SyncNowAsync().ConfigureAwait(false);
+                    await Task.Delay(_realtime?.IsConnected == true ? _period : TimeSpan.FromSeconds(Math.Min(5, _period.TotalSeconds)), token).ConfigureAwait(false);
                 }
-            }
-            catch (OperationCanceledException)
-            {
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+
+                if (_realtime is null)
+                {
+                    ConnectRealtime();
+                }
+
+                Request(push: false, pull: true);
             }
         }, token);
+    }
+
+    /// <summary>يتصل بقناة المحل عند معرفة معرّفه (من هوية محفوظة أو بعد أول مزامنة).</summary>
+    private void ConnectRealtime()
+    {
+        if (_realtime is not null || _realtimeFactory is null || _app.Me?.ShopId is not { Length: > 0 } shop)
+        {
+            return;
+        }
+
+        var rt = _realtimeFactory(shop);
+        if (rt is null)
+        {
+            return;
+        }
+
+        _realtime = rt;
+        rt.Signal += OnSignal;
+        rt.ConnectionChanged += live =>
+        {
+            Post(() => IsLive = live);
+            if (live)
+            {
+                Request(push: false, pull: true); // اللحاق بما فات أثناء الانقطاع
+            }
+        };
+        rt.Start();
+    }
+
+    private void OnSignal(RealtimeSignal signal)
+    {
+        lock (_gate)
+        {
+            _lastBy = signal.By.Length > 0 ? signal.By : null;
+            _lastByAt = Environment.TickCount64;
+        }
+
+        Request(push: false, pull: true);
     }
 
     public void Stop()
@@ -114,6 +182,14 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
         _cts?.Cancel();
         _cts?.Dispose();
         _cts = null;
+        var rt = _realtime;
+        _realtime = null;
+        if (rt is not null)
+        {
+            rt.Signal -= OnSignal;
+            _ = rt.StopAsync();
+            Post(() => IsLive = false);
+        }
     }
 
     public void Dispose()
@@ -132,20 +208,57 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>يجدول مزامنة بعد تأخير قصير (تتجمّع التعديلات المتتالية في مزامنة واحدة).</summary>
+    /// <summary>يجدول رفعاً بعد تأخير قصير جداً (تتجمّع التعديلات المتتالية في دورة واحدة).</summary>
     public void RequestSoon()
     {
-        if (Interlocked.Exchange(ref _debouncing, 1) == 1)
-        {
-            return;
-        }
-
         _ = Task.Run(async () =>
         {
-            await Task.Delay(_debounce).ConfigureAwait(false);
-            Interlocked.Exchange(ref _debouncing, 0);
-            await SyncNowAsync().ConfigureAwait(false);
+            if (_debounce > TimeSpan.Zero)
+            {
+                await Task.Delay(_debounce).ConfigureAwait(false);
+            }
+
+            Request(push: true, pull: false);
         });
+    }
+
+    /// <summary>يطلب دورة سريعة. الطلبات المتزامنة تُدمج في تشغيل واحد متسلسل.</summary>
+    private void Request(bool push, bool pull)
+    {
+        lock (_gate)
+        {
+            _wantPush |= push;
+            _wantPull |= pull;
+            if (_pumping)
+            {
+                return;
+            }
+
+            _pumping = true;
+        }
+
+        _ = Task.Run(PumpAsync);
+    }
+
+    private async Task PumpAsync()
+    {
+        while (true)
+        {
+            bool push, pull;
+            lock (_gate)
+            {
+                push = _wantPush;
+                pull = _wantPull;
+                _wantPush = _wantPull = false;
+                if (!push && !pull)
+                {
+                    _pumping = false;
+                    return;
+                }
+            }
+
+            await RunCycleAsync(full: false, fast: true, pull: pull).ConfigureAwait(false);
+        }
     }
 
     private void Post(Action a)
@@ -160,19 +273,29 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>سحب فوري سريع (عند العودة للنافذة مثلاً).</summary>
+    public void PullNow() => Request(push: false, pull: true);
+
     [RelayCommand]
     private async Task SyncAsync() => await SyncNowAsync().ConfigureAwait(true);
 
     [RelayCommand]
     private async Task FullResyncAsync() => await SyncNowAsync(full: true).ConfigureAwait(true);
 
-    /// <summary>مزامنة الآن. يُرجع التقرير أو null عند الفشل (الحالة والخطأ في الخصائص).</summary>
-    public async Task<SyncReport?> SyncNowAsync(bool full = false)
+    /// <summary>مزامنة كاملة الآن (هوية وصلاحيات وبصمة). يُرجع التقرير أو null عند الفشل (الحالة والخطأ في الخصائص).</summary>
+    public Task<SyncReport?> SyncNowAsync(bool full = false) => RunCycleAsync(full, fast: false, pull: true);
+
+    private async Task<SyncReport?> RunCycleAsync(bool full, bool fast, bool pull)
     {
-        Post(() => Status = SyncStatus.Syncing);
+        var showBusy = !fast || _app.Sync.PendingCount > 0;
+        if (showBusy)
+        {
+            Post(() => Status = SyncStatus.Syncing);
+        }
+
         try
         {
-            var report = await _engine.SyncAsync(full).ConfigureAwait(false);
+            var report = fast ? await _engine.SyncFastAsync(pull).ConfigureAwait(false) : await _engine.SyncAsync(full).ConfigureAwait(false);
             Post(() =>
             {
                 LastError = null;
@@ -180,6 +303,27 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
                 LastSyncMs = _app.Sync.LastSyncMs;
                 Pending = _app.Sync.PendingCount;
             });
+            if (report.Pushed > 0 && _realtime is { } rt)
+            {
+                _ = rt.BroadcastAsync(_userName(), report.Pushed); // أعلِم الأجهزة الأخرى فوراً
+            }
+
+            if (!fast)
+            {
+                ConnectRealtime();
+            }
+
+            if (report.Incoming.Count > 0)
+            {
+                string? by;
+                lock (_gate)
+                {
+                    by = Environment.TickCount64 - _lastByAt < 15_000 ? _lastBy : null;
+                }
+
+                Post(() => ChangesReceived?.Invoke(report.Incoming, by));
+            }
+
             if (report.Rejected.Count > 0)
             {
                 Post(() => _notify.Show($"رفض الخادم {Display.Num(report.Rejected.Count)} تعديل (خارج صلاحياتك) وأُعيدت نسخة الخادم", isError: true));

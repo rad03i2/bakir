@@ -109,4 +109,4 @@ class SyncCoordinatorTest {
     }
 }
 
-private fun kotlinx.coroutines.CoroutineScope.launch2(block: suspend () -> Unit) = this.launch { block() }
+private fun kotlinx.coroutines.CoroutineScope.launch2(block: suspend () -> Unit) = this.launch { block()  }

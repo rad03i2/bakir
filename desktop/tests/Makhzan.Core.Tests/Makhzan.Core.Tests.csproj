@@ -15,6 +15,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Compile Include="..\Shared\InMemoryCloud.cs" Link="InMemoryCloud.cs" />
+    <Compile Include="..\Shared\FakeRealtime.cs" Link="FakeRealtime.cs" />
     <ProjectReference Include="..\..\src\Makhzan.Core\Makhzan.Core.csproj" />
     <!-- المتجهات الذهبية المشتركة مع تطبيق أندرويد -->
     <Content Include="..\..\..\spec\vectors.json" Link="vectors.json" CopyToOutputDirectory="PreserveNewest" />

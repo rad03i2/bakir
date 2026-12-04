@@ -12,6 +12,11 @@ public sealed partial class MoreViewModel : PageViewModel
     private readonly AppModel _app;
     private readonly IDialogService _dialogs;
     private readonly Func<Task> _logout;
+    private readonly IStartupService? _startup;
+
+    /// <summary>التشغيل مع ويندوز (يبقى البرنامج في الشريط لتصل الإشعارات).</summary>
+    [ObservableProperty]
+    private bool _runAtStartup;
 
     [ObservableProperty]
     private string _accountName = "";
@@ -22,17 +27,23 @@ public sealed partial class MoreViewModel : PageViewModel
     [ObservableProperty]
     private string _shopName = "";
 
-    public MoreViewModel(AppModel app, SyncCoordinator sync, UpdateViewModel update, IDialogService dialogs, AppInfo info, Func<Task> logout)
+    public MoreViewModel(AppModel app, SyncCoordinator sync, UpdateViewModel update, IDialogService dialogs, AppInfo info, Func<Task> logout, IStartupService? startup = null)
         : base(app)
     {
         _app = app;
         _dialogs = dialogs;
         _logout = logout;
+        _startup = startup;
+        _runAtStartup = startup?.IsEnabled ?? false;
         Sync = sync;
         Update = update;
         Info = info;
         Refresh();
     }
+
+    public bool ShowStartup => _startup?.IsSupported == true;
+
+    partial void OnRunAtStartupChanged(bool value) => _startup?.Set(value);
 
     public SyncCoordinator Sync { get; }
 

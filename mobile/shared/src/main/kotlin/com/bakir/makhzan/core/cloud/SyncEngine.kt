@@ -29,6 +29,10 @@ data class SyncOptions(
     val nowMs: () -> Long = System::currentTimeMillis,
     val pageSize: Int = 1000,
     val pushChunk: Int = 500,
+    /** في الدورة السريعة نعيد قراءة الهوية والصلاحيات (api_me) مرة كل هذه المدة فقط. */
+    val identityTtlMs: Long = 60_000,
+    /** والتحقق بالبصمة (api_stats) مرة كل هذه المدة فقط في الدورة السريعة. */
+    val verifyTtlMs: Long = 120_000,
 )
 
 class SyncReport {
@@ -39,6 +43,9 @@ class SyncReport {
     val rejected = ArrayList<Rejection>()
     val checksumMismatch = ArrayList<String>()
     val changed: Boolean get() = added + updated > 0
+
+    /** ما وصل من السحابة في هذه الدورة (سجلات جديدة/معدَّلة/محذوفة من غيرك) لتوليد الإشعارات. */
+    val incoming = ArrayList<com.bakir.makhzan.core.logic.RecordChange>()
 }
 
 /**
@@ -54,37 +61,61 @@ class SyncEngine(
 ) {
     private val gate = Mutex()
     private var registered = false
+    private val missing = HashMap<String, IntArray>()
+    private var cycle = 0
+    private var identityAt = Long.MIN_VALUE
+    private var verifyAt = Long.MIN_VALUE
 
     /** يشغّل دورة مزامنة كاملة. يرمي [CloudException] عند فشل الاتصال أو الصلاحية. */
-    suspend fun sync(forceFull: Boolean = false): SyncReport = gate.withLock { run(forceFull) }
+    suspend fun sync(forceFull: Boolean = false): SyncReport = gate.withLock { run(forceFull, fast = false, pull = true) }
 
-    private suspend fun run(forceFull: Boolean): SyncReport {
+    /**
+     * الدورة السريعة (لحظية): ترفع المعلَّق وتسحب الجديد فقط، وتتخطى فحص الهوية والبصمة ما لم تنقضِ مدتاهما ([SyncOptions]).
+     * [pull] = false: رفع فقط (بعد تعديل محلي) لأن ما يصل من غيرك تُطلقه إشارة الوقت الفعلي.
+     */
+    suspend fun syncFast(pull: Boolean = true): SyncReport = gate.withLock { run(false, fast = true, pull = pull) }
+
+    private suspend fun run(forceFull: Boolean, fast: Boolean, pull: Boolean): SyncReport {
         val report = SyncReport()
-        val me = cloud.me()
-        val access = Access(me)
-        val fpChanged = state.permissionsFingerprint.isNotEmpty() && state.permissionsFingerprint != access.fingerprint
-        state.me = me
-        state.permissionsFingerprint = access.fingerprint
-        host.setClockOffset(me.serverMs - options.nowMs())
-        host.setMe(me)
-        wipeInvisible(access)
-
-        if (!registered || state.deviceCode.isEmpty()) {
-            val d = cloud.registerDevice(host.db.deviceId, options.deviceName, options.platform, options.appVersion)
-            state.deviceCode = d.code
-            registered = true
+        cycle++
+        val now = options.nowMs()
+        val access: Access
+        var fpChanged = false
+        val cachedMe = state.me
+        if (fast && cachedMe != null && registered && now - identityAt < options.identityTtlMs) {
+            access = Access(cachedMe)
+        } else {
+            val me = cloud.me()
+            access = Access(me)
+            fpChanged = state.permissionsFingerprint.isNotEmpty() && state.permissionsFingerprint != access.fingerprint
+            state.me = me
+            state.permissionsFingerprint = access.fingerprint
+            host.setClockOffset(me.serverMs - options.nowMs())
+            host.setMe(me)
+            wipeInvisible(access)
+            identityAt = now
+            if (!registered || state.deviceCode.isEmpty()) {
+                val d = cloud.registerDevice(host.db.deviceId, options.deviceName, options.platform, options.appVersion)
+                state.deviceCode = d.code
+                registered = true
+            }
         }
 
         var full = forceFull || state.cursor == null || fpChanged || state.needFull
         val forced = HashSet<String>()
         pushAll(report, forced)
         if (forced.isNotEmpty()) full = true // رُفضت تعديلات: أعد نسخة الخادم لها
-        pull(access, full, forced, report)
-        if (full) {
-            report.full = true
-            pushAll(report, HashSet()) // ما رُفع بالمطابقة الكاملة
+        if (pull || full) {
+            pull(access, full, forced, report)
+            if (full) {
+                report.full = true
+                pushAll(report, HashSet()) // ما رُفع بالمطابقة الكاملة
+            }
+            if (!fast || now - verifyAt >= options.verifyTtlMs || full) {
+                verify(access, report)
+                verifyAt = now
+            }
         }
-        verify(access, report)
         state.needFull = false
         state.lastSyncMs = options.nowMs()
         store.save(state)
@@ -169,9 +200,20 @@ class SyncEngine(
             for (i in ids) {
                 val row = byId[i]
                 if (row == null) {
-                    state.clearDirty(table, i) // لم يعد موجوداً محلياً
+                    // التعديل يُوسَم للرفع قبل أن تظهر نسخته في البيانات (داخل نفس قفل الحفظ)، فقد نراه ناقصاً للحظة:
+                    // لا نمسح العلامة إلا إن غاب في ثلاث دورات مزامنة مختلفة
+                    val m = missing.getOrPut("$table/$i") { IntArray(2) { -1 }.also { it[0] = 0 } }
+                    if (m[1] != cycle) {
+                        m[1] = cycle
+                        m[0]++
+                    }
+                    if (m[0] >= 3) {
+                        missing.remove("$table/$i")
+                        state.clearDirty(table, i) // لم يعد موجوداً محلياً
+                    }
                     continue
                 }
+                missing.remove("$table/$i")
                 if (budget <= 0) break
                 result += row
                 sent += Sent(table, i, stamp(row))
@@ -219,6 +261,7 @@ class SyncEngine(
             host.applyRemote { d ->
                 val m = DatabaseMerger.merge(d, page.data) { t, id -> "$t/$id" in forced }
                 merged = m
+                if (m.hasChanges && !full) report.incoming += com.bakir.makhzan.core.logic.ChangeSet.between(d, m.database)
                 m.database
             }
             report.added += merged?.added ?: 0

@@ -22,7 +22,10 @@ public sealed record HostServices(
     IClock? Clock = null,
     TimeSpan? SyncDebounce = null,
     TimeSpan? SyncPeriod = null,
-    bool AutoSync = true);
+    bool AutoSync = true,
+    Func<string, string, RealtimeClient?>? RealtimeFactory = null,
+    ISystemNotifier? SystemNotifier = null,
+    IStartupService? Startup = null);
 
 /// <summary>
 /// جذر الواجهة: يحمّل البيانات المحلية بعد إظهار النافذة، ثم إما يفتح التطبيق مباشرة (جلسة محفوظة، حتى دون اتصال)
@@ -165,10 +168,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var model = _model!;
         _sync?.Dispose();
         var engine = new SyncEngine(host.Cloud, model, model.Sync, host.SyncStore, new SyncOptions(host.Info.DeviceName, host.Info.Platform, host.Info.Version));
-        _sync = new SyncCoordinator(engine, model, Toasts, SynchronizationContext.Current, host.SyncDebounce, host.SyncPeriod);
+        var factory = host.RealtimeFactory;
+        _sync = new SyncCoordinator(
+            engine, model, Toasts, SynchronizationContext.Current, host.SyncDebounce, host.SyncPeriod,
+            factory is null ? null : shop => factory(shop, model.Db.DeviceId));
         _sync.AuthLost += OnAuthLost;
         Login = null;
-        Shell = new ShellViewModel(model, Dialogs, Toasts, host.Info, host.Cloud, _sync, host.Launcher, host.Updates, LogoutAsync);
+        Shell = new ShellViewModel(model, Dialogs, Toasts, host.Info, host.Cloud, _sync, host.Launcher, host.Updates, LogoutAsync, host.SystemNotifier, host.Startup);
         if (host.AutoSync)
         {
             _sync.Start();

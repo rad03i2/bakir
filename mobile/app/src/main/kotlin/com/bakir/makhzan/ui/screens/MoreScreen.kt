@@ -56,6 +56,7 @@ class MoreActions(
     val onOpenTrucks: () -> Unit,
     val onOpenUsers: () -> Unit,
     val onOpenReminders: () -> Unit,
+    val onBackgroundSettings: () -> Unit,
 )
 
 private val HPad = 18.dp
@@ -141,6 +142,23 @@ fun MoreScreen(
                     NavRow(label, icon, click)
                 }
                 if (rows.isEmpty()) Text("لا صفحات إضافية لحسابك.", Modifier.padding(18.dp), color = c.inkSoft)
+            }
+        }
+
+        // الإشعارات والعمل في الخلفية
+        item {
+            SurfaceCard(Modifier.padding(horizontal = HPad)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        IconTile(Ph.Bell, c.warn, c.warnSoft, size = 46.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text("الإشعارات والعمل في الخلفية", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                            Text("تصلك إشعارات فورية بكل إضافة أو تعديل من المدراء والمشرفين والأجهزة الأخرى.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                        }
+                    }
+                    Text("لتصل الإشعارات والشاشة مغلقة: اسمح بالإشعارات، وأوقف توفير البطارية لهذا التطبيق.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                    OutlinedSheetButton("ضبط الإشعارات والبطارية", Ph.GearSix, actions.onBackgroundSettings)
+                }
             }
         }
 

@@ -23,6 +23,22 @@ public interface ILauncher
     Task CopyTextAsync(string text);
 }
 
+/// <summary>إشعارات النظام (خارج نافذة التطبيق): نافذة منبثقة بويندوز وإشعار أندرويد. تُستدعى عند وصول تغيير من جهاز آخر.</summary>
+public interface ISystemNotifier
+{
+    void Notify(string title, string body);
+}
+
+/// <summary>التشغيل مع النظام (ويندوز فقط): يبقى البرنامج في الشريط فتصل الإشعارات.</summary>
+public interface IStartupService
+{
+    bool IsSupported { get; }
+
+    bool IsEnabled { get; }
+
+    void Set(bool enabled);
+}
+
 public interface IClock
 {
     /// <summary>الوقت الحالي بالمللي ثانية (طابع التعديل للمزامنة).</summary>

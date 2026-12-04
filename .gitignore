@@ -12,3 +12,13 @@ local.properties
 *.user
 design/node_modules/
 design/package-lock.json
+
+# ملفات الإصدار الجديدة تُنشر على GitHub Releases (scripts/publish-release.sh) ولا تُرفع إلى git
+releases/*.nupkg
+releases/*Setup.exe
+releases/releases.win.json
+releases/RELEASES
+releases/assets.win.json
+releases/Makhzan-0.[5-9]*
+releases/Makhzan-[1-9]*
+build/
