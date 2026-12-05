@@ -1,0 +1,55 @@
+# Auto-publish: when the version in desktop/Directory.Build.props has no GitHub Release yet,
+# build the Windows installer + update packages and the Android APK, then publish the release.
+# The apps' "update" button reads releases/latest, so a pushed version bump becomes available to both apps.
+name: release
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is this version already released (complete and public)?
+        id: v
+        run: |
+          VER=$(grep -oP '(?<=<Version>)[^<]+' desktop/Directory.Build.props)
+          J=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VER" 2>/dev/null || echo '{}')
+          DONE=$(jq -r --arg v "$VER" '(.prerelease == false) and (((.assets // []) | map(.name)) as $n | ($n | index("Makhzan-win-Setup.exe")) != null and ($n | index("Makhzan-" + $v + ".apk")) != null and ($n | index("releases.win.json")) != null)' <<< "$J")
+          echo "version $VER - already complete and public: $DONE"
+          if [ "$DONE" = "true" ]; then echo "todo=false" >> "$GITHUB_OUTPUT"; else echo "todo=true" >> "$GITHUB_OUTPUT"; fi
+
+      - if: steps.v.outputs.todo == 'true'
+        uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+
+      - if: steps.v.outputs.todo == 'true'
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+
+      - name: Accept Android SDK licenses (best effort)
+        if: steps.v.outputs.todo == 'true'
+        run: JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}" bash -c 'yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses' > /dev/null 2>&1 || true
+
+      - name: Build installer, update packages and APK
+        if: steps.v.outputs.todo == 'true'
+        run: ./scripts/release.sh
+
+      - name: Publish the release
+        if: steps.v.outputs.todo == 'true'
+        run: ./scripts/publish-release.sh
