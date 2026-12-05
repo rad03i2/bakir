@@ -368,9 +368,9 @@ public sealed class SupabaseCloud(HttpClient http, CloudConfig config, ISessionS
     {
         var r = await RpcAsync("api_permission_catalog", [], ct).ConfigureAwait(false);
         var groups = r.GetProperty("groups").EnumerateArray().Select(g => new PermissionGroup(
-            Str(g, "key"), Str(g, "label"),
+            Str(g, "key"), Wording.Fix(Str(g, "label")),
             [.. g.GetProperty("permissions").EnumerateArray().Select(p => new PermissionItem(Str(p, "key"), Str(p, "label")))])).ToList();
-        var presets = r.GetProperty("presets").EnumerateArray().Select(p => new PermissionPreset(Str(p, "key"), Str(p, "label"), Strings(p, "permissions"))).ToList();
+        var presets = r.GetProperty("presets").EnumerateArray().Select(p => new PermissionPreset(Str(p, "key"), Wording.Fix(Str(p, "label")), Strings(p, "permissions"))).ToList();
         return new PermissionCatalog(groups, presets);
     }
 

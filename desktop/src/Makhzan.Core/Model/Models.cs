@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Makhzan.Core.Model;
 
 /// <summary>نوع الحركة: شراء يزيد المخزون وبيع ينقصه.</summary>
@@ -69,7 +71,7 @@ public sealed record Transaction
     public string? CustomerId { get; init; }
     /// <summary>المبلغ المدفوع عند البيع. null = دُفع كاملاً. الدين = الإجمالي − المدفوع.</summary>
     public decimal? PaidAmount { get; init; }
-    /// <summary>بند ضمن شاحنة (شراء فقط).</summary>
+    /// <summary>بند ضمن تريلة (شراء فقط).</summary>
     public string? TruckId { get; init; }
     public string ReceiptNo { get; init; } = "";
     public string? DeviceId { get; init; }
@@ -127,9 +129,26 @@ public sealed record Payment
     public bool Deleted { get; init; }
 }
 
-/// <summary>شاحنة = وصول بضاعة. بنودها حركات شراء (<see cref="Transaction.TruckId"/>) فتدخل المخزون تلقائياً.</summary>
+/// <summary>
+/// حقول التريلة الإضافية. تُزامَن داخل عمود <c>extra</c> (jsonb) الموجود أصلاً في الخادم، فلا تحتاج أي تغيير في الباكند.
+/// </summary>
+public sealed record TruckExtra
+{
+    /// <summary>تاريخ شراء التريلة (قد يسبق وصولها). null = يوم الوصول.</summary>
+    public DateOnly? PurchasedOn { get; init; }
+
+    /// <summary>تاريخ إغلاق التريلة يدوياً (انتهاء دورتها). null = يُحسب تلقائياً من نفاد كميتها.</summary>
+    public DateOnly? ClosedOn { get; init; }
+}
+
+/// <summary>
+/// تريلة (شاحنة نقل) = وصول بضاعة. بنودها حركات شراء (<see cref="Transaction.TruckId"/>) فتدخل المخزون تلقائياً.
+/// ولكل تريلة حسابها المستقل: تاريخ دخول وشراء وانتهاء، وإيجار ومصروفات، وربحها (انظر <c>TrailerReports</c>).
+/// </summary>
 public sealed record Truck
 {
+    private readonly TruckExtra _extra = new();
+
     public string Id { get; init; } = "";
     public string TruckNo { get; init; } = "";
     public string Plate { get; init; } = "";
@@ -139,11 +158,20 @@ public sealed record Truck
     public DateOnly ArrivedOn { get; init; }
     /// <summary>«HH:mm» أو null.</summary>
     public string? ArrivedTime { get; init; }
+    /// <summary>الإيجار (أجرة النقل). يُحجب عمّن لا يملك finance.view.</summary>
     public decimal FreightCost { get; init; }
+    /// <summary>المصروفات الأخرى للتريلة. يُحجب عمّن لا يملك finance.view.</summary>
     public decimal OtherCosts { get; init; }
     public string Note { get; init; } = "";
     public long UpdatedAt { get; init; }
     public bool Deleted { get; init; }
+
+    /// <summary>تاريخ الشراء والإغلاق اليدوي (يصل من الخادم ككائن <c>extra</c>؛ null يصبح قيمة فارغة).</summary>
+    public TruckExtra Extra { get => _extra; init => _extra = value ?? new TruckExtra(); }
+
+    /// <summary>تاريخ شراء التريلة: المحدَّد يدوياً أو يوم وصولها.</summary>
+    [JsonIgnore]
+    public DateOnly PurchaseDate => Extra.PurchasedOn ?? ArrivedOn;
 }
 
 /// <summary>رسالة في طابور الإرسال (تذكير ديون أو وصل). الإرسال اليدوي عبر wa.me، والتلقائي عبر الخادم.</summary>

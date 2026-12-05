@@ -9,6 +9,7 @@ import com.bakir.makhzan.core.cloud.FileSyncStateStore
 import com.bakir.makhzan.core.cloud.ICloud
 import com.bakir.makhzan.core.cloud.ICloudAuth
 import com.bakir.makhzan.core.cloud.MeInfo
+import com.bakir.makhzan.core.cloud.Perm
 import com.bakir.makhzan.core.cloud.PermissionCatalog
 import com.bakir.makhzan.core.cloud.ReminderSettings
 import com.bakir.makhzan.core.cloud.ShopPatch
@@ -324,7 +325,7 @@ class MakhzanViewModel(private val application: Application) {
         notify("تم حذف الصنف")
     }
 
-    // ------------------------------------------------------------ الحركات (بيع/شراء/بنود الشاحنات)
+    // ------------------------------------------------------------ الحركات (بيع/شراء/بنود التريلات)
     /** يُرجع النتيجة، ويُرجع الحركة المحفوظة عبر [onSaved] (لعرض الوصل). */
     fun saveTransaction(form: TransactionForm, editing: Transaction?, onSaved: (Transaction) -> Unit = {}): TransactionFormResult {
         val m = model ?: return TransactionFormResult()
@@ -386,15 +387,23 @@ class MakhzanViewModel(private val application: Application) {
         notify("تم حذف القيد")
     }
 
-    // ------------------------------------------------------------ الشاحنات
+    // ------------------------------------------------------------ التريلات
     fun saveTruck(form: TruckForm, editing: Truck?, onSaved: (Truck) -> Unit = {}): TruckFormResult {
         val m = model ?: return TruckFormResult()
         val r = TruckFormLogic.validate(form, editing, m.access.canSeeFinance, m.now(), ::newId)
         r.truck?.let { t ->
             commitThen({ TruckFormLogic.save(it, t) }) { onSaved(t) }
-            notify(if (editing == null) "تمت إضافة الشاحنة — أضف بنودها الآن" else "تم تحديث الشاحنة")
+            notify(if (editing == null) "تمت إضافة التريلة — أضف بنودها الآن" else "تم تحديث التريلة")
         }
         return r
+    }
+
+    /** إنهاء التريلة يدوياً (تاريخ انتهاء = اليوم) أو إلغاء الانتهاء اليدوي. */
+    fun setTruckClosed(t: Truck, close: Boolean) {
+        val m = model ?: return
+        if (!allow(Perm.TRUCKS_EDIT, "تعديل التريلات")) return
+        commit { TruckFormLogic.setClosed(it, t.id, close, today, m.now()) }
+        notify(if (close) "أُنهيت التريلة" else "أُعيد فتح التريلة")
     }
 
     fun checkDeleteTruck(t: Truck): DeleteCheck = model?.let { TruckFormLogic.checkDelete(it.db, t) } ?: DeleteCheck()
@@ -402,7 +411,7 @@ class MakhzanViewModel(private val application: Application) {
     fun deleteTruck(t: Truck) {
         val m = model ?: return
         commit { TruckFormLogic.delete(it, t.id, m.now()) }
-        notify("تم حذف الشاحنة")
+        notify("تم حذف التريلة")
     }
 
     // ------------------------------------------------------------ الرسائل (وصل، تذكير، كشف حساب)

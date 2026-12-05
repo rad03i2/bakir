@@ -153,3 +153,7 @@ class CloudException(
             CloudErrorKind.Server -> "خطأ في الخادم، حاول لاحقاً"
         }
 }
+
+/** مصطلحات الواجهة: الخادم يسمّي «الشاحنات» وللعميل «التريلات» (نصوص الصلاحيات تصل من الخادم). */
+internal fun fixWording(label: String): String =
+    label.replace("الشاحنات", "التريلات").replace("شاحنات", "تريلات").replace("الشاحنة", "التريلة").replace("شاحنة", "تريلة")

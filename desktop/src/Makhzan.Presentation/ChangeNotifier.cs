@@ -57,7 +57,7 @@ public static class ChangeNotifier
                 var product = app.Db.Products.FirstOrDefault(p => p.Id == t.ProductId)?.Name ?? "صنف";
                 var qty = Display.Num(t.Qty);
                 var truck = t.TruckId is { } tid ? app.Db.Trucks.FirstOrDefault(x => x.Id == tid) : null;
-                var kind = t.Type == TransactionType.Sell ? "بيع" : truck is not null ? "بند شاحنة" : "شراء";
+                var kind = t.Type == TransactionType.Sell ? "بيع" : truck is not null ? "بند تريلة" : "شراء";
                 var what = $"{product} × {qty}";
                 if (t.Type == TransactionType.Sell && t.CustomerId is { } cid && app.FindCustomer(cid) is { } cust)
                 {
@@ -100,7 +100,7 @@ public static class ChangeNotifier
             case Tables.Trucks:
             {
                 var x = app.Db.Trucks.FirstOrDefault(y => y.Id == c.Id);
-                return x is null ? null : new ChangeNotice(c.Deleted ? "حذف شاحنة" : c.IsNew ? "شاحنة جديدة" : "تعديل شاحنة", TruckName(x) + (x.Supplier.Length > 0 ? " · " + x.Supplier : ""));
+                return x is null ? null : new ChangeNotice(c.Deleted ? "حذف تريلة" : c.IsNew ? "تريلة جديدة" : "تعديل تريلة", TruckName(x) + (x.Supplier.Length > 0 ? " · " + x.Supplier : ""));
             }
 
             case Tables.Products:
@@ -114,5 +114,5 @@ public static class ChangeNotifier
         }
     }
 
-    private static string TruckName(Truck t) => t.TruckNo.Length > 0 ? $"شاحنة {t.TruckNo}" : $"شاحنة {Display.Date(t.ArrivedOn)}";
+    private static string TruckName(Truck t) => t.TruckNo.Length > 0 ? $"تريلة {t.TruckNo}" : $"تريلة {Display.Date(t.ArrivedOn)}";
 }

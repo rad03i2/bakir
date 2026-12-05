@@ -73,6 +73,18 @@ class CloudHttpTest {
     private fun obj(s: String) = Json.parseToJsonElement(s).jsonObject
 
     @Test
+    fun `permission catalog uses the trailer wording`() = runTest {
+        val r = Rig()
+        r.stub.reply(200, tokenJson)
+        r.cloud.login("Smoke", "pw")
+        r.stub.reply(200, """{"groups":[{"key":"trucks","label":"الشاحنات","permissions":[{"key":"trucks.view","label":"عرض"}]}],"presets":[{"key":"warehouse","label":"أمين مخزن (أصناف وشراء وشاحنات)","permissions":["trucks.view"]}]}""")
+        val c = r.cloud.catalog()
+        assertEquals("التريلات", c.groups[0].label)
+        assertEquals("أمين مخزن (أصناف وشراء وتريلات)", c.presets[0].label)
+        assertEquals("عرض", c.groups[0].permissions[0].label)
+    }
+
+    @Test
     fun `login with username maps to internal email and saves the session`() = runTest {
         val r = Rig()
         r.stub.reply(200, tokenJson)

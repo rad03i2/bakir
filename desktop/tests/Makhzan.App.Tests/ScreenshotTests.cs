@@ -202,6 +202,25 @@ public class ScreenshotTests
     }
 
     [AvaloniaFact]
+    public async Task Finished_truck_detail_and_edit_dialog()
+    {
+        using var h = await Harness.OpenAsync();
+        await h.GoAsync(PageId.Trucks);
+        var page = (TrucksViewModel)h.Main.Shell!.CurrentPage!;
+        page.OpenById("t-0"); // بِيعت كلها: منتهية بتاريخ نفاد كميتها، بتاريخ شراء يسبق دخولها
+        await h.SettleAsync();
+        Assert.Equal("منتهية", page.Detail!.Trailer!.StatusText);
+        Assert.False(page.Detail.CanClose);
+        AssertDrawn(await h.ShotAsync("win-truck-detail-finished"));
+
+        page.Detail.EditCommand.Execute(null);
+        await h.SettleAsync();
+        var editor = Assert.IsType<TruckEditorViewModel>(h.Main.Dialogs.Current);
+        Assert.NotEqual(editor.Date, editor.PurchaseDate);
+        AssertDrawn(await h.ShotAsync("win-truck-editor-edit"));
+    }
+
+    [AvaloniaFact]
     public async Task Truck_editor_and_item_editor()
     {
         using var h = await Harness.OpenAsync();

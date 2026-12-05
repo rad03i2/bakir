@@ -48,7 +48,7 @@ class Access(val me: MeInfo?) {
     val canSeeFinance get() = can(Perm.FINANCE_VIEW)
     val canViewReports get() = can(Perm.REPORTS_VIEW)
 
-    /** قائمة الحركات: من يرى مبيعاً أو شراءً أو شاحنات. */
+    /** قائمة الحركات: من يرى مبيعاً أو شراءً أو تريلات. */
     val canViewTransactions get() = can(Perm.SALES_VIEW) || can(Perm.PURCHASES_VIEW) || can(Perm.TRUCKS_VIEW)
     val canSell get() = can(Perm.SALES_CREATE)
     val canBuy get() = can(Perm.PURCHASES_CREATE)

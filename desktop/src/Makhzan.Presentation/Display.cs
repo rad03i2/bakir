@@ -67,4 +67,14 @@ public static class Display
     }
 
     public static string Date(DateOnly d) => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>عدد أيام بالعربية الصحيحة: «يوم واحد» و«يومان» و«5 أيام» و«25 يوماً».</summary>
+    public static string Days(int n) => n switch
+    {
+        <= 0 => "أقل من يوم",
+        1 => "يوم واحد",
+        2 => "يومان",
+        <= 10 => $"{Num(n)} أيام",
+        _ => $"{Num(n)} يوماً",
+    };
 }

@@ -40,7 +40,7 @@ object ChangeNotifier {
                 val t: Transaction = db.transactions.firstOrNull { it.id == c.id } ?: return null
                 val product = db.products.firstOrNull { it.id == t.productId }?.name ?: "صنف"
                 val truck = t.truckId?.let { id -> db.trucks.firstOrNull { it.id == id } }
-                val kind = if (t.type == TransactionType.Sell) "بيع" else if (truck != null) "بند شاحنة" else "شراء"
+                val kind = if (t.type == TransactionType.Sell) "بيع" else if (truck != null) "بند تريلة" else "شراء"
                 var what = "$product × ${Display.num(t.qty)}"
                 if (t.type == TransactionType.Sell) t.customerId?.let { cid -> state.customer(cid)?.let { what += " — " + it.name } }
                 if (truck != null) what += " — " + truckName(truck)
@@ -60,7 +60,7 @@ object ChangeNotifier {
             Tables.TRUCKS -> {
                 val x = db.trucks.firstOrNull { it.id == c.id } ?: return null
                 return ChangeNotice(
-                    if (c.deleted) "حذف شاحنة" else if (c.isNew) "شاحنة جديدة" else "تعديل شاحنة",
+                    if (c.deleted) "حذف تريلة" else if (c.isNew) "تريلة جديدة" else "تعديل تريلة",
                     truckName(x) + if (x.supplier.isNotEmpty()) " · " + x.supplier else "",
                 )
             }
@@ -72,5 +72,5 @@ object ChangeNotifier {
         }
     }
 
-    private fun truckName(t: Truck) = if (t.truckNo.isNotEmpty()) "شاحنة ${t.truckNo}" else "شاحنة ${Display.date(t.arrivedOn)}"
+    private fun truckName(t: Truck) = if (t.truckNo.isNotEmpty()) "تريلة ${t.truckNo}" else "تريلة ${Display.date(t.arrivedOn)}"
 }

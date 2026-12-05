@@ -258,11 +258,11 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState) {
     }
 
     fun newTruck() {
-        if (vm.allow(Perm.TRUCKS_CREATE, "إضافة الشاحنات")) overlay = Overlay.TruckEditor(null)
+        if (vm.allow(Perm.TRUCKS_CREATE, "إضافة التريلات")) overlay = Overlay.TruckEditor(null)
     }
 
     fun addTruckItem(t: Truck) {
-        if (!vm.allow(Perm.TRUCKS_CREATE, "إضافة بنود للشاحنة")) return
+        if (!vm.allow(Perm.TRUCKS_CREATE, "إضافة بنود للتريلة")) return
         if (current.activeProducts.isEmpty()) {
             vm.notify("أضف صنفاً أولاً", isError = true)
             if (current.access.canCreateProducts) overlay = Overlay.ProductEditor(null)
@@ -281,10 +281,10 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState) {
     }
 
     fun askDeleteTruck(t: Truck) {
-        if (!vm.allow(Perm.TRUCKS_DELETE, "حذف الشاحنات")) return
+        if (!vm.allow(Perm.TRUCKS_DELETE, "حذف التريلات")) return
         val check = vm.checkDeleteTruck(t)
         if (!check.allowed) vm.notify(check.blockedReason!!, isError = true)
-        else overlay = Overlay.Confirm("حذف هذه الشاحنة؟", "حذف", true) { vm.deleteTruck(t); if (pages.lastOrNull() is Page.TruckDetail) pages.removeAt(pages.lastIndex) }
+        else overlay = Overlay.Confirm("حذف هذه التريلة؟", "حذف", true) { vm.deleteTruck(t); if (pages.lastOrNull() is Page.TruckDetail) pages.removeAt(pages.lastIndex) }
     }
 
     val home = remember {
@@ -368,9 +368,11 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState) {
                     state, target.id,
                     TruckDetailActions(
                         onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
-                        onEdit = { current.truck(target.id)?.let { if (vm.allow(Perm.TRUCKS_EDIT, "تعديل الشاحنات")) overlay = Overlay.TruckEditor(it) } },
+                        onEdit = { current.truck(target.id)?.let { if (vm.allow(Perm.TRUCKS_EDIT, "تعديل التريلات")) overlay = Overlay.TruckEditor(it) } },
                         onAddItem = { current.truck(target.id)?.let(::addTruckItem) },
                         onEditItem = { editTransaction(it.model) },
+                        onClose = { current.truck(target.id)?.let { t -> vm.setTruckClosed(t, close = true) } },
+                        onReopen = { current.truck(target.id)?.let { t -> vm.setTruckClosed(t, close = false) } },
                     ),
                 )
                 is Page.CustomerDetail -> CustomerDetailScreen(
@@ -440,7 +442,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState) {
         is Overlay.TransactionEditor -> {
             val truck = o.truckId?.let { state.truck(it) }
             TransactionSheet(
-                title = if (truck != null) (if (o.editing == null) "إضافة بند للشاحنة" else "تعديل بند") else if (o.editing == null) "حركة جديدة" else "تعديل حركة",
+                title = if (truck != null) (if (o.editing == null) "إضافة بند للتريلة" else "تعديل بند") else if (o.editing == null) "حركة جديدة" else "تعديل حركة",
                 state = state, editing = o.editing,
                 initial = o.editing?.let(TransactionFormLogic::fromTransaction) ?: TransactionFormLogic.newForm(state, o.type, o.productId, vm.today, o.customerId, truck),
                 onSave = { form, receipt ->
@@ -487,7 +489,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState) {
             )
         }
         is Overlay.TruckEditor -> TruckSheet(
-            title = if (o.editing == null) "شاحنة جديدة" else "تعديل شاحنة",
+            title = if (o.editing == null) "تريلة جديدة" else "تعديل تريلة",
             initial = o.editing?.let(TruckForm::from) ?: TruckForm.empty(vm.today),
             currency = state.currency, showFinance = acc.canSeeFinance,
             onSave = { form ->

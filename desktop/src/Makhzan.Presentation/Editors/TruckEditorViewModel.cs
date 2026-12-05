@@ -5,11 +5,16 @@ using Makhzan.Core.Model;
 
 namespace Makhzan.Presentation.Editors;
 
-/// <summary>شاحنة وصلت: رقمها ولوحتها والسائق والمورد ووقت الوصول وتكاليف النقل. بنودها تُضاف من تفاصيل الشاحنة.</summary>
+/// <summary>
+/// تريلة: رقمها ولوحتها والسائق والمورد وتواريخها (دخول وشراء وانتهاء اختياري) والإيجار والمصروفات.
+/// بنودها تُضاف من تفاصيل التريلة، وتاريخ بنودها يتبع تاريخ الشراء.
+/// </summary>
 public sealed partial class TruckEditorViewModel : EditorViewModel
 {
     private readonly AppModel _app;
     private readonly Truck? _editing;
+    private bool _purchaseFollowsEntry = true;
+    private bool _syncing;
 
     [ObservableProperty]
     private string _truckNo = "";
@@ -32,6 +37,17 @@ public sealed partial class TruckEditorViewModel : EditorViewModel
     [ObservableProperty]
     private string _timeText = "";
 
+    /// <summary>تاريخ شراء التريلة (يتبع تاريخ الدخول ما لم يُغيَّر).</summary>
+    [ObservableProperty]
+    private DateTime _purchaseDate;
+
+    /// <summary>تاريخ انتهاء التريلة يدوياً (اختياري). فارغ = يُحسب من نفاد الكمية.</summary>
+    [ObservableProperty]
+    private DateTime? _closedDate;
+
+    [ObservableProperty]
+    private string? _closedError;
+
     [ObservableProperty]
     private string _freightText = "";
 
@@ -49,8 +65,11 @@ public sealed partial class TruckEditorViewModel : EditorViewModel
         _app = app;
         _editing = editing;
         _date = (editing?.ArrivedOn ?? app.Clock.Today).ToDateTime(TimeOnly.MinValue);
+        _purchaseDate = (editing?.PurchaseDate ?? app.Clock.Today).ToDateTime(TimeOnly.MinValue);
+        _purchaseFollowsEntry = _purchaseDate == _date;
         if (editing is not null)
         {
+            _closedDate = editing.Extra.ClosedOn?.ToDateTime(TimeOnly.MinValue);
             _truckNo = editing.TruckNo;
             _plate = editing.Plate;
             _driverName = editing.DriverName;
@@ -65,11 +84,11 @@ public sealed partial class TruckEditorViewModel : EditorViewModel
 
     public Truck? Saved { get; private set; }
 
-    public override string Title => _editing is null ? "شاحنة جديدة" : "تعديل شاحنة";
+    public override string Title => _editing is null ? "تريلة جديدة" : "تعديل تريلة";
 
     public string Currency => _app.Currency;
 
-    /// <summary>تكاليف النقل تُدخَل وتُعرض لمن يملك finance.view فقط.</summary>
+    /// <summary>الإيجار والمصروفات تُدخَل وتُعرض لمن يملك finance.view فقط.</summary>
     public bool ShowFinance => _app.Access.CanSeeFinance;
 
     /// <summary>أسماء الموردين السابقين لاقتراحها.</summary>
@@ -78,6 +97,31 @@ public sealed partial class TruckEditorViewModel : EditorViewModel
     private static string Opt(decimal v) => v == 0 ? "" : Numbers.Plain(v);
 
     partial void OnTimeTextChanged(string value) => TimeError = null;
+
+    partial void OnClosedDateChanged(DateTime? value) => ClosedError = null;
+
+    /// <summary>تاريخ الشراء يتبع الدخول ما لم يغيّره المستخدم بنفسه.</summary>
+    partial void OnDateChanged(DateTime value)
+    {
+        if (_purchaseFollowsEntry)
+        {
+            _syncing = true;
+            PurchaseDate = value;
+            _syncing = false;
+        }
+    }
+
+    partial void OnPurchaseDateChanged(DateTime value)
+    {
+        if (!_syncing)
+        {
+            _purchaseFollowsEntry = value.Date == Date.Date;
+        }
+    }
+
+    /// <summary>يمسح تاريخ الانتهاء اليدوي فيعود لحسابه من نفاد الكمية.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void ClearClosed() => ClosedDate = null;
 
     protected override async Task<bool> TrySaveAsync()
     {
@@ -93,6 +137,15 @@ public sealed partial class TruckEditorViewModel : EditorViewModel
             time = "0" + time;
         }
 
+        var entry = DateOnly.FromDateTime(Date);
+        var purchase = DateOnly.FromDateTime(PurchaseDate);
+        DateOnly? closed = ClosedDate is { } c ? DateOnly.FromDateTime(c) : null;
+        if (closed is { } cd && cd < entry)
+        {
+            ClosedError = "تاريخ الانتهاء قبل تاريخ الدخول";
+            return false;
+        }
+
         var keepCosts = !ShowFinance && _editing is not null;
         var truck = (_editing ?? new Truck { Id = Guid.NewGuid().ToString() }) with
         {
@@ -101,16 +154,23 @@ public sealed partial class TruckEditorViewModel : EditorViewModel
             DriverName = DriverName.Trim(),
             DriverPhone = DriverPhone.Trim(),
             Supplier = Supplier.Trim(),
-            ArrivedOn = DateOnly.FromDateTime(Date),
+            ArrivedOn = entry,
             ArrivedTime = time.Length == 0 ? null : time,
+            Extra = new TruckExtra { PurchasedOn = purchase == entry ? null : purchase, ClosedOn = closed },
             FreightCost = keepCosts ? _editing!.FreightCost : Math.Max(0, Numbers.Parse(FreightText)),
             OtherCosts = keepCosts ? _editing!.OtherCosts : Math.Max(0, Numbers.Parse(OtherText)),
             Note = Note.Trim(),
             UpdatedAt = _app.Now,
         };
+        // تاريخ بنود التريلة (حركات الشراء) يتبع تاريخ شراء التريلة
+        var moveItems = _editing is not null && _editing.PurchaseDate != truck.PurchaseDate;
+        var now = _app.Now;
         await _app.CommitAsync(db => db with
         {
             Trucks = _editing is null ? [.. db.Trucks, truck] : [.. db.Trucks.Select(t => t.Id == truck.Id ? truck : t)],
+            Transactions = !moveItems
+                ? db.Transactions
+                : [.. db.Transactions.Select(x => x.TruckId == truck.Id && !x.Deleted ? x with { Date = truck.PurchaseDate, UpdatedAt = now } : x)],
         }).ConfigureAwait(true);
         Saved = truck;
         return true;

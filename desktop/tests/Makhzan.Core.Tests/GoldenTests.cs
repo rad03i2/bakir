@@ -294,4 +294,102 @@ public class GoldenTests
             }
         }
     }
+
+    [Fact]
+    public void Trailer_reports_match_reference()
+    {
+        var cases = 0;
+        foreach (var c in Vectors.Section("trailers").EnumerateArray())
+        {
+            cases++;
+            var name = c.GetProperty("name").GetString();
+            var db = Vectors.Db(c.GetProperty("db"));
+            var reports = TrailerReports.Compute(db, D(c.GetProperty("asOf").GetString()!));
+            var expected = c.GetProperty("expected").EnumerateArray().ToList();
+            Assert.Equal(expected.Count, reports.Count);
+
+            for (var i = 0; i < expected.Count; i++)
+            {
+                var e = expected[i];
+                var r = reports[i];
+                var at = $"{name}/{r.TruckId}";
+                Assert.Equal(e.GetProperty("truckId").GetString(), r.TruckId);
+                Assert.Equal(D(e.GetProperty("entryDate").GetString()!), r.EntryDate);
+                Assert.Equal(D(e.GetProperty("purchaseDate").GetString()!), r.PurchaseDate);
+                Assert.Equal(DN(e.GetProperty("closedOn")), r.ClosedOn);
+                Assert.Equal(DN(e.GetProperty("quantityEndedOn")), r.QuantityEndedOn);
+                Assert.Equal(DN(e.GetProperty("firstSaleOn")), r.FirstSaleOn);
+                Assert.Equal(DN(e.GetProperty("endDate")), r.EndDate);
+                Assert.Equal(e.GetProperty("isClosed").GetBoolean(), r.IsClosed);
+                Assert.Equal(e.GetProperty("days").GetInt32(), r.Days);
+
+                var t = e.GetProperty("totals");
+                void T(string field, decimal actual) =>
+                    Assert.True(Vectors.Dec(t.GetProperty(field)) == actual, $"{at}/totals.{field}: المتوقع {t.GetProperty(field)} لكن {actual}");
+                T("purchases", r.Totals.Purchases);
+                T("sales", r.Totals.Sales);
+                T("soldCost", r.Totals.SoldCost);
+                T("rent", r.Totals.Rent);
+                T("expenses", r.Totals.Expenses);
+                T("cost", r.Totals.Cost);
+                T("balance", r.Totals.Balance);
+                T("profit", r.Totals.Profit);
+                T("availableCost", r.Totals.AvailableCost);
+
+                var lines = e.GetProperty("lines").EnumerateArray().ToList();
+                Assert.Equal(lines.Count, r.Lines.Count);
+                for (var k = 0; k < lines.Count; k++)
+                {
+                    var l = lines[k];
+                    var a = r.Lines[k];
+                    var lat = $"{at}/{a.ProductId}";
+                    Assert.Equal(l.GetProperty("productId").GetString(), a.ProductId);
+                    void L(string field, decimal actual) =>
+                        Assert.True(Vectors.Dec(l.GetProperty(field)) == actual, $"{lat}/{field}: المتوقع {l.GetProperty(field)} لكن {actual}");
+                    L("purchasedQty", a.PurchasedQty);
+                    L("purchaseTotal", a.PurchaseTotal);
+                    L("soldQty", a.SoldQty);
+                    L("salesTotal", a.SalesTotal);
+                    L("soldCost", a.SoldCost);
+                    L("availableQty", a.AvailableQty);
+                    L("balance", a.Balance);
+                    L("profit", a.Profit);
+                    Assert.Equal(DecN(l.GetProperty("pallets")), a.Pallets);
+
+                    var tiers = l.GetProperty("tiers").EnumerateArray().ToList();
+                    Assert.Equal(tiers.Count, a.Tiers.Count);
+                    for (var j = 0; j < tiers.Count; j++)
+                    {
+                        Assert.Equal(Vectors.Dec(tiers[j].GetProperty("price")), a.Tiers[j].Price);
+                        Assert.Equal(Vectors.Dec(tiers[j].GetProperty("qty")), a.Tiers[j].Qty);
+                        Assert.Equal(Vectors.Dec(tiers[j].GetProperty("total")), a.Tiers[j].Total);
+                    }
+                }
+            }
+        }
+
+        Assert.Equal(3, cases);
+    }
+
+    [Fact]
+    public void Trailer_report_reproduces_the_customers_excel_blocks()
+    {
+        // أرقام ملف إكسل العميل الفعلي: مشتريات ومبيعات وربح كل «تاريخ التريلة من … لغاية …»
+        var c = Vectors.Section("trailers").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "excel-real");
+        var reports = TrailerReports.Compute(Vectors.Db(c.GetProperty("db")), new DateOnly(2026, 12, 5));
+        var (a, b, open) = (reports[0], reports[1], reports[2]);
+
+        Assert.Equal((5519120m, 6196550m, 677430m), (a.Totals.Purchases, a.Totals.Sales, a.Totals.Balance));
+        Assert.Equal((5485720m, 6248525m, 762805m), (b.Totals.Purchases, b.Totals.Sales, b.Totals.Balance));
+        Assert.Equal((5523304m, 2114225m, -3409079m), (open.Totals.Purchases, open.Totals.Sales, open.Totals.Balance));
+
+        Assert.Equal(new DateOnly(2026, 10, 22), a.QuantityEndedOn); // نفدت كمية التريلة الأولى يوم 22/10
+        Assert.Null(b.QuantityEndedOn);                             // بقي منها 80 دبة، فأُغلقت يدوياً 19/11
+        Assert.Equal(new DateOnly(2026, 11, 19), b.EndDate);
+        Assert.False(open.IsClosed);
+
+        var p500 = open.Lines.Single(l => l.ProductId == "p500");
+        Assert.Equal((595m, 2.98m, -471575m), (p500.AvailableQty, p500.Pallets, p500.Balance));
+        Assert.Equal([(935m, 120m), (925m, 85m)], p500.Tiers.Select(t => (t.Price, t.Qty)).ToArray());
+    }
 }

@@ -15,6 +15,7 @@ import com.bakir.makhzan.core.model.Payment
 import com.bakir.makhzan.core.model.PaymentKind
 import com.bakir.makhzan.core.model.PaymentMethod
 import com.bakir.makhzan.core.model.Truck
+import com.bakir.makhzan.core.model.TruckExtra
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -141,7 +142,7 @@ object PaymentFormLogic {
         db.copy(payments = db.payments.map { if (it.id == id) it.copy(deleted = true, updatedAt = now) else it })
 }
 
-// ------------------------------------------------------------------ الشاحنة
+// ------------------------------------------------------------------ التريلة
 
 data class TruckForm(
     val truckNo: String = "",
@@ -149,36 +150,49 @@ data class TruckForm(
     val driverName: String = "",
     val driverPhone: String = "",
     val supplier: String = "",
+    /** تاريخ الدخول (وصول التريلة). */
     val date: LocalDate = LocalDate.now(),
     val time: String = "",
+    /** تاريخ شراء التريلة (يتبع تاريخ الدخول ما لم يُغيَّر). */
+    val purchaseDate: LocalDate = date,
+    /** تاريخ انتهاء التريلة يدوياً (اختياري). null = يُحسب من نفاد الكمية. */
+    val closedDate: LocalDate? = null,
     val freight: String = "",
     val other: String = "",
     val note: String = "",
 ) {
+    /** يغيّر تاريخ الدخول، ويتبعه تاريخ الشراء إن كان مساوياً له (لم يُغيَّر بنفسه). */
+    fun withEntry(d: LocalDate): TruckForm = copy(date = d, purchaseDate = if (purchaseDate == date) d else purchaseDate)
+
     companion object {
-        fun empty(today: LocalDate) = TruckForm(date = today)
-        fun from(t: Truck) = TruckForm(t.truckNo, t.plate, t.driverName, t.driverPhone, t.supplier, t.arrivedOn, t.arrivedTime ?: "", opt(t.freightCost), opt(t.otherCosts), t.note)
+        fun empty(today: LocalDate) = TruckForm(date = today, purchaseDate = today)
+        fun from(t: Truck) = TruckForm(
+            t.truckNo, t.plate, t.driverName, t.driverPhone, t.supplier, t.arrivedOn, t.arrivedTime ?: "", t.purchaseDate, t.extra.closedOn,
+            opt(t.freightCost), opt(t.otherCosts), t.note,
+        )
     }
 }
 
-data class TruckFormResult(val truck: Truck? = null, val timeError: String? = null) {
+data class TruckFormResult(val truck: Truck? = null, val timeError: String? = null, val closedError: String? = null) {
     val ok: Boolean get() = truck != null
 }
 
 object TruckFormLogic {
     private val TIME = Regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$")
 
-    /** تكاليف النقل تُدخَل وتُعرض لمن يملك finance.view فقط. */
+    /** الإيجار والمصروفات تُدخَل وتُعرض لمن يملك finance.view فقط. */
     fun validate(form: TruckForm, editing: Truck?, showFinance: Boolean, now: Long, newId: () -> String): TruckFormResult {
         var time = form.time.trim()
         if (time.isNotEmpty() && !TIME.matches(time)) return TruckFormResult(timeError = "اكتب الوقت هكذا 08:30")
         if (time.length == 4) time = "0$time"
+        if (form.closedDate != null && form.closedDate.isBefore(form.date)) return TruckFormResult(closedError = "تاريخ الانتهاء قبل تاريخ الدخول")
         val keep = !showFinance && editing != null
         val base = editing ?: Truck(id = newId())
         return TruckFormResult(
             base.copy(
                 truckNo = form.truckNo.trim(), plate = form.plate.trim(), driverName = form.driverName.trim(), driverPhone = form.driverPhone.trim(),
                 supplier = form.supplier.trim(), arrivedOn = form.date, arrivedTime = time.ifEmpty { null },
+                extra = TruckExtra(purchasedOn = form.purchaseDate.takeIf { it != form.date }, closedOn = form.closedDate),
                 freightCost = if (keep) editing!!.freightCost else Numbers.parse(form.freight).max(BigDecimal.ZERO),
                 otherCosts = if (keep) editing!!.otherCosts else Numbers.parse(form.other).max(BigDecimal.ZERO),
                 note = form.note.trim(), updatedAt = now,
@@ -186,12 +200,29 @@ object TruckFormLogic {
         )
     }
 
-    fun save(db: Database, t: Truck): Database =
-        if (db.trucks.any { it.id == t.id }) db.copy(trucks = db.trucks.map { if (it.id == t.id) t else it }) else db.copy(trucks = db.trucks + t)
+    /** يحفظ التريلة؛ وإن تغيّر تاريخ شرائها تتبعه تواريخ بنودها (حركات الشراء). */
+    fun save(db: Database, t: Truck): Database {
+        val old = db.trucks.firstOrNull { it.id == t.id }
+        val moveItems = old != null && old.purchaseDate != t.purchaseDate
+        return db.copy(
+            trucks = if (old != null) db.trucks.map { if (it.id == t.id) t else it } else db.trucks + t,
+            transactions = if (!moveItems) db.transactions
+            else db.transactions.map { if (it.truckId == t.id && !it.deleted) it.copy(date = t.purchaseDate, updatedAt = t.updatedAt) else it },
+        )
+    }
 
-    /** تُحذف الشاحنة بعد حذف بنودها (حتى لا تتأثر كميات المخزون بلا قصد). */
+    /** إنهاء التريلة يدوياً (تاريخ انتهاء = اليوم أو يوم دخولها إن كان لاحقاً) أو إعادة فتحها ([close] = false). */
+    fun setClosed(db: Database, id: String, close: Boolean, today: LocalDate, now: Long): Database =
+        db.copy(
+            trucks = db.trucks.map {
+                if (it.id != id) it
+                else it.copy(extra = it.extra.copy(closedOn = if (close) maxOf(today, it.arrivedOn) else null), updatedAt = now)
+            },
+        )
+
+    /** تُحذف التريلة بعد حذف بنودها (حتى لا تتأثر كميات المخزون بلا قصد). */
     fun checkDelete(db: Database, t: Truck): DeleteCheck =
-        if (TruckTotals.items(db, t.id).isNotEmpty()) DeleteCheck("لا يمكن حذف شاحنة لها بنود. احذف بنودها أولاً.") else DeleteCheck()
+        if (TruckTotals.items(db, t.id).isNotEmpty()) DeleteCheck("لا يمكن حذف تريلة لها بنود. احذف بنودها أولاً.") else DeleteCheck()
 
     fun delete(db: Database, id: String, now: Long): Database =
         db.copy(trucks = db.trucks.map { if (it.id == id) it.copy(deleted = true, updatedAt = now) else it })

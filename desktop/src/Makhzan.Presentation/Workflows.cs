@@ -261,10 +261,10 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         notify.Show("تم حذف القيد");
     }
 
-    // ------------------------------------------------------------------------------------------ الشاحنات
+    // ------------------------------------------------------------------------------------------ التريلات
     public async Task NewTruckAsync()
     {
-        if (!Allow(Perm.TrucksCreate, "إضافة الشاحنات"))
+        if (!Allow(Perm.TrucksCreate, "إضافة التريلات"))
         {
             return;
         }
@@ -272,39 +272,56 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         var editor = new TruckEditorViewModel(app, editing: null);
         if (await dialogs.ShowEditorAsync(editor).ConfigureAwait(true) && editor.Saved is { } t)
         {
-            notify.Show("تمت إضافة الشاحنة — أضف بنودها الآن");
+            notify.Show("تمت إضافة التريلة — أضف بنودها الآن");
             navigator.OpenTruck(t.Id); // تفتح تفاصيلها لإضافة البنود فوراً
         }
     }
 
     public async Task EditTruckAsync(Truck t)
     {
-        if (!Allow(Perm.TrucksEdit, "تعديل الشاحنات"))
+        if (!Allow(Perm.TrucksEdit, "تعديل التريلات"))
         {
             return;
         }
 
         if (await dialogs.ShowEditorAsync(new TruckEditorViewModel(app, t)).ConfigureAwait(true))
         {
-            notify.Show("تم تحديث الشاحنة");
+            notify.Show("تم تحديث التريلة");
         }
     }
 
-    /// <summary>تُحذف الشاحنة بعد حذف بنودها (حتى لا تتأثر كميات المخزون بلا قصد).</summary>
+    /// <summary>إنهاء التريلة يدوياً (تاريخ انتهاء = اليوم أو يوم دخولها إن كان لاحقاً) أو إعادة فتحها.</summary>
+    public async Task SetTruckClosedAsync(Truck t, bool close)
+    {
+        if (!Allow(Perm.TrucksEdit, "تعديل التريلات"))
+        {
+            return;
+        }
+
+        var closedOn = close ? (app.Clock.Today < t.ArrivedOn ? t.ArrivedOn : app.Clock.Today) : (DateOnly?)null;
+        var updated = t with { Extra = t.Extra with { ClosedOn = closedOn }, UpdatedAt = app.Now };
+        await app.CommitAsync(db => db with
+        {
+            Trucks = [.. db.Trucks.Select(x => x.Id == t.Id ? updated : x)],
+        }).ConfigureAwait(true);
+        notify.Show(close ? "أُنهيت التريلة" : "أُعيد فتح التريلة");
+    }
+
+    /// <summary>تُحذف التريلة بعد حذف بنودها (حتى لا تتأثر كميات المخزون بلا قصد).</summary>
     public async Task<bool> DeleteTruckAsync(Truck t)
     {
-        if (!Allow(Perm.TrucksDelete, "حذف الشاحنات"))
+        if (!Allow(Perm.TrucksDelete, "حذف التريلات"))
         {
             return false;
         }
 
         if (TruckTotals.Items(app.Db, t.Id).Any())
         {
-            notify.Show("لا يمكن حذف شاحنة لها بنود. احذف بنودها أولاً.", isError: true);
+            notify.Show("لا يمكن حذف تريلة لها بنود. احذف بنودها أولاً.", isError: true);
             return false;
         }
 
-        if (!await dialogs.ConfirmAsync("حذف هذه الشاحنة؟", "حذف", danger: true).ConfigureAwait(true))
+        if (!await dialogs.ConfirmAsync("حذف هذه التريلة؟", "حذف", danger: true).ConfigureAwait(true))
         {
             return false;
         }
@@ -313,13 +330,13 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         {
             Trucks = [.. db.Trucks.Select(x => x.Id == t.Id ? x with { Deleted = true, UpdatedAt = app.Now } : x)],
         }).ConfigureAwait(true);
-        notify.Show("تم حذف الشاحنة");
+        notify.Show("تم حذف التريلة");
         return true;
     }
 
     public async Task AddTruckItemAsync(Truck t)
     {
-        if (!Allow(Perm.TrucksCreate, "إضافة بنود للشاحنة"))
+        if (!Allow(Perm.TrucksCreate, "إضافة بنود للتريلة"))
         {
             return;
         }

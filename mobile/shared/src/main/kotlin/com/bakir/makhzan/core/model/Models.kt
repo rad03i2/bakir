@@ -92,7 +92,7 @@ data class Transaction(
     val customerId: String? = null,
     /** المبلغ المدفوع عند البيع. null = دُفع كاملاً. الدين = الإجمالي − المدفوع. */
     @Serializable(with = DecimalSerializer::class) val paidAmount: BigDecimal? = null,
-    /** بند ضمن شاحنة (شراء فقط). */
+    /** بند ضمن تريلة (شراء فقط). */
     val truckId: String? = null,
     val receiptNo: String = "",
     val deviceId: String? = null,
@@ -150,7 +150,21 @@ data class Payment(
     val deleted: Boolean = false,
 )
 
-/** شاحنة = وصول بضاعة. بنودها حركات شراء ([Transaction.truckId]) فتدخل المخزون تلقائياً. */
+/**
+ * حقول التريلة الإضافية. تُزامَن داخل عمود `extra` (jsonb) الموجود أصلاً في الخادم، فلا تحتاج أي تغيير في الباكند.
+ */
+@Serializable
+data class TruckExtra(
+    /** تاريخ شراء التريلة (قد يسبق وصولها). null = يوم الوصول. */
+    @Serializable(with = LenientDateSerializer::class) val purchasedOn: LocalDate? = null,
+    /** تاريخ إغلاق التريلة يدوياً (انتهاء دورتها). null = يُحسب تلقائياً من نفاد كميتها. */
+    @Serializable(with = LenientDateSerializer::class) val closedOn: LocalDate? = null,
+)
+
+/**
+ * تريلة (شاحنة نقل) = وصول بضاعة. بنودها حركات شراء ([Transaction.truckId]) فتدخل المخزون تلقائياً.
+ * ولكل تريلة حسابها المستقل: تاريخ دخول وشراء وانتهاء، وإيجار ومصروفات، وربحها (انظر `TrailerReports`).
+ */
 @Serializable
 data class Truck(
     val id: String = "",
@@ -162,12 +176,19 @@ data class Truck(
     @Serializable(with = LenientDateSerializer::class) val arrivedOn: LocalDate = LocalDate.now(),
     /** «HH:mm» أو null. */
     val arrivedTime: String? = null,
+    /** الإيجار (أجرة النقل). يُحجب عمّن لا يملك finance.view. */
     @Serializable(with = DecimalSerializer::class) val freightCost: BigDecimal = BigDecimal.ZERO,
+    /** المصروفات الأخرى للتريلة. يُحجب عمّن لا يملك finance.view. */
     @Serializable(with = DecimalSerializer::class) val otherCosts: BigDecimal = BigDecimal.ZERO,
     val note: String = "",
     @Serializable(with = LenientLongSerializer::class) val updatedAt: Long = 0,
     val deleted: Boolean = false,
-)
+    /** تاريخ الشراء والإغلاق اليدوي (يصل من الخادم ككائن `extra`). */
+    val extra: TruckExtra = TruckExtra(),
+) {
+    /** تاريخ شراء التريلة: المحدَّد يدوياً أو يوم وصولها. */
+    val purchaseDate: LocalDate get() = extra.purchasedOn ?: arrivedOn
+}
 
 /** رسالة في طابور الإرسال (تذكير ديون أو وصل). الإرسال اليدوي عبر wa.me، والتلقائي عبر الخادم. */
 @Serializable

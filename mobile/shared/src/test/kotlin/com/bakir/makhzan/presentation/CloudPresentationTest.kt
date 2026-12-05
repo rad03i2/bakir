@@ -116,14 +116,14 @@ class TrucksPresentationTest {
     @Test
     fun `truck list and details with totals`() {
         val s = state(sample())
-        val rows = TruckList.rows(s.db, "", true)
-        assertEquals(listOf("t-2", "t-1"), rows.map { it.id }) // الأحدث أولاً
+        val rows = TruckList.rows(s.db, "", true, TODAY)
+        assertEquals(listOf("t-2", "t-1", "t-0"), rows.map { it.id }) // الأحدث أولاً
         val d = assertNotNull(TruckList.detail(s, "t-1"))
         assertEquals(2, d.items.size)
-        assertEquals("شاحنة ${Display.ltr("12")}", d.item.title)
+        assertEquals("تريلة ${Display.ltr("12")}", d.item.title)
         assertEquals(BigDecimal("175000.00"), s.db.trucks.first { it.id == "t-1" }.let { it.freightCost + it.otherCosts }.setScale(2))
         assertTrue(d.grandText.isNotEmpty())
-        assertEquals(1, TruckList.rows(s.db, "45821", true).size) // يبحث في اللوحة
+        assertEquals(1, TruckList.rows(s.db, "45821", true, TODAY).size) // يبحث في اللوحة
     }
 
     @Test
@@ -312,7 +312,7 @@ class CloudFormsTest {
         val tx = TransactionFormLogic.validate(s, form, null, 3, ::id).transaction!!
         assertEquals("t-2", tx.truckId)
         assertEquals(BigDecimal.ZERO, tx.price)
-        assertEquals(truck.arrivedOn, tx.date)
+        assertEquals(truck.purchaseDate, tx.date)
         assertEquals("معمل الينابيع", tx.party)
     }
 
@@ -405,13 +405,13 @@ class ChangeNotifierTest {
     fun `truck items, payments, customers, trucks and products have their own wording`() {
         val s = state(sample())
         val d = ChangeNotifier.describe(s, listOf(n("transactions", "ti-1")), null).single()
-        assertEquals("بند شاحنة جديد", d.title)
-        assertTrue(d.body.contains("شاحنة 12"))
+        assertEquals("بند تريلة جديد", d.title)
+        assertTrue(d.body.contains("تريلة 12"))
         val pay = ChangeNotifier.describe(s, listOf(n("payments", "p-1")), null).single()
         assertEquals("تسديد جديد", pay.title)
         assertTrue(pay.body.contains("مطعم الرافدين") && pay.body.contains("200,000"))
         assertEquals("زبون جديد", ChangeNotifier.describe(s, listOf(n("customers", "c-noor")), null).single().title)
-        assertEquals("شاحنة جديدة", ChangeNotifier.describe(s, listOf(n("trucks", "t-2")), null).single().title)
+        assertEquals("تريلة جديدة", ChangeNotifier.describe(s, listOf(n("trucks", "t-2")), null).single().title)
         val prod = s.db.products.first()
         assertEquals("صنف جديد", ChangeNotifier.describe(s, listOf(n("products", prod.id)), null).single().title)
         assertEquals("تعديل صنف", ChangeNotifier.describe(s, listOf(n("products", prod.id, isNew = false)), null).single().title)

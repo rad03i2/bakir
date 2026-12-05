@@ -62,7 +62,7 @@ class MoreActions(
 private val HPad = 18.dp
 
 /**
- * «المزيد»: الحساب وحالة المزامنة، روابط الصفحات الثانوية (الحركات، الشاحنات، المستخدمون، التذكيرات)،
+ * «المزيد»: الحساب وحالة المزامنة، روابط الصفحات الثانوية (الحركات، التريلات، المستخدمون، التذكيرات)،
  * تحديث التطبيق، وتسجيل الخروج. لا تصدير ولا نسخ يدوي ولا بيانات محل: كل شيء سحابي ومزامَن تلقائياً.
  */
 @Composable
@@ -133,7 +133,7 @@ fun MoreScreen(
             SurfaceCard(Modifier.padding(horizontal = HPad)) {
                 val rows = buildList<Triple<String, Int, () -> Unit>> {
                     if (acc.canViewTransactions) add(Triple("الحركات", Ph.ArrowsLeftRight, actions.onOpenTransactions))
-                    if (acc.canViewTrucks) add(Triple("الشاحنات", Ph.Truck, actions.onOpenTrucks))
+                    if (acc.canViewTrucks) add(Triple("التريلات", Ph.TruckTrailer, actions.onOpenTrucks))
                     if (acc.canSendReminders) add(Triple("تذكيرات الديون", Ph.Bell, actions.onOpenReminders))
                     if (acc.canManageUsers) add(Triple("المستخدمون والصلاحيات", Ph.UserGear, actions.onOpenUsers))
                 }

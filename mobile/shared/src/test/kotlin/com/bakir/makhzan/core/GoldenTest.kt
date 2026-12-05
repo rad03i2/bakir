@@ -9,6 +9,7 @@ import com.bakir.makhzan.core.logic.PaymentReceipt
 import com.bakir.makhzan.core.logic.Phone
 import com.bakir.makhzan.core.logic.Receipts
 import com.bakir.makhzan.core.logic.SaleReceipt
+import com.bakir.makhzan.core.logic.TrailerReports
 import com.bakir.makhzan.core.logic.TruckTotals
 import com.bakir.makhzan.core.model.PaymentKind
 import com.bakir.makhzan.core.model.PaymentMethod
@@ -250,5 +251,94 @@ class GoldenTest {
                 same(o.getValue("grandTotal").dec(), s.grandTotal, "grand")
             }
         }
+    }
+
+    @Test
+    fun `trailer reports match reference`() {
+        var cases = 0
+        for (c in Vectors.section("trailers")) {
+            cases++
+            val name = c.jsonObject.getValue("name").str()
+            val db = Vectors.db(c.jsonObject.getValue("db"))
+            val reports = TrailerReports.compute(db, LocalDate.parse(c.jsonObject.getValue("asOf").str()))
+            val expected = c.jsonObject.getValue("expected").jsonArray
+            assertEquals(expected.size, reports.size, name)
+
+            expected.forEachIndexed { i, ev ->
+                val e = ev.jsonObject
+                val r = reports[i]
+                val at = "$name/${r.truckId}"
+                assertEquals(e.getValue("truckId").str(), r.truckId)
+                assertEquals(LocalDate.parse(e.getValue("entryDate").str()), r.entryDate, at)
+                assertEquals(LocalDate.parse(e.getValue("purchaseDate").str()), r.purchaseDate, at)
+                assertEquals(dn(e.getValue("closedOn")), r.closedOn, at)
+                assertEquals(dn(e.getValue("quantityEndedOn")), r.quantityEndedOn, at)
+                assertEquals(dn(e.getValue("firstSaleOn")), r.firstSaleOn, at)
+                assertEquals(dn(e.getValue("endDate")), r.endDate, at)
+                assertEquals(e.getValue("isClosed").jsonPrimitive.content.toBoolean(), r.isClosed, at)
+                assertEquals(e.getValue("days").jsonPrimitive.int, r.days, at)
+
+                val t = e.getValue("totals").jsonObject
+                same(t.getValue("purchases").dec(), r.totals.purchases, "$at/purchases")
+                same(t.getValue("sales").dec(), r.totals.sales, "$at/sales")
+                same(t.getValue("soldCost").dec(), r.totals.soldCost, "$at/soldCost")
+                same(t.getValue("rent").dec(), r.totals.rent, "$at/rent")
+                same(t.getValue("expenses").dec(), r.totals.expenses, "$at/expenses")
+                same(t.getValue("cost").dec(), r.totals.cost, "$at/cost")
+                same(t.getValue("balance").dec(), r.totals.balance, "$at/balance")
+                same(t.getValue("profit").dec(), r.totals.profit, "$at/profit")
+                same(t.getValue("availableCost").dec(), r.totals.availableCost, "$at/availableCost")
+
+                val lines = e.getValue("lines").jsonArray
+                assertEquals(lines.size, r.lines.size, at)
+                lines.forEachIndexed { k, lv ->
+                    val l = lv.jsonObject
+                    val a = r.lines[k]
+                    val lat = "$at/${a.productId}"
+                    assertEquals(l.getValue("productId").str(), a.productId, lat)
+                    same(l.getValue("purchasedQty").dec(), a.purchasedQty, "$lat/purchasedQty")
+                    same(l.getValue("purchaseTotal").dec(), a.purchaseTotal, "$lat/purchaseTotal")
+                    same(l.getValue("soldQty").dec(), a.soldQty, "$lat/soldQty")
+                    same(l.getValue("salesTotal").dec(), a.salesTotal, "$lat/salesTotal")
+                    same(l.getValue("soldCost").dec(), a.soldCost, "$lat/soldCost")
+                    same(l.getValue("availableQty").dec(), a.availableQty, "$lat/availableQty")
+                    same(l.getValue("balance").dec(), a.balance, "$lat/balance")
+                    same(l.getValue("profit").dec(), a.profit, "$lat/profit")
+                    val pal = l.getValue("pallets")
+                    if (pal.isNull()) assertNull(a.pallets, "$lat/pallets") else same(pal.dec(), assertNotNull(a.pallets), "$lat/pallets")
+
+                    val tiers = l.getValue("tiers").jsonArray
+                    assertEquals(tiers.size, a.tiers.size, lat)
+                    tiers.forEachIndexed { j, tv ->
+                        same(tv.jsonObject.getValue("price").dec(), a.tiers[j].price, "$lat/tier$j/price")
+                        same(tv.jsonObject.getValue("qty").dec(), a.tiers[j].qty, "$lat/tier$j/qty")
+                        same(tv.jsonObject.getValue("total").dec(), a.tiers[j].total, "$lat/tier$j/total")
+                    }
+                }
+            }
+        }
+        assertEquals(3, cases)
+    }
+
+    @Test
+    fun `trailer report reproduces the customers excel blocks`() {
+        // أرقام ملف إكسل العميل الفعلي: مشتريات ومبيعات وربح كل «تاريخ التريلة من … لغاية …»
+        val c = Vectors.section("trailers").first { it.jsonObject.getValue("name").str() == "excel-real" }
+        val (a, b, open) = TrailerReports.compute(Vectors.db(c.jsonObject.getValue("db")), LocalDate.of(2026, 12, 5))
+
+        fun eq(expected: Long, actual: BigDecimal, what: String) = same(BigDecimal(expected), actual, what)
+        eq(5519120, a.totals.purchases, "A purchases"); eq(6196550, a.totals.sales, "A sales"); eq(677430, a.totals.balance, "A balance")
+        eq(5485720, b.totals.purchases, "B purchases"); eq(6248525, b.totals.sales, "B sales"); eq(762805, b.totals.balance, "B balance")
+        eq(5523304, open.totals.purchases, "C purchases"); eq(2114225, open.totals.sales, "C sales"); eq(-3409079, open.totals.balance, "C balance")
+
+        assertEquals(LocalDate.of(2026, 10, 22), a.quantityEndedOn) // نفدت كمية التريلة الأولى يوم 22/10
+        assertNull(b.quantityEndedOn)                              // بقي منها 80 دبة، فأُغلقت يدوياً 19/11
+        assertEquals(LocalDate.of(2026, 11, 19), b.endDate)
+        assertFalse(open.isClosed)
+
+        val p500 = open.lines.single { it.productId == "p500" }
+        eq(595, p500.availableQty, "p500 available"); same(BigDecimal("2.98"), assertNotNull(p500.pallets), "p500 pallets"); eq(-471575, p500.balance, "p500 balance")
+        assertEquals(listOf(935, 925), p500.tiers.map { it.price.toInt() })
+        assertEquals(listOf(120, 85), p500.tiers.map { it.qty.toInt() })
     }
 }

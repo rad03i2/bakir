@@ -124,7 +124,7 @@ internal sealed class Harness : IDisposable
 
     public string DataFile => Path.Combine(_dir, "data.json");
 
-    /// <param name="demo">بيانات عيّنة (أصناف وحركات وزبائن وشاحنات).</param>
+    /// <param name="demo">بيانات عيّنة (أصناف وحركات وزبائن وتريلات).</param>
     /// <param name="me">هوية المستخدم المسجَّل (الافتراضي: مدير بكل الصلاحيات).</param>
     /// <param name="signedIn">false = تبدأ الشاشة بنموذج الدخول.</param>
     public static async Task<Harness> OpenAsync(bool demo = true, bool dark = false, double width = 1320, double height = 820, string? corruptData = null, int bulkTransactions = 0, MeInfo? me = null, bool signedIn = true)

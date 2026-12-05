@@ -33,14 +33,14 @@ public sealed class ChangeNotifierTests
     {
         var t = await AppAsync();
         var d = ChangeNotifier.Describe(t.App, [New(Tables.Transactions, "ti-1")], null).Single();
-        Assert.Equal("بند شاحنة جديد", d.Title);
-        Assert.Contains("شاحنة 12", d.Body);
+        Assert.Equal("بند تريلة جديد", d.Title);
+        Assert.Contains("تريلة 12", d.Body);
         var pay = ChangeNotifier.Describe(t.App, [New(Tables.Payments, "p-1")], null).Single();
         Assert.Equal("تسديد جديد", pay.Title);
         Assert.Contains("مطعم الرافدين", pay.Body);
         Assert.Contains("200,000", pay.Body);
         Assert.Equal("زبون جديد", ChangeNotifier.Describe(t.App, [New(Tables.Customers, "c-noor")], null).Single().Title);
-        Assert.Equal("شاحنة جديدة", ChangeNotifier.Describe(t.App, [New(Tables.Trucks, "t-2")], null).Single().Title);
+        Assert.Equal("تريلة جديدة", ChangeNotifier.Describe(t.App, [New(Tables.Trucks, "t-2")], null).Single().Title);
         var prod = t.App.Db.Products[0];
         Assert.Equal("صنف جديد", ChangeNotifier.Describe(t.App, [New(Tables.Products, prod.Id)], null).Single().Title);
         Assert.Equal("تعديل صنف", ChangeNotifier.Describe(t.App, [new RecordChange(Tables.Products, prod.Id, false, false)], null).Single().Title);

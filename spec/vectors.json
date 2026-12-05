@@ -6587,6 +6587,3629 @@
    ]
   }
  ],
+ "trailers": [
+  {
+   "name": "excel-real",
+   "db": {
+    "version": 2,
+    "deviceId": "device-T",
+    "settings": {
+     "shopName": "مخزن أقـ",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p500",
+      "name": "بطل 500ml",
+      "unit": "قطعة",
+      "perPallet": 200,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p420",
+      "name": "بطل 420ml",
+      "unit": "قطعة",
+      "perPallet": 220,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p330",
+      "name": "بطل 330ml",
+      "unit": "قطعة",
+      "perPallet": 143,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p15",
+      "name": "بطل 1.5L سولاف",
+      "unit": "قطعة",
+      "perPallet": 140,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "cupS",
+      "name": "كاسة سولاف",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "jug",
+      "name": "دبة 15L",
+      "unit": "قطعة",
+      "perPallet": 50,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "cola",
+      "name": "كولا",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "cola2",
+      "name": "كولا 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "cup2",
+      "name": "كاسة ضفاف 2",
+      "unit": "قطعة",
+      "perPallet": 75,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "cupG",
+      "name": "كاسة الضيف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "cupD",
+      "name": "كاسة الضفاف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "a1",
+      "type": "buy",
+      "productId": "p500",
+      "qty": 1400,
+      "price": 793,
+      "date": "2026-09-27",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a2",
+      "type": "buy",
+      "productId": "p420",
+      "qty": 2200,
+      "price": 780,
+      "date": "2026-09-27",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a3",
+      "type": "buy",
+      "productId": "cupS",
+      "qty": 90,
+      "price": 1583,
+      "date": "2026-09-27",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a4",
+      "type": "buy",
+      "productId": "jug",
+      "qty": 100,
+      "price": 1590,
+      "date": "2026-09-27",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a5",
+      "type": "buy",
+      "productId": "cola",
+      "qty": 190,
+      "price": 6580,
+      "date": "2026-09-27",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a6",
+      "type": "buy",
+      "productId": "cup2",
+      "qty": 100,
+      "price": 1550,
+      "date": "2026-09-27",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a7",
+      "type": "buy",
+      "productId": "cupG",
+      "qty": 225,
+      "price": 1400,
+      "date": "2026-09-27",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a8",
+      "type": "buy",
+      "productId": "cupD",
+      "qty": 537,
+      "price": 1250,
+      "date": "2026-09-27",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "b1",
+      "type": "buy",
+      "productId": "p500",
+      "qty": 400,
+      "price": 833,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b2",
+      "type": "buy",
+      "productId": "p420",
+      "qty": 3960,
+      "price": 808,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b3",
+      "type": "buy",
+      "productId": "p15",
+      "qty": 140,
+      "price": 933,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b4",
+      "type": "buy",
+      "productId": "cupS",
+      "qty": 90,
+      "price": 1568,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b5",
+      "type": "buy",
+      "productId": "jug",
+      "qty": 100,
+      "price": 1598,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b6",
+      "type": "buy",
+      "productId": "cola2",
+      "qty": 50,
+      "price": 6500,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b7",
+      "type": "buy",
+      "productId": "cola",
+      "qty": 35,
+      "price": 8000,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b8",
+      "type": "buy",
+      "productId": "cupG",
+      "qty": 317,
+      "price": 1400,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b9",
+      "type": "buy",
+      "productId": "cupD",
+      "qty": 350,
+      "price": 1350,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "c1",
+      "type": "buy",
+      "productId": "p500",
+      "qty": 800,
+      "price": 828,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c2",
+      "type": "buy",
+      "productId": "p420",
+      "qty": 4180,
+      "price": 803,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c3",
+      "type": "buy",
+      "productId": "p330",
+      "qty": 143,
+      "price": 1593,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c4",
+      "type": "buy",
+      "productId": "p15",
+      "qty": 140,
+      "price": 928,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c5",
+      "type": "buy",
+      "productId": "cupS",
+      "qty": 90,
+      "price": 1563,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c6",
+      "type": "buy",
+      "productId": "cola",
+      "qty": 55,
+      "price": 5745,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c7",
+      "type": "buy",
+      "productId": "cup2",
+      "qty": 375,
+      "price": 1300,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c8",
+      "type": "buy",
+      "productId": "cupG",
+      "qty": 150,
+      "price": 1350,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "sa1",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 194,
+      "price": 875,
+      "date": "2026-10-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa2",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 1106,
+      "price": 850,
+      "date": "2026-10-08",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa3",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 100,
+      "price": 825,
+      "date": "2026-10-15",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa4",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 210,
+      "price": 875,
+      "date": "2026-10-02",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa5",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 1990,
+      "price": 850,
+      "date": "2026-10-12",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa6",
+      "type": "sell",
+      "productId": "cupS",
+      "qty": 90,
+      "price": 1900,
+      "date": "2026-10-05",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa7",
+      "type": "sell",
+      "productId": "jug",
+      "qty": 100,
+      "price": 2000,
+      "date": "2026-10-06",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa8",
+      "type": "sell",
+      "productId": "cola",
+      "qty": 190,
+      "price": 7000,
+      "date": "2026-10-09",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa9",
+      "type": "sell",
+      "productId": "cup2",
+      "qty": 100,
+      "price": 1750,
+      "date": "2026-10-10",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa10",
+      "type": "sell",
+      "productId": "cupG",
+      "qty": 225,
+      "price": 1750,
+      "date": "2026-10-14",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa11",
+      "type": "sell",
+      "productId": "cupD",
+      "qty": 537,
+      "price": 1600,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb1",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 150,
+      "price": 935,
+      "date": "2026-10-25",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb2",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 250,
+      "price": 925,
+      "date": "2026-10-30",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb3",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 1315,
+      "price": 925,
+      "date": "2026-10-24",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb4",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 1360,
+      "price": 915,
+      "date": "2026-11-02",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb5",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 1285,
+      "price": 900,
+      "date": "2026-11-12",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb6",
+      "type": "sell",
+      "productId": "p15",
+      "qty": 140,
+      "price": 1250,
+      "date": "2026-11-05",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb7",
+      "type": "sell",
+      "productId": "cupS",
+      "qty": 90,
+      "price": 2000,
+      "date": "2026-11-06",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb8",
+      "type": "sell",
+      "productId": "jug",
+      "qty": 20,
+      "price": 2000,
+      "date": "2026-11-08",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb9",
+      "type": "sell",
+      "productId": "cola2",
+      "qty": 50,
+      "price": 8000,
+      "date": "2026-11-03",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb10",
+      "type": "sell",
+      "productId": "cola",
+      "qty": 35,
+      "price": 8500,
+      "date": "2026-11-09",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb11",
+      "type": "sell",
+      "productId": "cupG",
+      "qty": 317,
+      "price": 1750,
+      "date": "2026-11-10",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb12",
+      "type": "sell",
+      "productId": "cupD",
+      "qty": 350,
+      "price": 1750,
+      "date": "2026-11-18",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc1",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 120,
+      "price": 935,
+      "date": "2026-11-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc2",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 85,
+      "price": 925,
+      "date": "2026-11-25",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc3",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 240,
+      "price": 915,
+      "date": "2026-11-23",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc4",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 375,
+      "price": 910,
+      "date": "2026-11-27",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc5",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 673,
+      "price": 900,
+      "date": "2026-12-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc6",
+      "type": "sell",
+      "productId": "p330",
+      "qty": 33,
+      "price": 1950,
+      "date": "2026-11-26",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc7",
+      "type": "sell",
+      "productId": "cupS",
+      "qty": 42,
+      "price": 2000,
+      "date": "2026-11-28",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc8",
+      "type": "sell",
+      "productId": "cola",
+      "qty": 13,
+      "price": 7000,
+      "date": "2026-11-29",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc9",
+      "type": "sell",
+      "productId": "cup2",
+      "qty": 195,
+      "price": 1500,
+      "date": "2026-12-02",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc10",
+      "type": "sell",
+      "productId": "cupG",
+      "qty": 150,
+      "price": 1500,
+      "date": "2026-12-03",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "customers": [],
+    "payments": [],
+    "messages": [],
+    "trucks": [
+     {
+      "id": "trA",
+      "truckNo": "تريلة 1",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-09-27",
+      "arrivedTime": null,
+      "freightCost": 0,
+      "otherCosts": 0,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "trB",
+      "truckNo": "تريلة 2",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-10-22",
+      "arrivedTime": null,
+      "freightCost": 0,
+      "otherCosts": 0,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "extra": {
+       "closedOn": "2026-11-19"
+      }
+     },
+     {
+      "id": "trC",
+      "truckNo": "تريلة 3",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-11-19",
+      "arrivedTime": null,
+      "freightCost": 0,
+      "otherCosts": 0,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ]
+   },
+   "asOf": "2026-12-05",
+   "expected": [
+    {
+     "truckId": "trA",
+     "entryDate": "2026-09-27",
+     "purchaseDate": "2026-09-27",
+     "closedOn": null,
+     "quantityEndedOn": "2026-10-22",
+     "firstSaleOn": "2026-10-01",
+     "endDate": "2026-10-22",
+     "isClosed": true,
+     "days": 25,
+     "lines": [
+      {
+       "productId": "p500",
+       "purchasedQty": 1400,
+       "purchaseTotal": 1110200,
+       "soldQty": 1400,
+       "salesTotal": 1192350,
+       "soldCost": 1110200,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 82150,
+       "profit": 82150,
+       "tiers": [
+        {
+         "price": 875,
+         "qty": 194,
+         "total": 169750
+        },
+        {
+         "price": 850,
+         "qty": 1106,
+         "total": 940100
+        },
+        {
+         "price": 825,
+         "qty": 100,
+         "total": 82500
+        }
+       ]
+      },
+      {
+       "productId": "p420",
+       "purchasedQty": 2200,
+       "purchaseTotal": 1716000,
+       "soldQty": 2200,
+       "salesTotal": 1875250,
+       "soldCost": 1716000,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 159250,
+       "profit": 159250,
+       "tiers": [
+        {
+         "price": 875,
+         "qty": 210,
+         "total": 183750
+        },
+        {
+         "price": 850,
+         "qty": 1990,
+         "total": 1691500
+        }
+       ]
+      },
+      {
+       "productId": "cupS",
+       "purchasedQty": 90,
+       "purchaseTotal": 142470,
+       "soldQty": 90,
+       "salesTotal": 171000,
+       "soldCost": 142470,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 28530,
+       "profit": 28530,
+       "tiers": [
+        {
+         "price": 1900,
+         "qty": 90,
+         "total": 171000
+        }
+       ]
+      },
+      {
+       "productId": "jug",
+       "purchasedQty": 100,
+       "purchaseTotal": 159000,
+       "soldQty": 100,
+       "salesTotal": 200000,
+       "soldCost": 159000,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 41000,
+       "profit": 41000,
+       "tiers": [
+        {
+         "price": 2000,
+         "qty": 100,
+         "total": 200000
+        }
+       ]
+      },
+      {
+       "productId": "cola",
+       "purchasedQty": 190,
+       "purchaseTotal": 1250200,
+       "soldQty": 190,
+       "salesTotal": 1330000,
+       "soldCost": 1250200,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 79800,
+       "profit": 79800,
+       "tiers": [
+        {
+         "price": 7000,
+         "qty": 190,
+         "total": 1330000
+        }
+       ]
+      },
+      {
+       "productId": "cup2",
+       "purchasedQty": 100,
+       "purchaseTotal": 155000,
+       "soldQty": 100,
+       "salesTotal": 175000,
+       "soldCost": 155000,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 20000,
+       "profit": 20000,
+       "tiers": [
+        {
+         "price": 1750,
+         "qty": 100,
+         "total": 175000
+        }
+       ]
+      },
+      {
+       "productId": "cupG",
+       "purchasedQty": 225,
+       "purchaseTotal": 315000,
+       "soldQty": 225,
+       "salesTotal": 393750,
+       "soldCost": 315000,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 78750,
+       "profit": 78750,
+       "tiers": [
+        {
+         "price": 1750,
+         "qty": 225,
+         "total": 393750
+        }
+       ]
+      },
+      {
+       "productId": "cupD",
+       "purchasedQty": 537,
+       "purchaseTotal": 671250,
+       "soldQty": 537,
+       "salesTotal": 859200,
+       "soldCost": 671250,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 187950,
+       "profit": 187950,
+       "tiers": [
+        {
+         "price": 1600,
+         "qty": 537,
+         "total": 859200
+        }
+       ]
+      }
+     ],
+     "totals": {
+      "purchases": 5519120,
+      "sales": 6196550,
+      "soldCost": 5519120,
+      "rent": 0,
+      "expenses": 0,
+      "cost": 5519120,
+      "balance": 677430,
+      "profit": 677430,
+      "availableCost": 0
+     }
+    },
+    {
+     "truckId": "trB",
+     "entryDate": "2026-10-22",
+     "purchaseDate": "2026-10-22",
+     "closedOn": "2026-11-19",
+     "quantityEndedOn": null,
+     "firstSaleOn": "2026-10-24",
+     "endDate": "2026-11-19",
+     "isClosed": true,
+     "days": 28,
+     "lines": [
+      {
+       "productId": "p500",
+       "purchasedQty": 400,
+       "purchaseTotal": 333200,
+       "soldQty": 400,
+       "salesTotal": 371500,
+       "soldCost": 333200,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 38300,
+       "profit": 38300,
+       "tiers": [
+        {
+         "price": 935,
+         "qty": 150,
+         "total": 140250
+        },
+        {
+         "price": 925,
+         "qty": 250,
+         "total": 231250
+        }
+       ]
+      },
+      {
+       "productId": "p420",
+       "purchasedQty": 3960,
+       "purchaseTotal": 3199680,
+       "soldQty": 3960,
+       "salesTotal": 3617275,
+       "soldCost": 3199680,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 417595,
+       "profit": 417595,
+       "tiers": [
+        {
+         "price": 925,
+         "qty": 1315,
+         "total": 1216375
+        },
+        {
+         "price": 915,
+         "qty": 1360,
+         "total": 1244400
+        },
+        {
+         "price": 900,
+         "qty": 1285,
+         "total": 1156500
+        }
+       ]
+      },
+      {
+       "productId": "p15",
+       "purchasedQty": 140,
+       "purchaseTotal": 130620,
+       "soldQty": 140,
+       "salesTotal": 175000,
+       "soldCost": 130620,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 44380,
+       "profit": 44380,
+       "tiers": [
+        {
+         "price": 1250,
+         "qty": 140,
+         "total": 175000
+        }
+       ]
+      },
+      {
+       "productId": "cupS",
+       "purchasedQty": 90,
+       "purchaseTotal": 141120,
+       "soldQty": 90,
+       "salesTotal": 180000,
+       "soldCost": 141120,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 38880,
+       "profit": 38880,
+       "tiers": [
+        {
+         "price": 2000,
+         "qty": 90,
+         "total": 180000
+        }
+       ]
+      },
+      {
+       "productId": "jug",
+       "purchasedQty": 100,
+       "purchaseTotal": 159800,
+       "soldQty": 20,
+       "salesTotal": 40000,
+       "soldCost": 31960,
+       "availableQty": 80,
+       "pallets": 1.6,
+       "balance": -119800,
+       "profit": 8040,
+       "tiers": [
+        {
+         "price": 2000,
+         "qty": 20,
+         "total": 40000
+        }
+       ]
+      },
+      {
+       "productId": "cola",
+       "purchasedQty": 35,
+       "purchaseTotal": 280000,
+       "soldQty": 35,
+       "salesTotal": 297500,
+       "soldCost": 280000,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 17500,
+       "profit": 17500,
+       "tiers": [
+        {
+         "price": 8500,
+         "qty": 35,
+         "total": 297500
+        }
+       ]
+      },
+      {
+       "productId": "cola2",
+       "purchasedQty": 50,
+       "purchaseTotal": 325000,
+       "soldQty": 50,
+       "salesTotal": 400000,
+       "soldCost": 325000,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 75000,
+       "profit": 75000,
+       "tiers": [
+        {
+         "price": 8000,
+         "qty": 50,
+         "total": 400000
+        }
+       ]
+      },
+      {
+       "productId": "cupG",
+       "purchasedQty": 317,
+       "purchaseTotal": 443800,
+       "soldQty": 317,
+       "salesTotal": 554750,
+       "soldCost": 443800,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 110950,
+       "profit": 110950,
+       "tiers": [
+        {
+         "price": 1750,
+         "qty": 317,
+         "total": 554750
+        }
+       ]
+      },
+      {
+       "productId": "cupD",
+       "purchasedQty": 350,
+       "purchaseTotal": 472500,
+       "soldQty": 350,
+       "salesTotal": 612500,
+       "soldCost": 472500,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 140000,
+       "profit": 140000,
+       "tiers": [
+        {
+         "price": 1750,
+         "qty": 350,
+         "total": 612500
+        }
+       ]
+      }
+     ],
+     "totals": {
+      "purchases": 5485720,
+      "sales": 6248525,
+      "soldCost": 5357880,
+      "rent": 0,
+      "expenses": 0,
+      "cost": 5485720,
+      "balance": 762805,
+      "profit": 890645,
+      "availableCost": 127840
+     }
+    },
+    {
+     "truckId": "trC",
+     "entryDate": "2026-11-19",
+     "purchaseDate": "2026-11-19",
+     "closedOn": null,
+     "quantityEndedOn": null,
+     "firstSaleOn": "2026-11-22",
+     "endDate": null,
+     "isClosed": false,
+     "days": 16,
+     "lines": [
+      {
+       "productId": "p500",
+       "purchasedQty": 800,
+       "purchaseTotal": 662400,
+       "soldQty": 205,
+       "salesTotal": 190825,
+       "soldCost": 169740,
+       "availableQty": 595,
+       "pallets": 2.98,
+       "balance": -471575,
+       "profit": 21085,
+       "tiers": [
+        {
+         "price": 935,
+         "qty": 120,
+         "total": 112200
+        },
+        {
+         "price": 925,
+         "qty": 85,
+         "total": 78625
+        }
+       ]
+      },
+      {
+       "productId": "p420",
+       "purchasedQty": 4180,
+       "purchaseTotal": 3356540,
+       "soldQty": 1288,
+       "salesTotal": 1166550,
+       "soldCost": 1034264,
+       "availableQty": 2892,
+       "pallets": 13.15,
+       "balance": -2189990,
+       "profit": 132286,
+       "tiers": [
+        {
+         "price": 915,
+         "qty": 240,
+         "total": 219600
+        },
+        {
+         "price": 910,
+         "qty": 375,
+         "total": 341250
+        },
+        {
+         "price": 900,
+         "qty": 673,
+         "total": 605700
+        }
+       ]
+      },
+      {
+       "productId": "p330",
+       "purchasedQty": 143,
+       "purchaseTotal": 227799,
+       "soldQty": 33,
+       "salesTotal": 64350,
+       "soldCost": 52569,
+       "availableQty": 110,
+       "pallets": 0.77,
+       "balance": -163449,
+       "profit": 11781,
+       "tiers": [
+        {
+         "price": 1950,
+         "qty": 33,
+         "total": 64350
+        }
+       ]
+      },
+      {
+       "productId": "p15",
+       "purchasedQty": 140,
+       "purchaseTotal": 129920,
+       "soldQty": 0,
+       "salesTotal": 0,
+       "soldCost": 0,
+       "availableQty": 140,
+       "pallets": 1,
+       "balance": -129920,
+       "profit": 0,
+       "tiers": []
+      },
+      {
+       "productId": "cupS",
+       "purchasedQty": 90,
+       "purchaseTotal": 140670,
+       "soldQty": 42,
+       "salesTotal": 84000,
+       "soldCost": 65646,
+       "availableQty": 48,
+       "pallets": 0.53,
+       "balance": -56670,
+       "profit": 18354,
+       "tiers": [
+        {
+         "price": 2000,
+         "qty": 42,
+         "total": 84000
+        }
+       ]
+      },
+      {
+       "productId": "cola",
+       "purchasedQty": 55,
+       "purchaseTotal": 315975,
+       "soldQty": 13,
+       "salesTotal": 91000,
+       "soldCost": 74685,
+       "availableQty": 42,
+       "pallets": null,
+       "balance": -224975,
+       "profit": 16315,
+       "tiers": [
+        {
+         "price": 7000,
+         "qty": 13,
+         "total": 91000
+        }
+       ]
+      },
+      {
+       "productId": "cup2",
+       "purchasedQty": 375,
+       "purchaseTotal": 487500,
+       "soldQty": 195,
+       "salesTotal": 292500,
+       "soldCost": 253500,
+       "availableQty": 180,
+       "pallets": 2.4,
+       "balance": -195000,
+       "profit": 39000,
+       "tiers": [
+        {
+         "price": 1500,
+         "qty": 195,
+         "total": 292500
+        }
+       ]
+      },
+      {
+       "productId": "cupG",
+       "purchasedQty": 150,
+       "purchaseTotal": 202500,
+       "soldQty": 150,
+       "salesTotal": 225000,
+       "soldCost": 202500,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 22500,
+       "profit": 22500,
+       "tiers": [
+        {
+         "price": 1500,
+         "qty": 150,
+         "total": 225000
+        }
+       ]
+      }
+     ],
+     "totals": {
+      "purchases": 5523304,
+      "sales": 2114225,
+      "soldCost": 1852904,
+      "rent": 0,
+      "expenses": 0,
+      "cost": 5523304,
+      "balance": -3409079,
+      "profit": 261321,
+      "availableCost": 3670400
+     }
+    }
+   ]
+  },
+  {
+   "name": "excel-with-costs",
+   "db": {
+    "version": 2,
+    "deviceId": "device-T",
+    "settings": {
+     "shopName": "مخزن أقـ",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p500",
+      "name": "بطل 500ml",
+      "unit": "قطعة",
+      "perPallet": 200,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p420",
+      "name": "بطل 420ml",
+      "unit": "قطعة",
+      "perPallet": 220,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p330",
+      "name": "بطل 330ml",
+      "unit": "قطعة",
+      "perPallet": 143,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p15",
+      "name": "بطل 1.5L سولاف",
+      "unit": "قطعة",
+      "perPallet": 140,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "cupS",
+      "name": "كاسة سولاف",
+      "unit": "قطعة",
+      "perPallet": 90,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "jug",
+      "name": "دبة 15L",
+      "unit": "قطعة",
+      "perPallet": 50,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "cola",
+      "name": "كولا",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "cola2",
+      "name": "كولا 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "cup2",
+      "name": "كاسة ضفاف 2",
+      "unit": "قطعة",
+      "perPallet": 75,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "cupG",
+      "name": "كاسة الضيف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "cupD",
+      "name": "كاسة الضفاف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "transactions": [
+     {
+      "id": "a1",
+      "type": "buy",
+      "productId": "p500",
+      "qty": 1400,
+      "price": 793,
+      "date": "2026-09-25",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a2",
+      "type": "buy",
+      "productId": "p420",
+      "qty": 2200,
+      "price": 780,
+      "date": "2026-09-25",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a3",
+      "type": "buy",
+      "productId": "cupS",
+      "qty": 90,
+      "price": 1583,
+      "date": "2026-09-25",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a4",
+      "type": "buy",
+      "productId": "jug",
+      "qty": 100,
+      "price": 1590,
+      "date": "2026-09-25",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a5",
+      "type": "buy",
+      "productId": "cola",
+      "qty": 190,
+      "price": 6580,
+      "date": "2026-09-25",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a6",
+      "type": "buy",
+      "productId": "cup2",
+      "qty": 100,
+      "price": 1550,
+      "date": "2026-09-25",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a7",
+      "type": "buy",
+      "productId": "cupG",
+      "qty": 225,
+      "price": 1400,
+      "date": "2026-09-25",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "a8",
+      "type": "buy",
+      "productId": "cupD",
+      "qty": 537,
+      "price": 1250,
+      "date": "2026-09-25",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trA"
+     },
+     {
+      "id": "b1",
+      "type": "buy",
+      "productId": "p500",
+      "qty": 400,
+      "price": 833,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b2",
+      "type": "buy",
+      "productId": "p420",
+      "qty": 3960,
+      "price": 808,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b3",
+      "type": "buy",
+      "productId": "p15",
+      "qty": 140,
+      "price": 933,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b4",
+      "type": "buy",
+      "productId": "cupS",
+      "qty": 90,
+      "price": 1568,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b5",
+      "type": "buy",
+      "productId": "jug",
+      "qty": 100,
+      "price": 1598,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b6",
+      "type": "buy",
+      "productId": "cola2",
+      "qty": 50,
+      "price": 6500,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b7",
+      "type": "buy",
+      "productId": "cola",
+      "qty": 35,
+      "price": 8000,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b8",
+      "type": "buy",
+      "productId": "cupG",
+      "qty": 317,
+      "price": 1400,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "b9",
+      "type": "buy",
+      "productId": "cupD",
+      "qty": 350,
+      "price": 1350,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trB"
+     },
+     {
+      "id": "c1",
+      "type": "buy",
+      "productId": "p500",
+      "qty": 800,
+      "price": 828,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c2",
+      "type": "buy",
+      "productId": "p420",
+      "qty": 4180,
+      "price": 803,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c3",
+      "type": "buy",
+      "productId": "p330",
+      "qty": 143,
+      "price": 1593,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c4",
+      "type": "buy",
+      "productId": "p15",
+      "qty": 140,
+      "price": 928,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c5",
+      "type": "buy",
+      "productId": "cupS",
+      "qty": 90,
+      "price": 1563,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c6",
+      "type": "buy",
+      "productId": "cola",
+      "qty": 55,
+      "price": 5745,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c7",
+      "type": "buy",
+      "productId": "cup2",
+      "qty": 375,
+      "price": 1300,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "c8",
+      "type": "buy",
+      "productId": "cupG",
+      "qty": 150,
+      "price": 1350,
+      "date": "2026-11-19",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "trC"
+     },
+     {
+      "id": "sa1",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 194,
+      "price": 875,
+      "date": "2026-10-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa2",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 1106,
+      "price": 850,
+      "date": "2026-10-08",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa3",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 100,
+      "price": 825,
+      "date": "2026-10-15",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa4",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 210,
+      "price": 875,
+      "date": "2026-10-02",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa5",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 1990,
+      "price": 850,
+      "date": "2026-10-12",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa6",
+      "type": "sell",
+      "productId": "cupS",
+      "qty": 90,
+      "price": 1900,
+      "date": "2026-10-05",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa7",
+      "type": "sell",
+      "productId": "jug",
+      "qty": 100,
+      "price": 2000,
+      "date": "2026-10-06",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa8",
+      "type": "sell",
+      "productId": "cola",
+      "qty": 190,
+      "price": 7000,
+      "date": "2026-10-09",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa9",
+      "type": "sell",
+      "productId": "cup2",
+      "qty": 100,
+      "price": 1750,
+      "date": "2026-10-10",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa10",
+      "type": "sell",
+      "productId": "cupG",
+      "qty": 225,
+      "price": 1750,
+      "date": "2026-10-14",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sa11",
+      "type": "sell",
+      "productId": "cupD",
+      "qty": 537,
+      "price": 1600,
+      "date": "2026-10-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb1",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 150,
+      "price": 935,
+      "date": "2026-10-25",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb2",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 250,
+      "price": 925,
+      "date": "2026-10-30",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb3",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 1315,
+      "price": 925,
+      "date": "2026-10-24",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb4",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 1360,
+      "price": 915,
+      "date": "2026-11-02",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb5",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 1285,
+      "price": 900,
+      "date": "2026-11-12",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb6",
+      "type": "sell",
+      "productId": "p15",
+      "qty": 140,
+      "price": 1250,
+      "date": "2026-11-05",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb7",
+      "type": "sell",
+      "productId": "cupS",
+      "qty": 90,
+      "price": 2000,
+      "date": "2026-11-06",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb8",
+      "type": "sell",
+      "productId": "jug",
+      "qty": 20,
+      "price": 2000,
+      "date": "2026-11-08",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb9",
+      "type": "sell",
+      "productId": "cola2",
+      "qty": 50,
+      "price": 8000,
+      "date": "2026-11-03",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb10",
+      "type": "sell",
+      "productId": "cola",
+      "qty": 35,
+      "price": 8500,
+      "date": "2026-11-09",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb11",
+      "type": "sell",
+      "productId": "cupG",
+      "qty": 317,
+      "price": 1750,
+      "date": "2026-11-10",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sb12",
+      "type": "sell",
+      "productId": "cupD",
+      "qty": 350,
+      "price": 1750,
+      "date": "2026-11-18",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc1",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 120,
+      "price": 935,
+      "date": "2026-11-22",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc2",
+      "type": "sell",
+      "productId": "p500",
+      "qty": 85,
+      "price": 925,
+      "date": "2026-11-25",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc3",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 240,
+      "price": 915,
+      "date": "2026-11-23",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc4",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 375,
+      "price": 910,
+      "date": "2026-11-27",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc5",
+      "type": "sell",
+      "productId": "p420",
+      "qty": 673,
+      "price": 900,
+      "date": "2026-12-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc6",
+      "type": "sell",
+      "productId": "p330",
+      "qty": 33,
+      "price": 1950,
+      "date": "2026-11-26",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc7",
+      "type": "sell",
+      "productId": "cupS",
+      "qty": 42,
+      "price": 2000,
+      "date": "2026-11-28",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc8",
+      "type": "sell",
+      "productId": "cola",
+      "qty": 13,
+      "price": 7000,
+      "date": "2026-11-29",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc9",
+      "type": "sell",
+      "productId": "cup2",
+      "qty": 195,
+      "price": 1500,
+      "date": "2026-12-02",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "sc10",
+      "type": "sell",
+      "productId": "cupG",
+      "qty": 150,
+      "price": 1500,
+      "date": "2026-12-03",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ],
+    "customers": [],
+    "payments": [],
+    "messages": [],
+    "trucks": [
+     {
+      "id": "trA",
+      "truckNo": "تريلة 1",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-09-27",
+      "arrivedTime": null,
+      "freightCost": 150000,
+      "otherCosts": 62500.5,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "extra": {
+       "purchasedOn": "2026-09-25",
+       "closedOn": "2026-10-23"
+      }
+     },
+     {
+      "id": "trB",
+      "truckNo": "تريلة 2",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-10-22",
+      "arrivedTime": null,
+      "freightCost": 100000,
+      "otherCosts": 0,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "trC",
+      "truckNo": "تريلة 3",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-11-19",
+      "arrivedTime": "07:15",
+      "freightCost": 80000,
+      "otherCosts": 20000,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     }
+    ]
+   },
+   "asOf": "2026-12-10",
+   "expected": [
+    {
+     "truckId": "trA",
+     "entryDate": "2026-09-27",
+     "purchaseDate": "2026-09-25",
+     "closedOn": "2026-10-23",
+     "quantityEndedOn": "2026-10-22",
+     "firstSaleOn": "2026-10-01",
+     "endDate": "2026-10-23",
+     "isClosed": true,
+     "days": 26,
+     "lines": [
+      {
+       "productId": "p500",
+       "purchasedQty": 1400,
+       "purchaseTotal": 1110200,
+       "soldQty": 1400,
+       "salesTotal": 1192350,
+       "soldCost": 1110200,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 82150,
+       "profit": 82150,
+       "tiers": [
+        {
+         "price": 875,
+         "qty": 194,
+         "total": 169750
+        },
+        {
+         "price": 850,
+         "qty": 1106,
+         "total": 940100
+        },
+        {
+         "price": 825,
+         "qty": 100,
+         "total": 82500
+        }
+       ]
+      },
+      {
+       "productId": "p420",
+       "purchasedQty": 2200,
+       "purchaseTotal": 1716000,
+       "soldQty": 2200,
+       "salesTotal": 1875250,
+       "soldCost": 1716000,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 159250,
+       "profit": 159250,
+       "tiers": [
+        {
+         "price": 875,
+         "qty": 210,
+         "total": 183750
+        },
+        {
+         "price": 850,
+         "qty": 1990,
+         "total": 1691500
+        }
+       ]
+      },
+      {
+       "productId": "cupS",
+       "purchasedQty": 90,
+       "purchaseTotal": 142470,
+       "soldQty": 90,
+       "salesTotal": 171000,
+       "soldCost": 142470,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 28530,
+       "profit": 28530,
+       "tiers": [
+        {
+         "price": 1900,
+         "qty": 90,
+         "total": 171000
+        }
+       ]
+      },
+      {
+       "productId": "jug",
+       "purchasedQty": 100,
+       "purchaseTotal": 159000,
+       "soldQty": 100,
+       "salesTotal": 200000,
+       "soldCost": 159000,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 41000,
+       "profit": 41000,
+       "tiers": [
+        {
+         "price": 2000,
+         "qty": 100,
+         "total": 200000
+        }
+       ]
+      },
+      {
+       "productId": "cola",
+       "purchasedQty": 190,
+       "purchaseTotal": 1250200,
+       "soldQty": 190,
+       "salesTotal": 1330000,
+       "soldCost": 1250200,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 79800,
+       "profit": 79800,
+       "tiers": [
+        {
+         "price": 7000,
+         "qty": 190,
+         "total": 1330000
+        }
+       ]
+      },
+      {
+       "productId": "cup2",
+       "purchasedQty": 100,
+       "purchaseTotal": 155000,
+       "soldQty": 100,
+       "salesTotal": 175000,
+       "soldCost": 155000,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 20000,
+       "profit": 20000,
+       "tiers": [
+        {
+         "price": 1750,
+         "qty": 100,
+         "total": 175000
+        }
+       ]
+      },
+      {
+       "productId": "cupG",
+       "purchasedQty": 225,
+       "purchaseTotal": 315000,
+       "soldQty": 225,
+       "salesTotal": 393750,
+       "soldCost": 315000,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 78750,
+       "profit": 78750,
+       "tiers": [
+        {
+         "price": 1750,
+         "qty": 225,
+         "total": 393750
+        }
+       ]
+      },
+      {
+       "productId": "cupD",
+       "purchasedQty": 537,
+       "purchaseTotal": 671250,
+       "soldQty": 537,
+       "salesTotal": 859200,
+       "soldCost": 671250,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 187950,
+       "profit": 187950,
+       "tiers": [
+        {
+         "price": 1600,
+         "qty": 537,
+         "total": 859200
+        }
+       ]
+      }
+     ],
+     "totals": {
+      "purchases": 5519120,
+      "sales": 6196550,
+      "soldCost": 5519120,
+      "rent": 150000,
+      "expenses": 62500.5,
+      "cost": 5731620.5,
+      "balance": 464929.5,
+      "profit": 464929.5,
+      "availableCost": 0
+     }
+    },
+    {
+     "truckId": "trB",
+     "entryDate": "2026-10-22",
+     "purchaseDate": "2026-10-22",
+     "closedOn": null,
+     "quantityEndedOn": null,
+     "firstSaleOn": "2026-10-24",
+     "endDate": null,
+     "isClosed": false,
+     "days": 49,
+     "lines": [
+      {
+       "productId": "p500",
+       "purchasedQty": 400,
+       "purchaseTotal": 333200,
+       "soldQty": 400,
+       "salesTotal": 371500,
+       "soldCost": 333200,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 38300,
+       "profit": 38300,
+       "tiers": [
+        {
+         "price": 935,
+         "qty": 150,
+         "total": 140250
+        },
+        {
+         "price": 925,
+         "qty": 250,
+         "total": 231250
+        }
+       ]
+      },
+      {
+       "productId": "p420",
+       "purchasedQty": 3960,
+       "purchaseTotal": 3199680,
+       "soldQty": 3960,
+       "salesTotal": 3617275,
+       "soldCost": 3199680,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 417595,
+       "profit": 417595,
+       "tiers": [
+        {
+         "price": 925,
+         "qty": 1315,
+         "total": 1216375
+        },
+        {
+         "price": 915,
+         "qty": 1360,
+         "total": 1244400
+        },
+        {
+         "price": 900,
+         "qty": 1285,
+         "total": 1156500
+        }
+       ]
+      },
+      {
+       "productId": "p15",
+       "purchasedQty": 140,
+       "purchaseTotal": 130620,
+       "soldQty": 140,
+       "salesTotal": 175000,
+       "soldCost": 130620,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 44380,
+       "profit": 44380,
+       "tiers": [
+        {
+         "price": 1250,
+         "qty": 140,
+         "total": 175000
+        }
+       ]
+      },
+      {
+       "productId": "cupS",
+       "purchasedQty": 90,
+       "purchaseTotal": 141120,
+       "soldQty": 90,
+       "salesTotal": 180000,
+       "soldCost": 141120,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 38880,
+       "profit": 38880,
+       "tiers": [
+        {
+         "price": 2000,
+         "qty": 90,
+         "total": 180000
+        }
+       ]
+      },
+      {
+       "productId": "jug",
+       "purchasedQty": 100,
+       "purchaseTotal": 159800,
+       "soldQty": 20,
+       "salesTotal": 40000,
+       "soldCost": 31960,
+       "availableQty": 80,
+       "pallets": 1.6,
+       "balance": -119800,
+       "profit": 8040,
+       "tiers": [
+        {
+         "price": 2000,
+         "qty": 20,
+         "total": 40000
+        }
+       ]
+      },
+      {
+       "productId": "cola",
+       "purchasedQty": 35,
+       "purchaseTotal": 280000,
+       "soldQty": 35,
+       "salesTotal": 297500,
+       "soldCost": 280000,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 17500,
+       "profit": 17500,
+       "tiers": [
+        {
+         "price": 8500,
+         "qty": 35,
+         "total": 297500
+        }
+       ]
+      },
+      {
+       "productId": "cola2",
+       "purchasedQty": 50,
+       "purchaseTotal": 325000,
+       "soldQty": 50,
+       "salesTotal": 400000,
+       "soldCost": 325000,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 75000,
+       "profit": 75000,
+       "tiers": [
+        {
+         "price": 8000,
+         "qty": 50,
+         "total": 400000
+        }
+       ]
+      },
+      {
+       "productId": "cupG",
+       "purchasedQty": 317,
+       "purchaseTotal": 443800,
+       "soldQty": 317,
+       "salesTotal": 554750,
+       "soldCost": 443800,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 110950,
+       "profit": 110950,
+       "tiers": [
+        {
+         "price": 1750,
+         "qty": 317,
+         "total": 554750
+        }
+       ]
+      },
+      {
+       "productId": "cupD",
+       "purchasedQty": 350,
+       "purchaseTotal": 472500,
+       "soldQty": 350,
+       "salesTotal": 612500,
+       "soldCost": 472500,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 140000,
+       "profit": 140000,
+       "tiers": [
+        {
+         "price": 1750,
+         "qty": 350,
+         "total": 612500
+        }
+       ]
+      }
+     ],
+     "totals": {
+      "purchases": 5485720,
+      "sales": 6248525,
+      "soldCost": 5357880,
+      "rent": 100000,
+      "expenses": 0,
+      "cost": 5585720,
+      "balance": 662805,
+      "profit": 792975.41,
+      "availableCost": 127840
+     }
+    },
+    {
+     "truckId": "trC",
+     "entryDate": "2026-11-19",
+     "purchaseDate": "2026-11-19",
+     "closedOn": null,
+     "quantityEndedOn": null,
+     "firstSaleOn": "2026-11-22",
+     "endDate": null,
+     "isClosed": false,
+     "days": 21,
+     "lines": [
+      {
+       "productId": "p500",
+       "purchasedQty": 800,
+       "purchaseTotal": 662400,
+       "soldQty": 205,
+       "salesTotal": 190825,
+       "soldCost": 169740,
+       "availableQty": 595,
+       "pallets": 2.98,
+       "balance": -471575,
+       "profit": 21085,
+       "tiers": [
+        {
+         "price": 935,
+         "qty": 120,
+         "total": 112200
+        },
+        {
+         "price": 925,
+         "qty": 85,
+         "total": 78625
+        }
+       ]
+      },
+      {
+       "productId": "p420",
+       "purchasedQty": 4180,
+       "purchaseTotal": 3356540,
+       "soldQty": 1288,
+       "salesTotal": 1166550,
+       "soldCost": 1034264,
+       "availableQty": 2892,
+       "pallets": 13.15,
+       "balance": -2189990,
+       "profit": 132286,
+       "tiers": [
+        {
+         "price": 915,
+         "qty": 240,
+         "total": 219600
+        },
+        {
+         "price": 910,
+         "qty": 375,
+         "total": 341250
+        },
+        {
+         "price": 900,
+         "qty": 673,
+         "total": 605700
+        }
+       ]
+      },
+      {
+       "productId": "p330",
+       "purchasedQty": 143,
+       "purchaseTotal": 227799,
+       "soldQty": 33,
+       "salesTotal": 64350,
+       "soldCost": 52569,
+       "availableQty": 110,
+       "pallets": 0.77,
+       "balance": -163449,
+       "profit": 11781,
+       "tiers": [
+        {
+         "price": 1950,
+         "qty": 33,
+         "total": 64350
+        }
+       ]
+      },
+      {
+       "productId": "p15",
+       "purchasedQty": 140,
+       "purchaseTotal": 129920,
+       "soldQty": 0,
+       "salesTotal": 0,
+       "soldCost": 0,
+       "availableQty": 140,
+       "pallets": 1,
+       "balance": -129920,
+       "profit": 0,
+       "tiers": []
+      },
+      {
+       "productId": "cupS",
+       "purchasedQty": 90,
+       "purchaseTotal": 140670,
+       "soldQty": 42,
+       "salesTotal": 84000,
+       "soldCost": 65646,
+       "availableQty": 48,
+       "pallets": 0.53,
+       "balance": -56670,
+       "profit": 18354,
+       "tiers": [
+        {
+         "price": 2000,
+         "qty": 42,
+         "total": 84000
+        }
+       ]
+      },
+      {
+       "productId": "cola",
+       "purchasedQty": 55,
+       "purchaseTotal": 315975,
+       "soldQty": 13,
+       "salesTotal": 91000,
+       "soldCost": 74685,
+       "availableQty": 42,
+       "pallets": null,
+       "balance": -224975,
+       "profit": 16315,
+       "tiers": [
+        {
+         "price": 7000,
+         "qty": 13,
+         "total": 91000
+        }
+       ]
+      },
+      {
+       "productId": "cup2",
+       "purchasedQty": 375,
+       "purchaseTotal": 487500,
+       "soldQty": 195,
+       "salesTotal": 292500,
+       "soldCost": 253500,
+       "availableQty": 180,
+       "pallets": 2.4,
+       "balance": -195000,
+       "profit": 39000,
+       "tiers": [
+        {
+         "price": 1500,
+         "qty": 195,
+         "total": 292500
+        }
+       ]
+      },
+      {
+       "productId": "cupG",
+       "purchasedQty": 150,
+       "purchaseTotal": 202500,
+       "soldQty": 150,
+       "salesTotal": 225000,
+       "soldCost": 202500,
+       "availableQty": 0,
+       "pallets": null,
+       "balance": 22500,
+       "profit": 22500,
+       "tiers": [
+        {
+         "price": 1500,
+         "qty": 150,
+         "total": 225000
+        }
+       ]
+      }
+     ],
+     "totals": {
+      "purchases": 5523304,
+      "sales": 2114225,
+      "soldCost": 1852904,
+      "rent": 80000,
+      "expenses": 20000,
+      "cost": 5623304,
+      "balance": -3509079,
+      "profit": 227773.98,
+      "availableCost": 3670400
+     }
+    }
+   ]
+  },
+  {
+   "name": "edge-order-and-allocation",
+   "db": {
+    "version": 2,
+    "deviceId": "device-T",
+    "settings": {
+     "shopName": "حالات حدّية",
+     "updatedAt": 0
+    },
+    "products": [
+     {
+      "id": "p1",
+      "name": "صنف 1",
+      "unit": "قطعة",
+      "perPallet": 20,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p2",
+      "name": "صنف 2",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "p3",
+      "name": "صنف محذوف",
+      "unit": "قطعة",
+      "perPallet": 0,
+      "buyPrice": 0,
+      "sellPrice": 0,
+      "minStock": 0,
+      "color": "#0f766e",
+      "updatedAt": 1700000000000,
+      "deleted": true
+     }
+    ],
+    "transactions": [
+     {
+      "id": "b1",
+      "type": "buy",
+      "productId": "p1",
+      "qty": 100,
+      "price": 500,
+      "date": "2026-12-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "T1"
+     },
+     {
+      "id": "b2",
+      "type": "buy",
+      "productId": "p1",
+      "qty": 50.5,
+      "price": 480.25,
+      "date": "2026-12-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "T1"
+     },
+     {
+      "id": "b3",
+      "type": "buy",
+      "productId": "p1",
+      "qty": 10,
+      "price": 500,
+      "date": "2026-12-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": true,
+      "truckId": "T1"
+     },
+     {
+      "id": "b4",
+      "type": "buy",
+      "productId": "p1",
+      "qty": 70,
+      "price": 510,
+      "date": "2026-12-02",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "T2"
+     },
+     {
+      "id": "b5",
+      "type": "buy",
+      "productId": "p1",
+      "qty": 30,
+      "price": 520,
+      "date": "2026-12-02",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "T3"
+     },
+     {
+      "id": "b6",
+      "type": "buy",
+      "productId": "p1",
+      "qty": 20,
+      "price": 400,
+      "date": "2026-11-20",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "b7",
+      "type": "buy",
+      "productId": "p1",
+      "qty": 40,
+      "price": 450,
+      "date": "2026-11-15",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "T4"
+     },
+     {
+      "id": "b8",
+      "type": "buy",
+      "productId": "p2",
+      "qty": 5,
+      "price": 10,
+      "date": "2026-12-02",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "ghost"
+     },
+     {
+      "id": "b9",
+      "type": "buy",
+      "productId": "p2",
+      "qty": 12.5,
+      "price": 3000.75,
+      "date": "2026-12-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "T1"
+     },
+     {
+      "id": "b10",
+      "type": "buy",
+      "productId": "p2",
+      "qty": 3,
+      "price": 100,
+      "date": "2026-12-02",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "T2"
+     },
+     {
+      "id": "b11",
+      "type": "buy",
+      "productId": "p1",
+      "qty": 0,
+      "price": 100,
+      "date": "2026-12-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "T1"
+     },
+     {
+      "id": "b12",
+      "type": "buy",
+      "productId": "p3",
+      "qty": 4,
+      "price": 25,
+      "date": "2026-12-01",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "truckId": "T1"
+     },
+     {
+      "id": "s1",
+      "type": "sell",
+      "productId": "p1",
+      "qty": 55,
+      "price": 600,
+      "date": "2026-12-03",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "s2",
+      "type": "sell",
+      "productId": "p1",
+      "qty": 100,
+      "price": 590,
+      "date": "2026-12-03",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "s3",
+      "type": "sell",
+      "productId": "p1",
+      "qty": 120.25,
+      "price": 580,
+      "date": "2026-12-04",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "s4",
+      "type": "sell",
+      "productId": "p1",
+      "qty": 20,
+      "price": 570,
+      "date": "2026-12-05",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "s5",
+      "type": "sell",
+      "productId": "p1",
+      "qty": 100,
+      "price": 580,
+      "date": "2026-12-06",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "s6",
+      "type": "sell",
+      "productId": "p2",
+      "qty": 2.25,
+      "price": 4000,
+      "date": "2026-12-05",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "s7",
+      "type": "sell",
+      "productId": "p2",
+      "qty": 3,
+      "price": 150,
+      "date": "2026-12-06",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "s8",
+      "type": "sell",
+      "productId": "p1",
+      "qty": 5,
+      "price": 999,
+      "date": "2026-12-07",
+      "party": "",
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": true
+     }
+    ],
+    "customers": [],
+    "payments": [],
+    "messages": [],
+    "trucks": [
+     {
+      "id": "T1",
+      "truckNo": "T-1",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-12-01",
+      "arrivedTime": null,
+      "freightCost": 20000,
+      "otherCosts": 5000.5,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "T2",
+      "truckNo": "T-2",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-12-02",
+      "arrivedTime": "08:30",
+      "freightCost": 1000,
+      "otherCosts": 0,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "T3",
+      "truckNo": "T-3",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-12-02",
+      "arrivedTime": null,
+      "freightCost": 0,
+      "otherCosts": 0,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false
+     },
+     {
+      "id": "T4",
+      "truckNo": "T-4",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-11-15",
+      "arrivedTime": null,
+      "freightCost": 0,
+      "otherCosts": 0,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": true
+     },
+     {
+      "id": "T5",
+      "truckNo": "T-5",
+      "plate": "",
+      "driverName": "",
+      "driverPhone": "",
+      "supplier": "",
+      "arrivedOn": "2026-12-07",
+      "arrivedTime": null,
+      "freightCost": 1000,
+      "otherCosts": 500,
+      "note": "",
+      "updatedAt": 1700000000000,
+      "deleted": false,
+      "extra": {
+       "purchasedOn": "2026-12-06"
+      }
+     }
+    ]
+   },
+   "asOf": "2026-12-10",
+   "expected": [
+    {
+     "truckId": "T1",
+     "entryDate": "2026-12-01",
+     "purchaseDate": "2026-12-01",
+     "closedOn": null,
+     "quantityEndedOn": null,
+     "firstSaleOn": "2026-12-03",
+     "endDate": null,
+     "isClosed": false,
+     "days": 9,
+     "lines": [
+      {
+       "productId": "p1",
+       "purchasedQty": 150.5,
+       "purchaseTotal": 74252.63,
+       "soldQty": 150.5,
+       "salesTotal": 88240,
+       "soldCost": 74252.63,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 13987.37,
+       "profit": 13987.37,
+       "tiers": [
+        {
+         "price": 590,
+         "qty": 95,
+         "total": 56050
+        },
+        {
+         "price": 580,
+         "qty": 55.5,
+         "total": 32190
+        }
+       ]
+      },
+      {
+       "productId": "p2",
+       "purchasedQty": 12.5,
+       "purchaseTotal": 37509.38,
+       "soldQty": 5.25,
+       "salesTotal": 9450,
+       "soldCost": 15753.94,
+       "availableQty": 7.25,
+       "pallets": null,
+       "balance": -28059.38,
+       "profit": -6303.94,
+       "tiers": [
+        {
+         "price": 4000,
+         "qty": 2.25,
+         "total": 9000
+        },
+        {
+         "price": 150,
+         "qty": 3,
+         "total": 450
+        }
+       ]
+      },
+      {
+       "productId": "p3",
+       "purchasedQty": 4,
+       "purchaseTotal": 100,
+       "soldQty": 0,
+       "salesTotal": 0,
+       "soldCost": 0,
+       "availableQty": 4,
+       "pallets": null,
+       "balance": -100,
+       "profit": 0,
+       "tiers": []
+      }
+     ],
+     "totals": {
+      "purchases": 111862.01,
+      "sales": 97690,
+      "soldCost": 90006.57,
+      "rent": 20000,
+      "expenses": 5000.5,
+      "cost": 136862.51,
+      "balance": -39172.51,
+      "profit": -12432.51,
+      "availableCost": 21855.44
+     }
+    },
+    {
+     "truckId": "T2",
+     "entryDate": "2026-12-02",
+     "purchaseDate": "2026-12-02",
+     "closedOn": null,
+     "quantityEndedOn": null,
+     "firstSaleOn": "2026-12-04",
+     "endDate": null,
+     "isClosed": false,
+     "days": 8,
+     "lines": [
+      {
+       "productId": "p1",
+       "purchasedQty": 70,
+       "purchaseTotal": 35700,
+       "soldQty": 70,
+       "salesTotal": 40400,
+       "soldCost": 35700,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 4700,
+       "profit": 4700,
+       "tiers": [
+        {
+         "price": 580,
+         "qty": 50,
+         "total": 29000
+        },
+        {
+         "price": 570,
+         "qty": 20,
+         "total": 11400
+        }
+       ]
+      },
+      {
+       "productId": "p2",
+       "purchasedQty": 3,
+       "purchaseTotal": 300,
+       "soldQty": 0,
+       "salesTotal": 0,
+       "soldCost": 0,
+       "availableQty": 3,
+       "pallets": null,
+       "balance": -300,
+       "profit": 0,
+       "tiers": []
+      }
+     ],
+     "totals": {
+      "purchases": 36000,
+      "sales": 40400,
+      "soldCost": 35700,
+      "rent": 1000,
+      "expenses": 0,
+      "cost": 37000,
+      "balance": 3400,
+      "profit": 3708.33,
+      "availableCost": 300
+     }
+    },
+    {
+     "truckId": "T3",
+     "entryDate": "2026-12-02",
+     "purchaseDate": "2026-12-02",
+     "closedOn": null,
+     "quantityEndedOn": "2026-12-04",
+     "firstSaleOn": "2026-12-04",
+     "endDate": "2026-12-04",
+     "isClosed": true,
+     "days": 2,
+     "lines": [
+      {
+       "productId": "p1",
+       "purchasedQty": 30,
+       "purchaseTotal": 15600,
+       "soldQty": 30,
+       "salesTotal": 17400,
+       "soldCost": 15600,
+       "availableQty": 0,
+       "pallets": 0,
+       "balance": 1800,
+       "profit": 1800,
+       "tiers": [
+        {
+         "price": 580,
+         "qty": 30,
+         "total": 17400
+        }
+       ]
+      }
+     ],
+     "totals": {
+      "purchases": 15600,
+      "sales": 17400,
+      "soldCost": 15600,
+      "rent": 0,
+      "expenses": 0,
+      "cost": 15600,
+      "balance": 1800,
+      "profit": 1800,
+      "availableCost": 0
+     }
+    },
+    {
+     "truckId": "T5",
+     "entryDate": "2026-12-07",
+     "purchaseDate": "2026-12-06",
+     "closedOn": null,
+     "quantityEndedOn": null,
+     "firstSaleOn": null,
+     "endDate": null,
+     "isClosed": false,
+     "days": 3,
+     "lines": [],
+     "totals": {
+      "purchases": 0,
+      "sales": 0,
+      "soldCost": 0,
+      "rent": 1000,
+      "expenses": 500,
+      "cost": 1500,
+      "balance": -1500,
+      "profit": 0,
+      "availableCost": 0
+     }
+    }
+   ]
+  }
+ ],
  "parseNum": [
   [
    "١٢٣٤",

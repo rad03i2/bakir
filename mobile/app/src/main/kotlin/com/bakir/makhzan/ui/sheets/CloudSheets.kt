@@ -176,7 +176,7 @@ fun PaymentSheet(
     }
 }
 
-// ================================================================== الشاحنة
+// ================================================================== التريلة
 @Composable
 fun TruckSheet(
     title: String,
@@ -189,17 +189,18 @@ fun TruckSheet(
 ) {
     var form by remember { mutableStateOf(initial) }
     var timeError by remember { mutableStateOf<String?>(null) }
+    var closedError by remember { mutableStateOf<String?>(null) }
     EditorSheet(
-        title, "رقمها والسائق والمورد؛ البنود تُضاف بعد الحفظ", onDismiss,
+        title, "رقمها والسائق والمورد وتواريخها؛ البنود تُضاف بعد الحفظ", onDismiss,
         footer = {
-            PrimaryButton("حفظ الشاحنة", Ph.TruckFill, {
+            PrimaryButton("حفظ التريلة", Ph.TruckTrailerFill, {
                 val r = onSave(form)
-                if (r.ok) onDismiss() else timeError = r.timeError
+                if (r.ok) onDismiss() else { timeError = r.timeError; closedError = r.closedError }
             }, color = Mk.c.purchase)
         },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MkField(form.truckNo, { form = form.copy(truckNo = it) }, "رقم الشاحنة", Modifier.weight(1f), leading = Ph.Truck, placeholder = "مثال: 12")
+            MkField(form.truckNo, { form = form.copy(truckNo = it) }, "رقم التريلة", Modifier.weight(1f), leading = Ph.TruckTrailer, placeholder = "مثال: 12")
             MkField(form.plate, { form = form.copy(plate = it) }, "رقم اللوحة", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -208,19 +209,27 @@ fun TruckSheet(
         }
         MkField(form.supplier, { form = form.copy(supplier = it) }, "المورد / المصدر", leading = Ph.Storefront)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DateField(form.date, { form = form.copy(date = it) }, "تاريخ الوصول", Modifier.weight(1f))
-            MkField(form.time, { form = form.copy(time = it); timeError = null }, "وقت الوصول", Modifier.weight(1f), error = timeError, numeric = true, placeholder = "08:30")
+            DateField(form.date, { form = form.withEntry(it) }, "تاريخ الدخول", Modifier.weight(1f))
+            MkField(form.time, { form = form.copy(time = it); timeError = null }, "وقت الدخول", Modifier.weight(1f), error = timeError, numeric = true, placeholder = "08:30")
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            DateField(form.purchaseDate, { form = form.copy(purchaseDate = it) }, "تاريخ الشراء", Modifier.weight(1f))
+            OptionalDateField(form.closedDate, { form = form.copy(closedDate = it); closedError = null }, "تاريخ الانتهاء (اختياري)", Modifier.weight(1f), error = closedError)
+        }
+        Text(
+            "يبقى تاريخ الانتهاء فارغاً لتنتهي التريلة تلقائياً يوم نفاد كل كمياتها. وتاريخ بنود التريلة يتبع تاريخ الشراء.",
+            style = MaterialTheme.typography.labelSmall, color = Mk.c.inkSoft,
+        )
         if (showFinance) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MkField(form.freight, { form = form.copy(freight = it) }, "أجرة النقل", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true, suffix = currency)
-                MkField(form.other, { form = form.copy(other = it) }, "تكاليف أخرى", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true, suffix = currency)
+                MkField(form.freight, { form = form.copy(freight = it) }, "الإيجار", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true, suffix = currency)
+                MkField(form.other, { form = form.copy(other = it) }, "المصروفات", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true, suffix = currency)
             }
         }
         MkField(form.note, { form = form.copy(note = it) }, "ملاحظة (اختياري)", leading = Ph.NotePencil)
         if (onDelete != null) {
             Spacer(Modifier.height(4.dp))
-            DangerLink("حذف الشاحنة", onDelete)
+            DangerLink("حذف التريلة", onDelete)
         }
     }
 }

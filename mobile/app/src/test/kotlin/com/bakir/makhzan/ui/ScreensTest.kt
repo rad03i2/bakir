@@ -156,8 +156,8 @@ class ScreensTest {
         var truck = 0
         rule.setContent { Host { HomeScreen(demo, today, HomeActions({}, {}, {}, { truck++ }, {}, {}, {}, {}, {}), sync = SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000)) } }
         rule.onNodeWithText(Display.num(demo.report.totals.stockValue)).assertIsDisplayed()
-        rule.onNodeWithText("شاحنة وصلت").assertIsDisplayed()
-        rule.onNodeWithText("شاحنة وصلت").performClick()
+        rule.onNodeWithText("تريلة وصلت").assertIsDisplayed()
+        rule.onNodeWithText("تريلة وصلت").performClick()
         assert(truck == 1)
         shot("home-1")
         scrollTo(3)
@@ -182,7 +182,7 @@ class ScreensTest {
     fun home_for_a_supervisor_hides_finance() {
         rule.setContent { Host { HomeScreen(limited, today, noHome) } }
         rule.onAllNodesWithText("قيمة المخزون الحالية").assertCountEquals(0)
-        rule.onNodeWithText("شاحنة وصلت").assertIsDisplayed()
+        rule.onNodeWithText("تريلة وصلت").assertIsDisplayed()
         shot("home-supervisor")
     }
 
@@ -306,29 +306,53 @@ class ScreensTest {
         shot("reminders-2")
     }
 
-    // ------------------------------------------------------------ الشاحنات
+    // ------------------------------------------------------------ التريلات
     @Test
     fun trucks_list_and_detail() {
         var opened: String? = null
         rule.setContent { Host { TrucksScreen(demo, TruckActions({ opened = it }, {}, {})) } }
-        rule.onNodeWithText("شاحنة ${Display.ltr("12")}").assertIsDisplayed()
+        rule.onNodeWithText("تريلة ${Display.ltr("12")}").assertIsDisplayed()
+        rule.onNodeWithText("إجمالي الأرباح").assertIsDisplayed()
+        rule.onAllNodesWithText("جارية").assertCountEquals(2) // 12 و13
+        rule.onNodeWithText("منتهية").assertIsDisplayed() // 11: بِيعت كلها
         shot("trucks-1")
-        rule.onNodeWithText("شاحنة ${Display.ltr("12")}").performClick()
+        rule.onNodeWithText("تريلة ${Display.ltr("12")}").performClick()
         assert(opened == "t-1")
     }
 
     @Test
-    fun truck_detail_shows_the_grand_total() {
-        rule.setContent { Host { TruckDetailScreen(demo, "t-1", TruckDetailActions({}, {}, {}, {})) } }
-        rule.onNodeWithText("الإجمالي الكلي").assertIsDisplayed()
+    fun truck_detail_shows_dates_costs_and_profit() {
+        var closed = false
+        rule.setContent { Host { TruckDetailScreen(demo, "t-1", TruckDetailActions({}, {}, {}, {}, onClose = { closed = true })) } }
+        rule.onNodeWithText("تاريخ الدخول").assertIsDisplayed()
+        rule.onNodeWithText("تاريخ الشراء").assertIsDisplayed()
+        rule.onNodeWithText("انتهاء الكمية").assertIsDisplayed()
+        rule.onNodeWithText("الإيجار").assertIsDisplayed()
+        rule.onNodeWithText("المصروفات").assertIsDisplayed()
+        rule.onNodeWithText("الربح").assertIsDisplayed()
+        rule.onNodeWithText("إنهاء التريلة اليوم").performClick() // جارية فيمكن إنهاؤها
+        assert(closed)
         shot("truck-detail")
+        scrollTo(3)
+        rule.onNodeWithText("أصناف التريلة").assertExists()
+        shot("truck-detail-lines")
+    }
+
+    @Test
+    fun finished_truck_detail_shows_its_own_end_dates_and_profit() {
+        rule.setContent { Host { TruckDetailScreen(demo, "t-0", TruckDetailActions({}, {}, {}, {})) } }
+        rule.onNodeWithText("منتهية").assertIsDisplayed()
+        rule.onAllNodesWithText("إنهاء التريلة اليوم").assertCountEquals(0) // انتهت تلقائياً
+        shot("truck-detail-finished")
     }
 
     @Test
     fun truck_detail_hides_prices_for_a_supervisor() {
         rule.setContent { Host(dark = true) { TruckDetailScreen(limited, "t-1", TruckDetailActions({}, {}, {}, {})) } }
-        rule.onAllNodesWithText("الإجمالي الكلي").assertCountEquals(0)
-        rule.onNodeWithText("البنود", substring = true).assertIsDisplayed()
+        rule.onAllNodesWithText("الربح").assertCountEquals(0)
+        rule.onAllNodesWithText("الإيجار").assertCountEquals(0)
+        rule.onNodeWithText("تاريخ الدخول").assertIsDisplayed()
+        rule.onNodeWithText("بنود الشراء", substring = true).assertExists()
         shot("truck-detail-supervisor-dark")
     }
 
@@ -451,7 +475,7 @@ class ScreensTest {
         rule.setContent {
             Host {
                 TransactionSheet(
-                    "إضافة بند للشاحنة", limited, null,
+                    "إضافة بند للتريلة", limited, null,
                     TransactionFormLogic.newForm(limited, TransactionType.Buy, p.id, today, truck = truck).copy(qty = "120"),
                     onSave = { f, _ -> TransactionFormLogic.validate(limited, f, null, 1, { "id" }) }, onDismiss = {},
                 )
@@ -492,9 +516,19 @@ class ScreensTest {
 
     @Test
     fun truck_sheet_and_message_sheet() {
-        rule.setContent { Host { TruckSheet("شاحنة جديدة", TruckForm.empty(today), "د.ع", true, { TruckFormLogic.validate(it, null, true, 1, { "t" }) }, {}) } }
-        rule.onNodeWithText("حفظ الشاحنة").assertIsDisplayed()
+        rule.setContent { Host { TruckSheet("تريلة جديدة", TruckForm.empty(today), "د.ع", true, { TruckFormLogic.validate(it, null, true, 1, { "t" }) }, {}) } }
+        rule.onNodeWithText("حفظ التريلة").assertIsDisplayed()
+        rule.onNodeWithText("تاريخ الشراء").assertExists()
         shot("truck-sheet")
+    }
+
+    @Test
+    fun truck_sheet_edits_the_dates_of_an_existing_truck() {
+        val t = db.trucks.first { it.id == "t-0" } // تاريخ شرائها يسبق دخولها بيومين
+        rule.setContent { Host { TruckSheet("تعديل تريلة", TruckForm.from(t), "د.ع", true, { TruckFormLogic.validate(it, t, true, 1, { "t" }) }, {}) } }
+        rule.onNodeWithText("تاريخ الدخول").assertExists()
+        rule.onNodeWithText(t.purchaseDate.toString()).assertExists()
+        shot("truck-sheet-edit")
     }
 
     @Test
@@ -523,7 +557,7 @@ class ScreensTest {
     @Test
     fun quick_add_sheet_lists_the_allowed_actions() {
         rule.setContent { Host { QuickAddSheet(demo, {}, {}, {}, {}, {}, {}, {}) } }
-        rule.onNodeWithText("شاحنة وصلت").assertIsDisplayed()
+        rule.onNodeWithText("تريلة وصلت").assertIsDisplayed()
         rule.onNodeWithText("تسجيل بيع").assertIsDisplayed()
         rule.onNodeWithText("تسجيل شراء").assertIsDisplayed()
         shot("quick-add")
@@ -533,7 +567,7 @@ class ScreensTest {
     fun quick_add_for_a_supervisor_has_no_purchase() {
         rule.setContent { Host { QuickAddSheet(limited, {}, {}, {}, {}, {}, {}, {}) } }
         rule.onAllNodesWithText("تسجيل شراء").assertCountEquals(0)
-        rule.onNodeWithText("شاحنة وصلت").assertIsDisplayed()
+        rule.onNodeWithText("تريلة وصلت").assertIsDisplayed()
         shot("quick-add-supervisor")
     }
 

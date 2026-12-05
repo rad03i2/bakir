@@ -394,7 +394,7 @@ public class TruckFlowTests
         await t.Shell.NewTruckCommand.ExecuteAsync(null);
         Assert.Equal(PageId.Trucks, t.Shell.Selected!.Id);
         var detail = Assert.IsType<TruckDetailViewModel>(page.Detail);
-        Assert.Equal("شاحنة ‎T-7‏", detail.Title);
+        Assert.Equal("تريلة ‎T-7‏", detail.Title);
         Assert.False(detail.HasItems);
         Assert.Equal("25,000", detail.GrandText);
         Assert.Equal("08:30", t.App.Db.Trucks[0].ArrivedTime);
@@ -430,7 +430,7 @@ public class TruckFlowTests
         Assert.Equal(50, t.App.Report.Find("p2")!.Available);
         Assert.Equal(t.App.Db.Trucks[0].ArrivedOn, t.App.Db.Transactions[0].Date);
 
-        // لا تُحذف شاحنة لها بنود
+        // لا تُحذف تريلة لها بنود
         await detail.DeleteCommand.ExecuteAsync(null);
         Assert.NotNull(page.Detail);
         Assert.True(t.Notes.LastIsError);
@@ -501,7 +501,7 @@ public class ShellAndAccountTests
     public async Task Nav_follows_permissions_and_updates_when_they_change()
     {
         var t = await TestApp.CreateAsync();
-        Assert.Equal(["الرئيسية", "المخزن", "الحركات", "الأصناف", "الزبائن", "الشاحنات", "المستخدمون", "المزيد"], t.Shell.Items.Select(i => i.Title));
+        Assert.Equal(["الرئيسية", "المخزن", "الحركات", "الأصناف", "الزبائن", "التريلات", "المستخدمون", "المزيد"], t.Shell.Items.Select(i => i.Title));
         Assert.Equal("Ctrl+8", t.Shell.Items[^1].Hint);
 
         var cashier = await TestApp.CreateAsync(me: InMemoryCloud.Supervisor("c@x", "products.view", "sales.view", "sales.create", "customers.view"));
@@ -509,7 +509,7 @@ public class ShellAndAccountTests
         cashier.Shell.GoTo(PageId.Trucks); // غير متاحة: لا تغيّر الصفحة
         Assert.Equal(PageId.Dashboard, cashier.Shell.Selected!.Id);
 
-        // تغيّرت صلاحياته: تظهر الشاحنات ويبقى على صفحته
+        // تغيّرت صلاحياته: تظهر التريلات ويبقى على صفحته
         cashier.Shell.GoTo(PageId.Customers);
         cashier.App.SetMe(InMemoryCloud.Supervisor("c@x", "products.view", "sales.view", "customers.view", "trucks.view"));
         Assert.Contains(cashier.Shell.Items, i => i.Id == PageId.Trucks);

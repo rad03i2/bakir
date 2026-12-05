@@ -67,7 +67,7 @@ public static class SampleData
         };
     }
 
-    /// <summary>زبائن وديون وشاحنات تجريبية فوق <see cref="AddTo"/> (يلزم استدعاؤها بعده).</summary>
+    /// <summary>زبائن وديون وتريلات تجريبية فوق <see cref="AddTo"/> (يلزم استدعاؤها بعده).</summary>
     public static Database AddCustomersAndTrucks(Database db, long now, DateOnly today)
     {
         var customers = new[]
@@ -79,10 +79,17 @@ public static class SampleData
         };
         var product = db.Products.First(p => p.Name == "بطل 500ml");
         var cup = db.Products.First(p => p.Name == "كاسة سولاف");
+        var p420 = db.Products.First(p => p.Name == "بطل 420ml");
         var sells = new[]
         {
             new Transaction { Id = "s-1", Type = TransactionType.Sell, ProductId = product.Id, Qty = 30, Price = 935, Date = today.AddDays(-3), Party = "مطعم الرافدين", CustomerId = "c-rafidain", PaidAmount = 10000, ReceiptNo = "A-0001", UpdatedAt = now },
             new Transaction { Id = "s-2", Type = TransactionType.Sell, ProductId = cup.Id, Qty = 10, Price = 2000, Date = today.AddDays(-1), Party = "سوبرماركت بغداد", CustomerId = "c-baghdad", PaidAmount = 0, ReceiptNo = "A-0002", UpdatedAt = now },
+            // مبيعات استنفدت بضاعة التريلة t-0 بشرائح أسعار مختلفة (FIFO: الأقدم أولاً)
+            new Transaction { Id = "so-1", Type = TransactionType.Sell, ProductId = product.Id, Qty = 400, Price = 935, Date = today.AddDays(-33), Party = "زبون تجريبي", UpdatedAt = now },
+            new Transaction { Id = "so-2", Type = TransactionType.Sell, ProductId = product.Id, Qty = 200, Price = 925, Date = today.AddDays(-24), Party = "زبون تجريبي", UpdatedAt = now },
+            new Transaction { Id = "so-3", Type = TransactionType.Sell, ProductId = cup.Id, Qty = 120, Price = 2000, Date = today.AddDays(-26), Party = "زبون تجريبي", UpdatedAt = now },
+            new Transaction { Id = "so-4", Type = TransactionType.Sell, ProductId = p420.Id, Qty = 600, Price = 925, Date = today.AddDays(-30), Party = "زبون تجريبي", UpdatedAt = now },
+            new Transaction { Id = "so-5", Type = TransactionType.Sell, ProductId = p420.Id, Qty = 400, Price = 915, Date = today.AddDays(-22), Party = "زبون تجريبي", UpdatedAt = now },
         };
         var payments = new[]
         {
@@ -91,11 +98,16 @@ public static class SampleData
         };
         var trucks = new[]
         {
+            // تريلة منتهية (بِيعت كلها) اشتُريت قبل وصولها بيومين: لها تاريخ شراء مستقل وإيجار ومصروفات
+            new Truck { Id = "t-0", TruckNo = "11", Plate = "بغداد 33214 ج", DriverName = "مصطفى جاسم", DriverPhone = "07712223344", Supplier = "معمل الينابيع", ArrivedOn = today.AddDays(-38), FreightCost = 130000, OtherCosts = 20000, Extra = new TruckExtra { PurchasedOn = today.AddDays(-40) }, UpdatedAt = now },
             new Truck { Id = "t-1", TruckNo = "12", Plate = "بغداد 45821 ك", DriverName = "حيدر علي", DriverPhone = "07705551234", Supplier = "معمل الينابيع", ArrivedOn = today.AddDays(-4), ArrivedTime = "08:30", FreightCost = 150000, OtherCosts = 25000, UpdatedAt = now },
             new Truck { Id = "t-2", TruckNo = "13", Plate = "بغداد 12987 ب", DriverName = "كرار حسن", Supplier = "معمل الينابيع", ArrivedOn = today.AddDays(-1), FreightCost = 120000, UpdatedAt = now },
         };
         var items = new[]
         {
+            new Transaction { Id = "ti-0a", Type = TransactionType.Buy, ProductId = product.Id, Qty = 600, Price = 828, Date = today.AddDays(-40), Party = "معمل الينابيع", TruckId = "t-0", UpdatedAt = now },
+            new Transaction { Id = "ti-0b", Type = TransactionType.Buy, ProductId = cup.Id, Qty = 120, Price = 1563, Date = today.AddDays(-40), Party = "معمل الينابيع", TruckId = "t-0", UpdatedAt = now },
+            new Transaction { Id = "ti-0c", Type = TransactionType.Buy, ProductId = p420.Id, Qty = 1000, Price = 803, Date = today.AddDays(-40), Party = "معمل الينابيع", TruckId = "t-0", UpdatedAt = now },
             new Transaction { Id = "ti-1", Type = TransactionType.Buy, ProductId = product.Id, Qty = 200, Price = 833, Date = today.AddDays(-4), Party = "معمل الينابيع", TruckId = "t-1", UpdatedAt = now },
             new Transaction { Id = "ti-2", Type = TransactionType.Buy, ProductId = cup.Id, Qty = 90, Price = 1568, Date = today.AddDays(-4), Party = "معمل الينابيع", TruckId = "t-1", UpdatedAt = now },
             new Transaction { Id = "ti-3", Type = TransactionType.Buy, ProductId = product.Id, Qty = 300, Price = 833, Date = today.AddDays(-1), Party = "معمل الينابيع", TruckId = "t-2", UpdatedAt = now },

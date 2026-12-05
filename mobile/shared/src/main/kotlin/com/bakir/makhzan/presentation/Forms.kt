@@ -79,7 +79,7 @@ data class CustomerChoice(val id: String?, val name: String)
 
 /**
  * نموذج الشراء/البيع. في البيع يمكن اختيار زبون مسجَّل ودفع جزء من الإجمالي (الباقي دين عليه): [paid] فارغ = دفع كامل.
- * في وضع «بند شاحنة» ([truckId]) يُسجَّل شراءً مرتبطاً بالشاحنة (تاريخه ومورده منها) فيدخل المخزون تلقائياً.
+ * في وضع «بند تريلة» ([truckId]) يُسجَّل شراءً مرتبطاً بالتريلة (تاريخه ومورده منها) فيدخل المخزون تلقائياً.
  */
 data class TransactionForm(
     val type: TransactionType = TransactionType.Buy,
@@ -108,7 +108,7 @@ object TransactionFormLogic {
         val p = state.activeProducts.firstOrNull { it.id == productId } ?: state.activeProducts.firstOrNull()
         val t = if (truck != null) TransactionType.Buy else type
         return TransactionForm(
-            type = t, productId = p?.id, price = p?.let { defaultPrice(state, it, t) } ?: "", date = truck?.arrivedOn ?: today,
+            type = t, productId = p?.id, price = p?.let { defaultPrice(state, it, t) } ?: "", date = truck?.purchaseDate ?: today,
             customerId = if (t == TransactionType.Sell) customerId else null, truckId = truck?.id,
         )
     }
@@ -185,7 +185,7 @@ object TransactionFormLogic {
         val receipt = editing?.receiptNo?.takeIf { it.isNotEmpty() } ?: if (form.type == TransactionType.Sell) newReceiptNo() else ""
         val tx = Transaction(
             id = editing?.id ?: newId(), type = form.type, productId = product.id, qty = qty, price = price,
-            date = truck?.arrivedOn ?: form.date,
+            date = truck?.purchaseDate ?: form.date,
             party = if (truck != null) truck.supplier else customerName ?: form.party.trim(),
             note = form.note.trim(), customerId = customerId, paidAmount = paidAmount,
             truckId = truck?.id ?: editing?.truckId, receiptNo = receipt, deviceId = editing?.deviceId, updatedAt = now,

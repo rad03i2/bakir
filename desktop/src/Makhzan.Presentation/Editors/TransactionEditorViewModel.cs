@@ -10,7 +10,7 @@ public sealed record CustomerChoice(string? Id, string Name);
 
 /// <summary>
 /// شراء أو بيع. في البيع يمكن اختيار زبون مسجَّل ودفع جزء من الإجمالي (الباقي دين عليه).
-/// في وضع «بند شاحنة» يُسجَّل شراءً مرتبطاً بالشاحنة (تاريخه ومورده منها) فيدخل المخزون تلقائياً.
+/// في وضع «بند تريلة» يُسجَّل شراءً مرتبطاً بالتريلة (تاريخه ومورده منها) فيدخل المخزون تلقائياً.
 /// </summary>
 public sealed partial class TransactionEditorViewModel : EditorViewModel
 {
@@ -87,7 +87,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
         _selectedCustomer = Customers.FirstOrDefault(c => c.Id == cid) ?? Customers[0];
         _isBuy = truck is not null || type == TransactionType.Buy;
         _selectedProduct = Products.FirstOrDefault(p => p.Id == productId) ?? (Products.Count > 0 ? Products[0] : null);
-        _date = (editing?.Date ?? truck?.ArrivedOn ?? app.Clock.Today).ToDateTime(TimeOnly.MinValue);
+        _date = (editing?.Date ?? truck?.PurchaseDate ?? app.Clock.Today).ToDateTime(TimeOnly.MinValue);
         if (editing is not null)
         {
             _qtyText = Numbers.Plain(editing.Qty);
@@ -125,7 +125,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     public bool IsTruckItem => _truck is not null;
 
     public override string Title => _truck is not null
-        ? (_editing is null ? "إضافة بند للشاحنة" : "تعديل بند")
+        ? (_editing is null ? "إضافة بند للتريلة" : "تعديل بند")
         : _editing is null ? "حركة جديدة" : "تعديل حركة";
 
     public string Currency => _app.Currency;
@@ -306,7 +306,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
             ProductId = SelectedProduct.Id,
             Qty = qty,
             Price = price,
-            Date = _truck?.ArrivedOn ?? DateOnly.FromDateTime(Date),
+            Date = _truck?.PurchaseDate ?? DateOnly.FromDateTime(Date),
             Party = _truck is not null ? _truck.Supplier : customerName ?? Party.Trim(),
             Note = Note.Trim(),
             CustomerId = customerId,

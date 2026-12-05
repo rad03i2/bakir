@@ -13,26 +13,30 @@
     </UserControl.KeyBindings>
     <Grid>
         <Border Classes="scrim"/>
-        <Border Classes="dialog" Width="580" Padding="30">
+        <Border Classes="dialog" Width="720" Padding="30">
             <StackPanel Spacing="18">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                    <Border Classes="iconTile" Tag="purchase"><c:PhIcon Kind="truck-fill" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <Border Classes="iconTile" Tag="purchase"><c:PhIcon Kind="truck-trailer-fill" Size="24" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                     <TextBlock Grid.Column="1" Classes="h2" Text="{Binding Title}" VerticalAlignment="Center"/>
                     <Button Grid.Column="2" Classes="mk icon" Command="{Binding CancelCommand}" ToolTip.Tip="إغلاق (Esc)"><c:PhIcon Kind="x" Size="18"/></Button>
                 </Grid>
                 <ScrollViewer Classes="page" MaxHeight="520" VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="18" Margin="0,0,0,2">
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
                     <StackPanel>
-                    <TextBlock Classes="label" Text="رقم الشاحنة"/>
-                    <TextBox Classes="field" Watermark="مثال: 12" x:Name="NoBox" Text="{Binding TruckNo}"/>
-                </StackPanel>
+                        <TextBlock Classes="label" Text="رقم التريلة"/>
+                        <TextBox Classes="field" Watermark="مثال: 12" x:Name="NoBox" Text="{Binding TruckNo}"/>
+                    </StackPanel>
                     <StackPanel Grid.Column="1">
                         <TextBlock Classes="label" Text="رقم اللوحة"/>
                         <TextBox Classes="field" Text="{Binding Plate}"/>
                     </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Classes="label" Text="المورد / المصدر"/>
+                        <TextBox Classes="field" Text="{Binding Supplier}"/>
+                    </StackPanel>
                 </Grid>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
                     <StackPanel>
                         <TextBlock Classes="label" Text="اسم السائق"/>
                         <TextBox Classes="field" Text="{Binding DriverName}"/>
@@ -41,29 +45,40 @@
                         <TextBlock Classes="label" Text="هاتف السائق"/>
                         <TextBox Classes="field" FlowDirection="LeftToRight" Text="{Binding DriverPhone}"/>
                     </StackPanel>
-                </Grid>
-                <StackPanel>
-                    <TextBlock Classes="label" Text="المورد / المصدر"/>
-                    <TextBox Classes="field" Text="{Binding Supplier}"/>
-                </StackPanel>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
-                    <StackPanel>
-                        <TextBlock Classes="label" Text="تاريخ الوصول"/>
-                        <CalendarDatePicker Classes="field" SelectedDate="{Binding Date}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Classes="label" Text="وقت الوصول (اختياري)"/>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Classes="label" Text="وقت الدخول (اختياري)"/>
                         <TextBox Classes="field" Classes.error="{Binding TimeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" FlowDirection="LeftToRight" Text="{Binding TimeText}" Watermark="08:30"/>
                         <TextBlock Classes="error" Text="{Binding TimeError}" IsVisible="{Binding TimeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     </StackPanel>
                 </Grid>
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="تاريخ الدخول"/>
+                        <CalendarDatePicker Classes="field" SelectedDate="{Binding Date}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="label" Text="تاريخ الشراء"/>
+                        <CalendarDatePicker Classes="field" SelectedDate="{Binding PurchaseDate}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Classes="label" Text="تاريخ الانتهاء (اختياري)"/>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                            <CalendarDatePicker Classes="field" SelectedDate="{Binding ClosedDate}"/>
+                            <Button Grid.Column="1" Classes="mk icon" Command="{Binding ClearClosedCommand}" ToolTip.Tip="مسح (يُحسب من نفاد الكمية)" VerticalAlignment="Center"
+                                    IsVisible="{Binding ClosedDate, Converter={x:Static ObjectConverters.IsNotNull}}"><c:PhIcon Kind="x" Size="16"/></Button>
+                        </Grid>
+                        <TextBlock Classes="error" Text="{Binding ClosedError}" IsVisible="{Binding ClosedError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Classes="caption" TextWrapping="Wrap" LineHeight="20" Margin="0,-8,0,0"
+                           Text="يبقى تاريخ الانتهاء فارغاً لتنتهي التريلة تلقائياً يوم نفاد كل كمياتها. وتاريخ بنود التريلة يتبع تاريخ الشراء."/>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14" IsVisible="{Binding ShowFinance}">
                     <StackPanel>
-                        <TextBlock Classes="label" Text="أجرة النقل"/>
+                        <TextBlock Classes="label" Text="الإيجار"/>
                         <TextBox Classes="field" FlowDirection="LeftToRight" Text="{Binding FreightText}" Watermark="0"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1">
-                        <TextBlock Classes="label" Text="تكاليف أخرى"/>
+                        <TextBlock Classes="label" Text="المصروفات"/>
                         <TextBox Classes="field" FlowDirection="LeftToRight" Text="{Binding OtherText}" Watermark="0"/>
                     </StackPanel>
                 </Grid>

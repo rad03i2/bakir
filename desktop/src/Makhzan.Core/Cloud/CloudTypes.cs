@@ -132,3 +132,11 @@ public sealed class CloudException(CloudErrorKind kind, string message, string? 
         _ => "خطأ في الخادم، حاول لاحقاً",
     };
 }
+
+/// <summary>مصطلحات الواجهة: الخادم يسمّي «الشاحنات» وللعميل «التريلات» (نصوص الصلاحيات تصل من الخادم).</summary>
+internal static class Wording
+{
+    public static string Fix(string label) =>
+        label.Replace("الشاحنات", "التريلات", StringComparison.Ordinal).Replace("شاحنات", "تريلات", StringComparison.Ordinal)
+            .Replace("الشاحنة", "التريلة", StringComparison.Ordinal).Replace("شاحنة", "تريلة", StringComparison.Ordinal);
+}

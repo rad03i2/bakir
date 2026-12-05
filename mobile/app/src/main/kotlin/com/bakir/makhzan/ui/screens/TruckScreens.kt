@@ -2,7 +2,10 @@ package com.bakir.makhzan.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bakir.makhzan.presentation.AppState
 import com.bakir.makhzan.presentation.Display
+import com.bakir.makhzan.presentation.TrailerLineRow
 import com.bakir.makhzan.presentation.TruckItem
 import com.bakir.makhzan.presentation.TruckItemRow
 import com.bakir.makhzan.presentation.TruckList
@@ -42,12 +46,14 @@ import com.bakir.makhzan.ui.components.EmptyState
 import com.bakir.makhzan.ui.components.Ic
 import com.bakir.makhzan.ui.components.IconTile
 import com.bakir.makhzan.ui.components.NumText
+import com.bakir.makhzan.ui.components.Pill
 import com.bakir.makhzan.ui.components.RoundIconButton
 import com.bakir.makhzan.ui.components.ScreenHeader
 import com.bakir.makhzan.ui.components.SearchField
 import com.bakir.makhzan.ui.components.SectionHeader
 import com.bakir.makhzan.ui.components.SurfaceCard
 import com.bakir.makhzan.ui.components.hexColor
+import com.bakir.makhzan.ui.sheets.OutlinedSheetButton
 import com.bakir.makhzan.ui.sheets.PrimaryButton
 import com.bakir.makhzan.ui.theme.Mk
 import com.bakir.makhzan.ui.theme.Ph
@@ -57,66 +63,109 @@ private val HPad = 18.dp
 
 class TruckActions(val onOpen: (String) -> Unit, val onNew: () -> Unit, val onBack: () -> Unit)
 
-// ================================================================== سجل الشاحنات
+// ================================================================== سجل التريلات
 @Composable
 fun TrucksScreen(state: AppState, actions: TruckActions, modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState()) {
     val c = Mk.c
     var query by rememberSaveable { mutableStateOf("") }
     val finance = state.access.canSeeFinance
-    val rows = remember(state, query) { TruckList.rows(state.db, query, finance) }
+    val rows = remember(state, query) { TruckList.rows(state.db, query, finance, state.today) }
+    val stats = remember(rows, finance) { TruckList.stats(rows, finance) }
     val any = state.db.trucks.any { !it.deleted }
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            ScreenHeader("الشاحنات", "${Display.num(BigDecimal(rows.size))} شاحنة", Modifier.statusBarsPadding(), onBack = actions.onBack) {
-                if (state.access.canCreateTrucks) RoundIconButton(Ph.Plus, "شاحنة جديدة", actions.onNew, tint = Color.White, bg = c.purchase)
+            ScreenHeader("التريلات", "${stats.countText} · منها ${stats.openCountText} جارية", Modifier.statusBarsPadding(), onBack = actions.onBack) {
+                if (state.access.canCreateTrucks) RoundIconButton(Ph.Plus, "تريلة جديدة", actions.onNew, tint = Color.White, bg = c.purchase)
             }
         }
         if (!any) {
             item {
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                    EmptyState(Ph.TruckFill, "لا توجد شاحنات بعد", "عند وصول شاحنة سجّلها هنا ثم أضف بنودها (الأصناف والكميات)؛ تدخل كلها المخزن تلقائياً.") {
-                        if (state.access.canCreateTrucks) PrimaryButton("شاحنة جديدة", Ph.TruckFill, actions.onNew, color = c.purchase)
+                    EmptyState(
+                        Ph.TruckTrailerFill, "لا توجد تريلات بعد",
+                        "عند وصول تريلة سجّلها هنا ثم أضف بنودها (الأصناف والكميات)؛ تدخل كلها المخزن تلقائياً، ويُحسب لكل تريلة ربحها وتواريخها وإيجارها ومصروفاتها بشكل مستقل.",
+                    ) {
+                        if (state.access.canCreateTrucks) PrimaryButton("تريلة جديدة", Ph.TruckTrailerFill, actions.onNew, color = c.purchase)
                     }
                 }
             }
             return@LazyColumn
         }
-        item { SearchField(query, { query = it }, "رقم الشاحنة، اللوحة، السائق، المورد…", Modifier.padding(horizontal = HPad)) }
+        if (finance) item {
+            Row(Modifier.padding(horizontal = HPad), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TotalChip("جارية الآن", stats.openCountText, c.purchase, c.purchaseSoft, Modifier.weight(1f))
+                TotalChip("إجمالي الأرباح", stats.totalProfitText, tagColor(stats.totalProfitTag), c.surface, Modifier.weight(1f))
+            }
+        }
+        item { SearchField(query, { query = it }, "رقم التريلة، اللوحة، السائق، المورد…", Modifier.padding(horizontal = HPad)) }
         if (rows.isEmpty()) item { Text("لا نتائج مطابقة.", Modifier.fillMaxWidth().padding(28.dp), textAlign = TextAlign.Center, color = c.inkSoft) }
         items(rows, key = { it.id }) { r -> TruckCard(r, actions, Modifier.padding(horizontal = HPad)) }
     }
+}
+
+/** لون الرقم بحسب إشارته: أخضر للربح وأحمر للخسارة. */
+@Composable
+private fun tagColor(tag: String): Color = when (tag) {
+    "pos" -> Mk.c.sale
+    "neg" -> Mk.c.neg
+    else -> Mk.c.ink
+}
+
+/** شارة الحالة: جارية (أزرق) أو منتهية (رمادي). */
+@Composable
+private fun StatusPill(r: TruckItem) {
+    val c = Mk.c
+    if (r.isOpen) Pill(r.statusText, c.purchase, c.purchaseSoft, dot = true) else Pill(r.statusText, c.inkSoft, c.surfaceAlt)
 }
 
 @Composable
 private fun TruckCard(r: TruckItem, actions: TruckActions, modifier: Modifier) {
     val c = Mk.c
     SurfaceCard(modifier, onClick = { actions.onOpen(r.id) }) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconTile(Ph.TruckFill, c.purchase, c.purchaseSoft, size = 52.dp, radius = 17.dp, iconSize = 27.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(r.title, style = MaterialTheme.typography.titleMedium, color = c.ink)
-                if (r.sub.isNotEmpty()) Text(r.sub, style = MaterialTheme.typography.bodySmall, color = c.inkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    NumText(r.dateText, color = c.inkFaint, style = MaterialTheme.typography.labelSmall)
-                    Text(r.itemsText, color = c.inkFaint, style = MaterialTheme.typography.labelSmall)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconTile(Ph.TruckTrailerFill, c.purchase, c.purchaseSoft, size = 52.dp, radius = 17.dp, iconSize = 27.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(r.title, style = MaterialTheme.typography.titleMedium, color = c.ink)
+                        StatusPill(r)
+                    }
+                    Text(r.periodText, style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                    if (r.sub.isNotEmpty()) Text(r.sub, style = MaterialTheme.typography.labelSmall, color = c.inkFaint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (r.totalText.isNotEmpty()) {
-                Column(horizontalAlignment = Alignment.End) {
-                    NumText(r.totalText, color = c.ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Right)
-                    Text(com.bakir.makhzan.core.model.Money.SYMBOL, style = MaterialTheme.typography.labelSmall, color = c.inkFaint)
+            if (r.showFinance) {
+                HorizontalDivider(color = c.outlineSoft)
+                Row(Modifier.fillMaxWidth()) {
+                    MiniStat("المشتريات", r.purchasesText, c.ink, Modifier.weight(1f))
+                    MiniStat("المبيعات", r.salesText, c.ink, Modifier.weight(1f))
+                    MiniStat("الربح", r.profitText, tagColor(r.profitTag), Modifier.weight(1f), bold = true)
                 }
+            } else {
+                Text(r.itemsText, style = MaterialTheme.typography.labelMedium, color = c.inkSoft)
             }
         }
     }
 }
 
-// ================================================================== تفاصيل شاحنة
+@Composable
+private fun MiniStat(label: String, value: String, color: Color, modifier: Modifier, bold: Boolean = false) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Mk.c.inkSoft)
+        NumText(value, color = color, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+// ================================================================== تفاصيل تريلة
 class TruckDetailActions(
     val onBack: () -> Unit,
     val onEdit: () -> Unit,
     val onAddItem: () -> Unit,
     val onEditItem: (TruckItemRow) -> Unit,
+    /** إنهاء التريلة اليوم (تاريخ انتهاء يدوي). */
+    val onClose: () -> Unit = {},
+    /** إلغاء الانتهاء اليدوي. */
+    val onReopen: () -> Unit = {},
 )
 
 @Composable
@@ -127,45 +176,88 @@ fun TruckDetailScreen(state: AppState, truckId: String, actions: TruckDetailActi
         LaunchedEffect(Unit) { actions.onBack() }
         return
     }
+    val it = d.item
     val finance = state.access.canSeeFinance
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            ScreenHeader(d.item.title, d.item.dateText, Modifier.statusBarsPadding(), onBack = actions.onBack) {
+            ScreenHeader(it.title, it.periodText, Modifier.statusBarsPadding(), onBack = actions.onBack) {
                 if (state.access.canEditTrucks) RoundIconButton(Ph.PencilSimple, "تعديل", actions.onEdit)
+            }
+        }
+        item {
+            Row(Modifier.padding(horizontal = HPad).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatusPill(it)
+                Text(it.itemsText, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = c.inkSoft)
             }
         }
         item {
             SurfaceCard(Modifier.padding(horizontal = HPad)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    InfoLine(Ph.Storefront, "المورد", d.item.supplier)
-                    InfoLine(Ph.User, "السائق", listOf(d.item.driver, d.item.model.driverPhone).filter { it.isNotEmpty() }.joinToString(" · "))
-                    InfoLine(Ph.Truck, "اللوحة", d.item.plate)
-                    if (d.item.model.note.isNotEmpty()) InfoLine(Ph.NotePencil, "ملاحظة", d.item.model.note)
+                    InfoLine(Ph.Storefront, "المورد", it.supplier)
+                    InfoLine(Ph.User, "السائق", listOf(it.driver, it.model.driverPhone).filter { s -> s.isNotEmpty() }.joinToString(" · "))
+                    InfoLine(Ph.TruckTrailer, "اللوحة", it.plate)
+                    if (it.model.note.isNotEmpty()) InfoLine(Ph.NotePencil, "ملاحظة", it.model.note)
                 }
             }
         }
-        if (finance) item {
-            Row(Modifier.padding(horizontal = HPad), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TotalChip("قيمة البضاعة", d.itemsTotalText, c.ink, c.surface, Modifier.weight(1f))
-                TotalChip("النقل والتكاليف", d.extraText, c.warn, c.warnSoft, Modifier.weight(1f))
-            }
-        }
-        if (finance) item {
-            Row(
-                Modifier.padding(horizontal = HPad).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.purchaseSoft).padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("الإجمالي الكلي", Modifier.weight(1f), color = c.purchase, style = MaterialTheme.typography.titleSmall)
-                NumText(d.grandText, color = c.purchase, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
-            }
-        }
+        // ---- التواريخ: دخول وشراء وأول بيع وانتهاء الكمية وانتهاء التريلة والمدة
         item {
-            SectionHeader("البنود", Modifier.padding(horizontal = HPad), count = d.items.size.takeIf { it > 0 }, action = if (state.access.canCreateTrucks) "إضافة بند" else null, onAction = actions.onAddItem)
+            SurfaceCard(Modifier.padding(horizontal = HPad)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row { DateCell("تاريخ الدخول", it.entryText, Modifier.weight(1f)); DateCell("تاريخ الشراء", it.purchaseText, Modifier.weight(1f)) }
+                    Row { DateCell("أول بيع", it.firstSaleText, Modifier.weight(1f)); DateCell("انتهاء الكمية", it.quantityEndText, Modifier.weight(1f)) }
+                    Row { DateCell("انتهاء التريلة", it.endText, Modifier.weight(1f)); DateCell("المدة", it.daysText, Modifier.weight(1f)) }
+                }
+            }
+        }
+        if (d.canClose) item { Box(Modifier.padding(horizontal = HPad)) { OutlinedSheetButton("إنهاء التريلة اليوم", Ph.CheckCircle, actions.onClose) } }
+        if (d.canReopen) item { Box(Modifier.padding(horizontal = HPad)) { OutlinedSheetButton("إلغاء الانتهاء اليدوي", Ph.ArrowCounterClockwise, actions.onReopen) } }
+        // ---- الحساب المستقل: مشتريات وإيجار ومصروفات ومبيعات وربح
+        if (finance) item {
+            Column(Modifier.padding(horizontal = HPad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TotalChip("المشتريات", it.purchasesText, c.ink, c.surface, Modifier.weight(1f))
+                    TotalChip("الإيجار", it.rentText, c.warn, c.warnSoft, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TotalChip("المصروفات", it.expensesText, c.warn, c.warnSoft, Modifier.weight(1f))
+                    TotalChip("المبيعات", it.salesText, c.sale, c.saleSoft, Modifier.weight(1f))
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.brandSoft).padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("الربح", color = c.onBrandSoft, style = MaterialTheme.typography.titleSmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("الصافي بعد التكلفة", color = c.onBrandSoft.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
+                            NumText(it.netText, color = tagColor(it.netTag), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    NumText(it.profitText, color = tagColor(it.profitTag), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
+                }
+            }
+        }
+        // ---- أصناف التريلة (كصفوف كتلة إكسل)
+        if (d.lines.isNotEmpty()) {
+            item { SectionHeader("أصناف التريلة", Modifier.padding(horizontal = HPad), count = d.lines.size) }
+            item {
+                SurfaceCard(Modifier.padding(horizontal = HPad)) {
+                    d.lines.forEachIndexed { i, r ->
+                        if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = c.outlineSoft)
+                        LineBlock(r)
+                    }
+                }
+            }
+        }
+        // ---- بنود الشراء
+        item {
+            SectionHeader("بنود الشراء", Modifier.padding(horizontal = HPad), count = d.items.size.takeIf { n -> n > 0 }, action = if (state.access.canCreateTrucks) "إضافة بند" else null, onAction = actions.onAddItem)
         }
         if (d.items.isEmpty()) {
             item {
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                    EmptyState(Ph.Package, "لم تُضف بنود لهذه الشاحنة بعد", "أضف الأصناف والكميات التي وصلت؛ تزيد المخزن تلقائياً.") {
+                    EmptyState(Ph.Package, "لم تُضف بنود لهذه التريلة بعد", "أضف الأصناف والكميات التي وصلت؛ تزيد المخزن تلقائياً.") {
                         if (state.access.canCreateTrucks) PrimaryButton("إضافة أول بند", Ph.Plus, actions.onAddItem, color = c.purchase)
                     }
                 }
@@ -181,8 +273,56 @@ fun TruckDetailScreen(state: AppState, truckId: String, actions: TruckDetailActi
             }
         }
         if (state.access.canCreateTrucks && d.items.isNotEmpty()) item {
-            PrimaryButton("إضافة بند", Ph.Plus, actions.onAddItem, color = c.purchase)
+            Box(Modifier.padding(horizontal = HPad)) { PrimaryButton("إضافة بند", Ph.Plus, actions.onAddItem, color = c.purchase) }
         }
+    }
+}
+
+@Composable
+private fun DateCell(label: String, value: String, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Mk.c.inkSoft)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = Mk.c.ink, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** صنف داخل التريلة: المشترى والمباع والمتوفر (بالباليتات) وشرائح أسعار البيع والربح. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LineBlock(r: TrailerLineRow) {
+    val c = Mk.c
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Dot(hexColor(r.color), 12.dp)
+            Text(r.productName, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (r.showFinance) NumText(r.profitText, color = tagColor(r.profitTag), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+        }
+        Row(Modifier.fillMaxWidth()) {
+            LineStat("المشترى", r.purchasedText + if (r.avgBuyText.isNotEmpty()) " × ${r.avgBuyText}" else "", Modifier.weight(1.4f))
+            LineStat("المباع", r.soldText, Modifier.weight(1f))
+            LineStat("المتوفر", r.availableText, Modifier.weight(1.1f), sub = r.palletsText.takeIf { it.isNotEmpty() }?.let { "$it باليتة" })
+        }
+        if (r.showFinance && r.tierTexts.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    r.tierTexts.forEach { t ->
+                        Box(Modifier.clip(RoundedCornerShape(50)).background(c.surfaceAlt).padding(horizontal = 10.dp, vertical = 3.dp)) {
+                            NumText(t, color = c.inkSoft, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                NumText(r.salesTotalText, color = c.sale, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LineStat(label: String, value: String, modifier: Modifier, sub: String? = null) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Mk.c.inkSoft)
+        NumText(value, color = Mk.c.ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+        if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall, color = Mk.c.inkFaint)
     }
 }
 

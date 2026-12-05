@@ -100,7 +100,7 @@ fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier
         if (!data.hasProducts) {
             item {
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                    EmptyState(Ph.PackageFill, "ابدأ بإضافة أصنافك", "أضف الأصناف التي تتاجر بها ثم سجّل الشاحنات الواصلة وعمليات البيع، وسيحسب التطبيق المتوفر والديون والأرباح تلقائياً.") {
+                    EmptyState(Ph.PackageFill, "ابدأ بإضافة أصنافك", "أضف الأصناف التي تتاجر بها ثم سجّل التريلات الواصلة وعمليات البيع، وسيحسب التطبيق المتوفر والديون والأرباح تلقائياً.") {
                         if (state.access.canCreateProducts) {
                             Button(onClick = actions.onNewProduct, shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
                                 Ic(Ph.Plus, size = 18.dp, tint = Color.White); Spacer(Modifier.width(8.dp)); Text("إضافة صنف", fontWeight = FontWeight.SemiBold)
@@ -208,9 +208,9 @@ private fun HeroStat(label: String, value: BigDecimal, @DrawableRes icon: Int, m
 private fun QuickActions(state: AppState, actions: HomeActions, modifier: Modifier = Modifier) {
     val c = Mk.c
     val a = state.access
-    // شاحنة وصلت أولاً (الأكثر استعمالاً)، ثم بيع وشراء وتسديد؛ بحسب الصلاحيات (الباقي من زر «+»)
+    // تريلة وصلت أولاً (الأكثر استعمالاً)، ثم بيع وشراء وتسديد؛ بحسب الصلاحيات (الباقي من زر «+»)
     val items = buildList {
-        if (a.canCreateTrucks) add(Triple("شاحنة وصلت", Ph.Truck, actions.onNewTruck) to (c.purchase to c.purchaseSoft))
+        if (a.canCreateTrucks) add(Triple("تريلة وصلت", Ph.TruckTrailer, actions.onNewTruck) to (c.purchase to c.purchaseSoft))
         if (a.canSell) add(Triple("بيع", Ph.HandCoins, actions.onSell) to (c.sale to c.saleSoft))
         if (a.canBuy) add(Triple("شراء", Ph.ShoppingCart, actions.onBuy) to (c.purchase to c.purchaseSoft))
         if (a.canCreatePayments && a.canViewCustomers) add(Triple("تسديد", Ph.Receipt, actions.onPayment) to (c.brand to c.brandSoft))

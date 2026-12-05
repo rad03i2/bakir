@@ -6,7 +6,7 @@ using Makhzan.Core.Model;
 
 namespace Makhzan.Presentation.Pages;
 
-/// <summary>سجل الشاحنات: كل شاحنة وصلت بتفاصيلها وبنودها، وإضافة شاحنة جديدة بسهولة.</summary>
+/// <summary>سجل التريلات: كل تريلة بحسابها المستقل (تواريخها وربحها) وبنودها، وإضافة تريلة جديدة بسهولة.</summary>
 public sealed partial class TrucksViewModel : PageViewModel
 {
     private readonly AppModel _app;
@@ -31,6 +31,23 @@ public sealed partial class TrucksViewModel : PageViewModel
 
     [ObservableProperty]
     private string _summary = "";
+
+    /// <summary>عدد التريلات المعروضة.</summary>
+    [ObservableProperty]
+    private string _countText = "0";
+
+    /// <summary>عدد التريلات الجارية (لم تنتهِ كميتها ولم تُغلق).</summary>
+    [ObservableProperty]
+    private string _openCountText = "0";
+
+    /// <summary>مجموع أرباح التريلات المعروضة (يُخفى عمّن لا يملك finance.view).</summary>
+    [ObservableProperty]
+    private string _totalProfitText = "";
+
+    [ObservableProperty]
+    private string _totalProfitTag = "";
+
+    public bool ShowFinance => _app.Access.CanSeeFinance;
 
     public TrucksViewModel(AppModel app, Workflows flows)
         : base(app)
@@ -82,7 +99,7 @@ public sealed partial class TrucksViewModel : PageViewModel
         _refreshing = true;
         try
         {
-            var rows = TruckList.Rows(_app.Db, Search, _app.Access.CanSeeFinance);
+            var rows = TruckList.Rows(_app.Db, Search, _app.Access.CanSeeFinance, _app.Clock.Today);
             Items.Clear();
             foreach (var r in rows)
             {
@@ -91,8 +108,14 @@ public sealed partial class TrucksViewModel : PageViewModel
 
             HasAny = _app.Db.Trucks.Any(t => !t.Deleted);
             HasResults = Items.Count > 0;
-        NoMatches = HasAny && !HasResults;
-            Summary = $"{Display.Num(Items.Count)} شاحنة";
+            NoMatches = HasAny && !HasResults;
+            Summary = $"{Display.Num(Items.Count)} تريلة";
+            CountText = Display.Num(Items.Count);
+            OpenCountText = Display.Num(rows.Count(r => r.IsOpen));
+            var profit = rows.Sum(r => r.Report.Totals.Profit);
+            TotalProfitText = ShowFinance ? Display.Num(profit) : "";
+            TotalProfitTag = ShowFinance ? Display.SignKind(profit) : "";
+            OnPropertyChanged(nameof(ShowFinance));
             OnPropertyChanged(nameof(Currency));
             if (Detail is not null && _app.FindTruck(Detail.Id) is null)
             {
@@ -145,6 +168,21 @@ public sealed partial class TruckDetailViewModel : PageViewModel
     [ObservableProperty]
     private bool _hasItems;
 
+    /// <summary>الحساب المستقل لهذه التريلة: تواريخها وتكاليفها ومبيعاتها وربحها.</summary>
+    [ObservableProperty]
+    private TruckItem? _trailer;
+
+    [ObservableProperty]
+    private bool _hasLines;
+
+    /// <summary>جارية (لم تنتهِ كميتها ولم تُغلق) فيمكن إنهاؤها يدوياً اليوم.</summary>
+    [ObservableProperty]
+    private bool _canClose;
+
+    /// <summary>أُغلقت يدوياً فيمكن إعادة فتحها.</summary>
+    [ObservableProperty]
+    private bool _canReopen;
+
     public TruckDetailViewModel(AppModel app, Workflows flows, Truck truck, Action close)
         : base(app)
     {
@@ -159,6 +197,9 @@ public sealed partial class TruckDetailViewModel : PageViewModel
 
     public ObservableCollection<TruckItemRow> Items { get; } = [];
 
+    /// <summary>أسطر الأصناف بشرائح أسعار البيع والمتوفر والباليتات والربح (كصفوف كتلة إكسل).</summary>
+    public ObservableCollection<TrailerLineRow> Lines { get; } = [];
+
     public bool ShowFinance => _app.Access.CanSeeFinance;
 
     private Truck? Model => _app.FindTruck(Id);
@@ -171,6 +212,14 @@ public sealed partial class TruckDetailViewModel : PageViewModel
 
     [RelayCommand]
     private Task EditAsync() => Model is { } t ? _flows.EditTruckAsync(t) : Task.CompletedTask;
+
+    /// <summary>إنهاء التريلة اليوم (تاريخ انتهاء يدوي).</summary>
+    [RelayCommand]
+    private Task CloseAsync() => Model is { } t ? _flows.SetTruckClosedAsync(t, close: true) : Task.CompletedTask;
+
+    /// <summary>إلغاء الإغلاق اليدوي: يعود تاريخ الانتهاء ليُحسب من نفاد الكمية.</summary>
+    [RelayCommand]
+    private Task ReopenAsync() => Model is { } t ? _flows.SetTruckClosedAsync(t, close: false) : Task.CompletedTask;
 
     [RelayCommand]
     private async Task DeleteAsync()
@@ -194,7 +243,8 @@ public sealed partial class TruckDetailViewModel : PageViewModel
             return;
         }
 
-        var item = new TruckItem(t, TruckTotals.Compute(_app.Db, t), _app.Access.CanSeeFinance);
+        var item = TruckList.One(_app.Db, t.Id, _app.Access.CanSeeFinance, _app.Clock.Today)!;
+        Trailer = item;
         Title = item.Title;
         DateText = item.DateText;
         PlateText = t.Plate;
@@ -213,6 +263,15 @@ public sealed partial class TruckDetailViewModel : PageViewModel
         }
 
         HasItems = Items.Count > 0;
+        Lines.Clear();
+        foreach (var l in TruckList.Lines(_app.Db, item))
+        {
+            Lines.Add(l);
+        }
+
+        HasLines = Lines.Count > 0;
+        CanClose = item.IsOpen && _app.Access.CanEditTrucks;
+        CanReopen = t.Extra.ClosedOn is not null && _app.Access.CanEditTrucks;
         OnPropertyChanged(nameof(ShowFinance));
         OnPropertyChanged(nameof(Currency));
     }

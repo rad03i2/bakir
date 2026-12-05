@@ -21,7 +21,7 @@
                 <Border Classes="search">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                         <c:PhIcon Kind="magnifying-glass" Size="20" Foreground="{DynamicResource InkFaint}" VerticalAlignment="Center"/>
-                        <TextBox Grid.Column="1" Classes="bare" Text="{Binding Search}" Watermark="رقم الشاحنة، اللوحة، السائق، المورد…  (Ctrl+F)" FontSize="14.5"/>
+                        <TextBox Grid.Column="1" Classes="bare" Text="{Binding Search}" Watermark="رقم التريلة، اللوحة، السائق، المورد…  (Ctrl+F)" FontSize="14.5"/>
                         <Button Grid.Column="2" Classes="mk icon" Width="28" Height="28" CornerRadius="9" IsVisible="{Binding Search, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                 Command="{Binding ClearSearchCommand}" ToolTip.Tip="مسح">
                             <c:PhIcon Kind="x" Size="15"/>
@@ -29,10 +29,20 @@
                     </Grid>
                 </Border>
                 <Button Grid.Column="1" Classes="mk primary" Height="46" Command="{Binding NewCommand}" IsVisible="{Binding Access.CanCreateTrucks}">
-                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="truck-fill" Size="19"/><TextBlock Text="شاحنة جديدة"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="truck-trailer-fill" Size="20"/><TextBlock Text="تريلة جديدة"/></StackPanel>
                 </Button>
             </Grid>
-            <TextBlock Grid.Row="1" Classes="caption" Text="{Binding Summary}" Margin="6,14,0,12"/>
+            <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="14" Margin="0,16,0,16" IsVisible="{Binding HasAny}">
+                <Border Classes="card" Padding="20,14">
+                    <StackPanel Spacing="3"><TextBlock Classes="caption" Text="عدد التريلات"/><TextBlock Classes="num bold" Text="{Binding CountText}" FontSize="20"/></StackPanel>
+                </Border>
+                <Border Grid.Column="1" Classes="card" Padding="20,14">
+                    <StackPanel Spacing="3"><TextBlock Classes="caption" Text="جارية الآن"/><TextBlock Classes="num bold" Text="{Binding OpenCountText}" FontSize="20"/></StackPanel>
+                </Border>
+                <Border Grid.Column="2" Classes="card" Padding="20,14" IsVisible="{Binding ShowFinance}">
+                    <StackPanel Spacing="3"><TextBlock Classes="caption" Text="إجمالي الأرباح"/><TextBlock Classes="num bold" Text="{Binding TotalProfitText}" Tag="{Binding TotalProfitTag}" FontSize="20"/></StackPanel>
+                </Border>
+            </Grid>
 
             <Border Grid.Row="2" Classes="card" ClipToBounds="True" IsVisible="{Binding HasResults}">
                 <ItemsControl ItemsSource="{Binding Items}" Margin="8,6">
@@ -49,18 +59,30 @@
                             <Border Classes="row" Padding="8,8" Margin="0,1">
                                 <Button Classes="mk ghost" Padding="8,4" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch"
                                         Command="{Binding $parent[ItemsControl].((pages:TrucksViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}">
-                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="16">
-                                        <Border Classes="iconTile" Tag="purchase"><c:PhIcon Kind="truck-fill" Size="24" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Classes="sub" Text="{Binding Title}" FontSize="15.5"/>
-                                            <TextBlock Classes="caption" Text="{Binding Sub}" TextTrimming="CharacterEllipsis"/>
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="20">
+                                        <Border Classes="iconTile" Tag="purchase"><c:PhIcon Kind="truck-trailer-fill" Size="25" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <TextBlock Classes="sub" Text="{Binding Title}" FontSize="15.5" VerticalAlignment="Center"/>
+                                                <Border Classes="badge" Tag="{Binding StatusKind}"><TextBlock Text="{Binding StatusText}"/></Border>
+                                            </StackPanel>
+                                            <TextBlock Classes="caption" Text="{Binding PeriodText}"/>
+                                            <TextBlock Classes="caption faint" Text="{Binding Sub}" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
-                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" MinWidth="170">
-                                            <TextBlock Classes="num" Text="{Binding DateText}"/>
-                                            <TextBlock Classes="caption" Text="{Binding ItemsText}"/>
+                                        <TextBlock Grid.Column="2" Grid.ColumnSpan="3" Classes="caption" Text="{Binding ItemsText}" VerticalAlignment="Center" IsVisible="{Binding !ShowFinance}"/>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" MinWidth="104" Spacing="2" IsVisible="{Binding ShowFinance}">
+                                            <TextBlock Classes="caption" Text="المشتريات"/>
+                                            <TextBlock Classes="num" Text="{Binding PurchasesText}" FontSize="14.5"/>
                                         </StackPanel>
-                                        <TextBlock Grid.Column="3" Classes="num bold" Text="{Binding TotalText}" FontSize="17" VerticalAlignment="Center" MinWidth="120" HorizontalAlignment="Right"/>
-                                        <c:PhIcon Grid.Column="4" Kind="caret-left" Size="16" Foreground="{DynamicResource InkFaint}" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center" MinWidth="104" Spacing="2" IsVisible="{Binding ShowFinance}">
+                                            <TextBlock Classes="caption" Text="المبيعات"/>
+                                            <TextBlock Classes="num" Text="{Binding SalesText}" FontSize="14.5"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" VerticalAlignment="Center" MinWidth="112" Spacing="2" IsVisible="{Binding ShowFinance}">
+                                            <TextBlock Classes="caption" Text="الربح"/>
+                                            <TextBlock Classes="num bold" Text="{Binding ProfitText}" Tag="{Binding ProfitTag}" FontSize="16.5"/>
+                                        </StackPanel>
+                                        <c:PhIcon Grid.Column="5" Kind="caret-left" Size="16" Foreground="{DynamicResource InkFaint}" VerticalAlignment="Center"/>
                                     </Grid>
                                 </Button>
                             </Border>
@@ -72,12 +94,12 @@
             <Border Grid.Row="2" Classes="card" Padding="48" IsVisible="{Binding !HasAny}" VerticalAlignment="Top">
                 <StackPanel Spacing="14" HorizontalAlignment="Center">
                     <Border Width="84" Height="84" CornerRadius="28" Background="{DynamicResource PurchaseSoft}" HorizontalAlignment="Center">
-                        <c:PhIcon Kind="truck-fill" Size="42" Foreground="{DynamicResource Purchase}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <c:PhIcon Kind="truck-trailer-fill" Size="44" Foreground="{DynamicResource Purchase}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
-                    <TextBlock Classes="h2" Text="لا توجد شاحنات بعد" HorizontalAlignment="Center"/>
-                    <TextBlock Classes="soft" Text="عند وصول شاحنة سجّلها هنا ثم أضف بنودها (الأصناف والكميات)؛ تدخل كلها المخزن تلقائياً." TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440" LineHeight="26"/>
+                    <TextBlock Classes="h2" Text="لا توجد تريلات بعد" HorizontalAlignment="Center"/>
+                    <TextBlock Classes="soft" Text="عند وصول تريلة سجّلها هنا ثم أضف بنودها (الأصناف والكميات)؛ تدخل كلها المخزن تلقائياً، ويُحسب لها ربحها وتواريخها وإيجارها ومصروفاتها بشكل مستقل." TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440" LineHeight="26"/>
                     <Button Classes="mk primary" Command="{Binding NewCommand}" HorizontalAlignment="Center" IsVisible="{Binding Access.CanCreateTrucks}">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="شاحنة جديدة"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="تريلة جديدة"/></StackPanel>
                     </Button>
                 </StackPanel>
             </Border>

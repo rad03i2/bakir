@@ -14,7 +14,7 @@ namespace Makhzan.Presentation;
 /// <summary>عنصر قائمة التنقل: <see cref="Icon"/> اسم أيقونة Phosphor، و<see cref="Hint"/> اختصار لوحة المفاتيح.</summary>
 public sealed record NavItem(PageId Id, string Title, string Icon, string Hint);
 
-/// <summary>الإطار العام: التنقل بين الصفحات (حسب الصلاحيات) والأزرار السريعة للشراء والبيع والشاحنات.</summary>
+/// <summary>الإطار العام: التنقل بين الصفحات (حسب الصلاحيات) والأزرار السريعة للشراء والبيع والتريلات.</summary>
 public sealed partial class ShellViewModel : ObservableObject, INavigator
 {
     private readonly AppModel _app;
@@ -101,7 +101,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator
         (PageId.Transactions, "الحركات", "arrows-left-right"),
         (PageId.Products, "الأصناف", "tag"),
         (PageId.Customers, "الزبائن", "users"),
-        (PageId.Trucks, "الشاحنات", "truck"),
+        (PageId.Trucks, "التريلات", "truck-trailer"),
         (PageId.Users, "المستخدمون", "user-gear"),
         (PageId.More, "المزيد", "gear-six"),
     ];

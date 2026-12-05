@@ -40,6 +40,15 @@ object Display {
 
     fun date(d: java.time.LocalDate): String = d.toString()
 
+    /** عدد أيام بالعربية الصحيحة: «يوم واحد» و«يومان» و«5 أيام» و«25 يوماً». */
+    fun days(n: Int): String = when {
+        n <= 0 -> "أقل من يوم"
+        n == 1 -> "يوم واحد"
+        n == 2 -> "يومان"
+        n <= 10 -> "${num(BigDecimal(n))} أيام"
+        else -> "${num(BigDecimal(n))} يوماً"
+    }
+
     /** اسم الدخول للعرض: البريد الداخلي لأسماء المستخدمين يُعرض اسماً فقط. */
     fun login(email: String): String {
         val suffix = "@" + com.bakir.makhzan.core.cloud.CloudConfig.USERNAME_DOMAIN

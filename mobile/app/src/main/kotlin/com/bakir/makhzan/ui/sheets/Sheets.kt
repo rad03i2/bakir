@@ -241,7 +241,7 @@ fun TransactionSheet(
     EditorSheet(
         title,
         when {
-            truck != null -> "بند من شاحنة ${truck.truckNo.ifEmpty { Display.date(truck.arrivedOn) }} — يدخل المخزن تلقائياً"
+            truck != null -> "بند من تريلة ${truck.truckNo.ifEmpty { Display.date(truck.arrivedOn) }} — يدخل المخزن تلقائياً"
             isBuy -> "تسجيل شراء بضاعة جديدة"
             else -> "تسجيل عملية بيع"
         },
@@ -412,6 +412,35 @@ internal fun DateField(value: java.time.LocalDate, onChange: (java.time.LocalDat
     }
 }
 
+/** حقل تاريخ اختياري: فارغ حتى يُختار تاريخ، وزر «مسح» يعيده فارغاً. */
+@Composable
+internal fun OptionalDateField(
+    value: java.time.LocalDate?, onChange: (java.time.LocalDate?) -> Unit, label: String, modifier: Modifier = Modifier, error: String? = null,
+) {
+    var pick by remember { mutableStateOf(false) }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+        Box(Modifier.weight(1f)) {
+            MkField(value?.toString() ?: "", {}, label, readOnly = true, leading = Ph.CalendarBlank, numeric = true, placeholder = "اختياري", error = error)
+            Box(Modifier.matchParentSizeCompat().clickable { pick = true })
+        }
+        if (value != null) Box(Modifier.height(56.dp), contentAlignment = Alignment.Center) { com.bakir.makhzan.ui.components.RoundIconButton(Ph.X, "مسح", { onChange(null) }) }
+    }
+    if (pick) {
+        val start = value ?: java.time.LocalDate.now()
+        val ps = rememberDatePickerState(initialSelectedDateMillis = start.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { pick = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    ps.selectedDateMillis?.let { ms -> onChange(Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()) }
+                    pick = false
+                }) { Text("موافق", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { pick = false }) { Text("إلغاء") } },
+        ) { DatePicker(state = ps) }
+    }
+}
+
 @Composable
 internal fun OutlinedSheetButton(text: String, @DrawableRes icon: Int, onClick: () -> Unit) {
     val c = Mk.c
@@ -437,7 +466,7 @@ fun QuickAddSheet(state: AppState, onTruck: () -> Unit, onBuy: () -> Unit, onSel
     val c = Mk.c
     val a = state.access
     EditorSheet("إضافة سريعة", "ماذا تريد أن تسجّل الآن؟", onDismiss, footer = {}) {
-        if (a.canCreateTrucks) QuickRow("شاحنة وصلت", "سجّل الشاحنة ثم أضف بنودها", Ph.Truck, c.purchase, c.purchaseSoft, onTruck)
+        if (a.canCreateTrucks) QuickRow("تريلة وصلت", "سجّل التريلة ثم أضف بنودها", Ph.TruckTrailer, c.purchase, c.purchaseSoft, onTruck)
         if (a.canSell) QuickRow("تسجيل بيع", "عملية بيع لزبون نقدي أو بالآجل", Ph.HandCoins, c.sale, c.saleSoft, onSell)
         if (a.canBuy) QuickRow("تسجيل شراء", "بضاعة جديدة دخلت المخزن", Ph.ShoppingCart, c.purchase, c.purchaseSoft, onBuy)
         if (a.canCreatePayments && a.canViewCustomers) QuickRow("تسديد من زبون", "سجّل مبلغاً قبضته من دين زبون", Ph.Receipt, c.brand, c.brandSoft, onPayment)

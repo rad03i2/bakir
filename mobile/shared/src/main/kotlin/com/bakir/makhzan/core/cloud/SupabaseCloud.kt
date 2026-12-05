@@ -310,9 +310,9 @@ class SupabaseCloud(
         val r = rpc("api_permission_catalog").jsonObject
         val groups = r.getValue("groups").jsonArray.map { g ->
             val o = g.jsonObject
-            PermissionGroup(o.str("key"), o.str("label"), o.getValue("permissions").jsonArray.map { PermissionItem(it.jsonObject.str("key"), it.jsonObject.str("label")) })
+            PermissionGroup(o.str("key"), fixWording(o.str("label")), o.getValue("permissions").jsonArray.map { PermissionItem(it.jsonObject.str("key"), it.jsonObject.str("label")) })
         }
-        val presets = r.getValue("presets").jsonArray.map { PermissionPreset(it.jsonObject.str("key"), it.jsonObject.str("label"), it.jsonObject.strings("permissions")) }
+        val presets = r.getValue("presets").jsonArray.map { PermissionPreset(it.jsonObject.str("key"), fixWording(it.jsonObject.str("label")), it.jsonObject.strings("permissions")) }
         return PermissionCatalog(groups, presets)
     }
 

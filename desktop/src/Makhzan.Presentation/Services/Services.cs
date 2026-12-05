@@ -85,7 +85,7 @@ public interface INavigator
     /// <summary>يفتح صفحة الزبائن على تفاصيل زبون.</summary>
     void OpenCustomer(string customerId);
 
-    /// <summary>يفتح صفحة الشاحنات على تفاصيل شاحنة.</summary>
+    /// <summary>يفتح صفحة التريلات على تفاصيل تريلة.</summary>
     void OpenTruck(string truckId);
 }
 

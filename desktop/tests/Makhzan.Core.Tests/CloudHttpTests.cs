@@ -51,6 +51,19 @@ public sealed class CloudHttpTests
         """;
 
     [Fact]
+    public async Task Permission_catalog_uses_the_trailer_wording()
+    {
+        var (cloud, stub, _, _, _) = Make();
+        stub.Reply(HttpStatusCode.OK, TokenJson);
+        await cloud.LoginAsync("Smoke", "pw");
+        stub.Reply(HttpStatusCode.OK, """{"groups":[{"key":"trucks","label":"الشاحنات","permissions":[{"key":"trucks.view","label":"عرض"}]}],"presets":[{"key":"warehouse","label":"أمين مخزن (أصناف وشراء وشاحنات)","permissions":["trucks.view"]}]}""");
+        var c = await cloud.CatalogAsync();
+        Assert.Equal("التريلات", c.Groups[0].Label);
+        Assert.Equal("أمين مخزن (أصناف وشراء وتريلات)", c.Presets[0].Label);
+        Assert.Equal("عرض", c.Groups[0].Permissions[0].Label);
+    }
+
+    [Fact]
     public async Task Login_with_username_maps_to_internal_email_and_saves_the_session()
     {
         var (cloud, stub, store, _, _) = Make();

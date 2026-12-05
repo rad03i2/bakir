@@ -363,6 +363,122 @@
     return { itemCount: n, totalQty: r2(qty), itemsTotal: r2(items), extraCosts: r2(extra), grandTotal: r2(items + extra) };
   }
 
+  /*
+   * تقرير التريلات: كل شاحنة (تريلة) بحسابها المستقل، كما في ملف إكسل العميل (كتلة «تاريخ التريلة من … لغاية …» لكل تريلة).
+   *  - دفعات الشراء لكل صنف: كل حركات الشراء (شاحنات وغيرها) مرتّبة من الأقدم: تاريخ دخول الشاحنة (أو تاريخ الشراء إن لم تكن من شاحنة)
+   *    ثم وقت دخولها ثم تاريخ الشراء ثم المعرّف.
+   *  - المبيعات لكل صنف مرتّبة بالتاريخ ثم المعرّف وتستهلك الدفعات الأقدم أولاً (FIFO): فتُنسَب كل مبيعة (أو جزء منها) إلى التريلة
+   *    التي خرجت منها البضاعة، وما زاد على المتوفر يُهمَل.
+   *  - تاريخ انتهاء الكمية = تاريخ آخر بيع استنفد كل دفعات التريلة (وإلا null = جارية). الإغلاق اليدوي (extra.closedOn) يغلب عليه.
+   *  - الرصيد = المبيعات − (الشراء + الإيجار + المصروفات)  (يقابل عمود «الربح» في الإكسل: سالب حتى تُسترجع التكلفة).
+   *  - الربح الفعلي = المبيعات − تكلفة ما بيع − حصّة الإيجار والمصروفات بنسبة المباع من تكلفة الشراء.
+   *  - شرائح الأسعار: كمية كل سعر بيع (مرتّبة بأول ظهور) كما في صفوف السعر المتعددة للصنف الواحد في الإكسل.
+   */
+  function trailerReports(db, asOf) {
+    var trucks = {};
+    list(db, 'trucks').forEach(function (t) { if (!t.deleted) trucks[t.id] = t; });
+    var products = {}, pIndex = {};
+    list(db, 'products').forEach(function (p, i) { products[p.id] = p; pIndex[p.id] = i; });
+    var by = {};
+    function slot(pid) { return by[pid] || (by[pid] = { lots: [], sales: [] }); }
+    list(db, 'transactions').forEach(function (t) {
+      if (t.deleted || !(t.qty > 0)) return;
+      if (t.type === 'buy') {
+        var tr = t.truckId ? trucks[t.truckId] : null;
+        slot(t.productId).lots.push({
+          truckId: tr ? tr.id : null, k1: tr ? tr.arrivedOn : t.date, k2: tr ? (tr.arrivedTime || '') : '', k3: t.date, id: t.id,
+          qty: t.qty, price: t.price, sold: 0, allocs: []
+        });
+      } else if (t.type === 'sell') {
+        slot(t.productId).sales.push({ id: t.id, date: t.date, qty: t.qty, price: t.price });
+      }
+    });
+    function cmp(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+    Object.keys(by).forEach(function (pid) {
+      var s = by[pid];
+      s.lots.sort(function (a, b) { return cmp(a.k1, b.k1) || cmp(a.k2, b.k2) || cmp(a.k3, b.k3) || cmp(a.id, b.id); });
+      s.sales.sort(function (a, b) { return cmp(a.date, b.date) || cmp(a.id, b.id); });
+      var li = 0;
+      s.sales.forEach(function (sale) {
+        var rem = sale.qty;
+        while (rem > 0 && li < s.lots.length) {
+          var lot = s.lots[li];
+          var avail = lot.qty - lot.sold;
+          if (avail <= 0) { li++; continue; }
+          var take = Math.min(rem, avail);
+          lot.allocs.push({ date: sale.date, qty: take, price: sale.price });
+          lot.sold += take; rem -= take;
+          if (lot.qty - lot.sold <= 0) li++;
+        }
+      });
+    });
+    var reports = [];
+    list(db, 'trucks').forEach(function (tr) {
+      if (tr.deleted) return;
+      var extra = tr.extra || {};
+      var entry = tr.arrivedOn;
+      var perProduct = {};
+      var all = [];
+      Object.keys(by).forEach(function (pid) {
+        by[pid].lots.forEach(function (lot) {
+          if (lot.truckId !== tr.id) return;
+          (perProduct[pid] || (perProduct[pid] = [])).push(lot);
+          all.push(lot);
+        });
+      });
+      var pids = Object.keys(perProduct).sort(function (a, b) {
+        var ia = pIndex[a] == null ? 1e9 : pIndex[a], ib = pIndex[b] == null ? 1e9 : pIndex[b];
+        return ia - ib || cmp(a, b);
+      });
+      var lines = pids.map(function (pid) {
+        var lots = perProduct[pid];
+        var pq = 0, pt = 0, sq = 0, st = 0, sc = 0, tiers = [], tierAt = {};
+        lots.forEach(function (lot) {
+          pq += lot.qty; pt += lot.qty * lot.price; sq += lot.sold; sc += lot.sold * lot.price;
+          lot.allocs.forEach(function (a) {
+            st += a.qty * a.price;
+            var k = String(a.price);
+            if (tierAt[k] == null) { tierAt[k] = tiers.length; tiers.push({ price: a.price, qty: 0, total: 0 }); }
+            tiers[tierAt[k]].qty += a.qty; tiers[tierAt[k]].total += a.qty * a.price;
+          });
+        });
+        var perPallet = products[pid] ? products[pid].perPallet || 0 : 0;
+        var avail = r2(pq - sq);
+        return {
+          productId: pid, purchasedQty: r2(pq), purchaseTotal: r2(pt), soldQty: r2(sq), salesTotal: r2(st), soldCost: r2(sc),
+          availableQty: avail, pallets: perPallet > 0 ? r2(avail / perPallet) : null,
+          balance: r2(r2(st) - r2(pt)), profit: r2(r2(st) - r2(sc)),
+          tiers: tiers.map(function (x) { return { price: x.price, qty: r2(x.qty), total: r2(x.total) }; })
+        };
+      });
+      var sum = function (f) { return r2(lines.reduce(function (a, l) { return a + l[f]; }, 0)); };
+      var purchases = sum('purchaseTotal'), sales = sum('salesTotal'), soldCost = sum('soldCost');
+      var rent = r2(tr.freightCost || 0), expenses = r2(tr.otherCosts || 0);
+      var cost = r2(purchases + rent + expenses);
+      var share = purchases > 0 ? r2((rent + expenses) * soldCost / purchases) : 0;
+      var allSold = all.length > 0 && all.every(function (l) { return l.qty - l.sold <= 0; });
+      var ended = null, first = null;
+      all.forEach(function (l) {
+        l.allocs.forEach(function (a) {
+          if (first == null || a.date < first) first = a.date;
+          if (allSold && (ended == null || a.date > ended)) ended = a.date;
+        });
+      });
+      var closedOn = extra.closedOn || null;
+      var end = closedOn || ended;
+      var days = Math.max(0, dayNumber(end || asOf) - dayNumber(entry));
+      reports.push({
+        truckId: tr.id, entryDate: entry, purchaseDate: extra.purchasedOn || entry, closedOn: closedOn, quantityEndedOn: ended, firstSaleOn: first,
+        endDate: end, isClosed: end != null, days: days, lines: lines,
+        totals: {
+          purchases: purchases, sales: sales, soldCost: soldCost, rent: rent, expenses: expenses, cost: cost,
+          balance: r2(sales - cost), profit: r2(sales - soldCost - share), availableCost: r2(purchases - soldCost)
+        }
+      });
+    });
+    return reports;
+  }
+
   /* قالب التذكير: {name} {amount} {currency} {shop} {days} */
   function renderTemplate(tpl, v) {
     return String(tpl)
@@ -455,7 +571,7 @@
     availableFor: availableFor, lastPrice: lastPrice,
     mergeDb: mergeDb, toCsv: toCsv, inventoryCsv: inventoryCsv, transactionsCsv: transactionsCsv,
     normalizePhone: normalizePhone, waLink: waLink, money: money, customerAccount: customerAccount,
-    customerStatement: customerStatement, truckTotals: truckTotals, renderTemplate: renderTemplate,
+    customerStatement: customerStatement, truckTotals: truckTotals, trailerReports: trailerReports, renderTemplate: renderTemplate,
     saleReceiptText: saleReceiptText, paymentReceiptText: paymentReceiptText
   };
 });

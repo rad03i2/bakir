@@ -53,7 +53,7 @@ public sealed class Access(MeInfo? me)
     public bool CanSeeFinance => Can(Perm.FinanceView);
     public bool CanViewReports => Can(Perm.ReportsView);
 
-    /// <summary>قائمة الحركات: من يرى مبيعاً أو شراءً أو شاحنات.</summary>
+    /// <summary>قائمة الحركات: من يرى مبيعاً أو شراءً أو تريلات.</summary>
     public bool CanViewTransactions => Can(Perm.SalesView) || Can(Perm.PurchasesView) || Can(Perm.TrucksView);
 
     public bool CanSell => Can(Perm.SalesCreate);

@@ -9,95 +9,182 @@
              mc:Ignorable="d" d:DesignWidth="1060" d:DesignHeight="760"
              x:Class="Makhzan.App.Views.TruckDetailView"
              x:DataType="pages:TruckDetailViewModel">
-    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="18">
+    <Grid RowDefinitions="Auto,*" RowSpacing="18">
+        <!-- ===== الترويسة ===== -->
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-            <Button Classes="mk icon" Command="{Binding BackCommand}" ToolTip.Tip="رجوع إلى الشاحنات" Width="46" Height="46"><c:PhIcon Kind="arrow-right" Size="22"/></Button>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                <TextBlock Classes="h1" Text="{Binding Title}"/>
+            <Button Classes="mk icon" Command="{Binding BackCommand}" ToolTip.Tip="رجوع إلى التريلات" Width="46" Height="46"><c:PhIcon Kind="arrow-right" Size="22"/></Button>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock Classes="h1" Text="{Binding Title}"/>
+                    <Border Classes="badge" Tag="{Binding Trailer.StatusKind}" VerticalAlignment="Center"><TextBlock Text="{Binding Trailer.StatusText}"/></Border>
+                </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="16">
-                    <StackPanel Orientation="Horizontal" Spacing="6"><c:PhIcon Kind="calendar-blank" Size="16" Foreground="{DynamicResource InkFaint}"/><TextBlock Classes="num soft" Text="{Binding DateText}"/></StackPanel>
                     <TextBlock Classes="caption" Text="{Binding PlateText, StringFormat='لوحة {0}'}" VerticalAlignment="Center" IsVisible="{Binding PlateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     <TextBlock Classes="caption" Text="{Binding DriverText, StringFormat='السائق: {0}'}" VerticalAlignment="Center" IsVisible="{Binding DriverText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     <TextBlock Classes="caption" Text="{Binding SupplierText, StringFormat='المورد: {0}'}" VerticalAlignment="Center" IsVisible="{Binding SupplierText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <TextBlock Classes="caption" Text="{Binding Note, StringFormat='ملاحظة: {0}'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="360" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <Button Classes="mk purchase" Command="{Binding AddItemCommand}" IsVisible="{Binding Access.CanCreateTrucks}">
                     <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="إضافة بند"/></StackPanel>
                 </Button>
-                <Button Classes="mk icon" Command="{Binding EditCommand}" ToolTip.Tip="تعديل بيانات الشاحنة" IsVisible="{Binding Access.CanEditTrucks}"><c:PhIcon Kind="pencil-simple" Size="20"/></Button>
-                <Button Classes="mk icon dangerIcon" Command="{Binding DeleteCommand}" ToolTip.Tip="حذف الشاحنة" IsVisible="{Binding Access.CanDeleteTrucks}"><c:PhIcon Kind="trash" Size="20"/></Button>
+                <Button Classes="mk tonal" Command="{Binding CloseCommand}" ToolTip.Tip="تحديد تاريخ انتهاء التريلة بيوم اليوم" IsVisible="{Binding CanClose}">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check-circle" Size="18"/><TextBlock Text="إنهاء التريلة"/></StackPanel>
+                </Button>
+                <Button Classes="mk tonal" Command="{Binding ReopenCommand}" ToolTip.Tip="إلغاء تاريخ الانتهاء اليدوي" IsVisible="{Binding CanReopen}">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="arrow-counter-clockwise" Size="18"/><TextBlock Text="إعادة فتح"/></StackPanel>
+                </Button>
+                <Button Classes="mk icon" Command="{Binding EditCommand}" ToolTip.Tip="تعديل بيانات التريلة" IsVisible="{Binding Access.CanEditTrucks}"><c:PhIcon Kind="pencil-simple" Size="20"/></Button>
+                <Button Classes="mk icon dangerIcon" Command="{Binding DeleteCommand}" ToolTip.Tip="حذف التريلة" IsVisible="{Binding Access.CanDeleteTrucks}"><c:PhIcon Kind="trash" Size="20"/></Button>
             </StackPanel>
         </Grid>
 
-        <!-- ===== ملخص الشاحنة ===== -->
-        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="14">
-            <Border Classes="card" Padding="20,16">
-                <StackPanel Spacing="4"><TextBlock Classes="caption" Text="البنود"/><TextBlock Classes="bold" Text="{Binding CountText}" FontSize="17"/></StackPanel>
-            </Border>
-            <Border Grid.Column="1" Classes="card" Padding="20,16" IsVisible="{Binding ShowFinance}">
-                <StackPanel Spacing="4"><TextBlock Classes="caption" Text="قيمة البضاعة"/><TextBlock Classes="num bold" Text="{Binding ItemsTotalText}" FontSize="20"/></StackPanel>
-            </Border>
-            <Border Grid.Column="2" Classes="card" Padding="20,16" IsVisible="{Binding ShowFinance}">
-                <StackPanel Spacing="4"><TextBlock Classes="caption" Text="النقل وتكاليف أخرى"/><TextBlock Classes="num bold" Text="{Binding ExtraText}" FontSize="20" Tag="warn"/></StackPanel>
-            </Border>
-            <Border Grid.Column="3" Classes="card" Padding="20,16" Background="{DynamicResource BrandSoft}" IsVisible="{Binding ShowFinance}">
-                <StackPanel Spacing="4"><TextBlock Text="الإجمالي الكلي" Foreground="{DynamicResource OnBrandSoft}" FontSize="12.5"/><TextBlock Classes="num bold" Text="{Binding GrandText}" FontSize="22" Foreground="{DynamicResource OnBrandSoft}"/></StackPanel>
-            </Border>
-        </Grid>
+        <ScrollViewer Grid.Row="1" Classes="page">
+            <StackPanel Spacing="16" Margin="0,0,14,10">
 
-        <!-- ===== البنود ===== -->
-        <Border Grid.Row="2" Classes="card" ClipToBounds="True">
-            <Grid RowDefinitions="Auto,*">
-                <Border Padding="22,14" Background="{DynamicResource SurfaceAlt}">
-                    <Grid ColumnDefinitions="3*,1.4*,1.4*,1.6*,100" ColumnSpacing="12">
-                        <TextBlock Classes="th" Text="الصنف"/>
-                        <TextBlock Grid.Column="1" Classes="th" Text="الكمية"/>
-                        <TextBlock Grid.Column="2" Classes="th" Text="سعر الوحدة" IsVisible="{Binding ShowFinance}"/>
-                        <TextBlock Grid.Column="3" Classes="th" Text="الإجمالي" IsVisible="{Binding ShowFinance}"/>
+                <!-- ===== التواريخ ===== -->
+                <Border Classes="card" Padding="22,16">
+                    <Grid ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="14">
+                        <StackPanel Spacing="4"><TextBlock Classes="caption" Text="تاريخ الدخول"/><TextBlock Classes="bold" Text="{Binding Trailer.EntryText}" FontSize="15"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4"><TextBlock Classes="caption" Text="تاريخ الشراء"/><TextBlock Classes="bold" Text="{Binding Trailer.PurchaseText}" FontSize="15"/></StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="4"><TextBlock Classes="caption" Text="أول بيع"/><TextBlock Classes="bold" Text="{Binding Trailer.FirstSaleText}" FontSize="15"/></StackPanel>
+                        <StackPanel Grid.Column="3" Spacing="4"><TextBlock Classes="caption" Text="انتهاء الكمية"/><TextBlock Classes="bold" Text="{Binding Trailer.QuantityEndText}" FontSize="15"/></StackPanel>
+                        <StackPanel Grid.Column="4" Spacing="4"><TextBlock Classes="caption" Text="انتهاء التريلة"/><TextBlock Classes="bold" Text="{Binding Trailer.EndText}" FontSize="15"/></StackPanel>
+                        <StackPanel Grid.Column="5" Spacing="4"><TextBlock Classes="caption" Text="المدة"/><TextBlock Classes="bold" Text="{Binding Trailer.DaysText}" FontSize="15"/></StackPanel>
                     </Grid>
                 </Border>
-                <ItemsControl Grid.Row="1" ItemsSource="{Binding Items}" Margin="8,6" IsVisible="{Binding HasItems}">
-                    <ItemsControl.Template>
-                        <ControlTemplate><ScrollViewer Classes="page"><ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}"/></ScrollViewer></ControlTemplate>
-                    </ItemsControl.Template>
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:TruckItemRow">
-                            <Border Classes="row" Padding="14,11" Margin="0,1">
-                                <Grid ColumnDefinitions="3*,1.4*,1.4*,1.6*,100" ColumnSpacing="12">
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                        <Ellipse Width="14" Height="14" Fill="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}}" VerticalAlignment="Center"/>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Classes="sub" Text="{Binding ProductName}" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Classes="caption" Text="{Binding Note}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                                        </StackPanel>
-                                    </Grid>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                        <TextBlock Classes="num bold" Text="{Binding QtyText}"/>
-                                        <TextBlock Classes="caption" Text="{Binding Unit}"/>
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="2" Classes="num" Text="{Binding PriceText}" VerticalAlignment="Center" IsVisible="{Binding ShowFinance}"/>
-                                    <TextBlock Grid.Column="3" Classes="num bold" Text="{Binding TotalText}" VerticalAlignment="Center" IsVisible="{Binding ShowFinance}"/>
-                                    <StackPanel Classes="actions" Grid.Column="4" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <Button Classes="mk icon" ToolTip.Tip="تعديل" Command="{Binding $parent[ItemsControl].((pages:TruckDetailViewModel)DataContext).EditItemCommand}" CommandParameter="{Binding}"><c:PhIcon Kind="pencil-simple" Size="19"/></Button>
-                                        <Button Classes="mk icon dangerIcon" ToolTip.Tip="حذف" Command="{Binding $parent[ItemsControl].((pages:TruckDetailViewModel)DataContext).DeleteItemCommand}" CommandParameter="{Binding}"><c:PhIcon Kind="trash" Size="19"/></Button>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <StackPanel Grid.Row="1" Spacing="12" Margin="0,50" HorizontalAlignment="Center" IsVisible="{Binding !HasItems}">
-                    <c:PhIcon Kind="package" Size="42" Foreground="{DynamicResource InkFaint}" HorizontalAlignment="Center"/>
-                    <TextBlock Classes="soft" Text="لم تُضف بنود لهذه الشاحنة بعد." HorizontalAlignment="Center"/>
-                    <Button Classes="mk purchase" Command="{Binding AddItemCommand}" HorizontalAlignment="Center" IsVisible="{Binding Access.CanCreateTrucks}">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="إضافة أول بند"/></StackPanel>
-                    </Button>
-                </StackPanel>
-            </Grid>
-        </Border>
+
+                <!-- ===== الحساب المستقل للتريلة (يحتاج finance.view) ===== -->
+                <Grid ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="12" IsVisible="{Binding ShowFinance}">
+                    <Border Classes="card" Padding="18,14"><StackPanel Spacing="4"><TextBlock Classes="caption" Text="المشتريات"/><TextBlock Classes="num bold" Text="{Binding Trailer.PurchasesText}" FontSize="18"/></StackPanel></Border>
+                    <Border Grid.Column="1" Classes="card" Padding="18,14"><StackPanel Spacing="4"><TextBlock Classes="caption" Text="الإيجار"/><TextBlock Classes="num bold" Text="{Binding Trailer.RentText}" FontSize="18" Tag="warn"/></StackPanel></Border>
+                    <Border Grid.Column="2" Classes="card" Padding="18,14"><StackPanel Spacing="4"><TextBlock Classes="caption" Text="المصروفات"/><TextBlock Classes="num bold" Text="{Binding Trailer.ExpensesText}" FontSize="18" Tag="warn"/></StackPanel></Border>
+                    <Border Grid.Column="3" Classes="card" Padding="18,14"><StackPanel Spacing="4"><TextBlock Classes="caption" Text="المبيعات"/><TextBlock Classes="num bold" Text="{Binding Trailer.SalesText}" FontSize="18" Tag="sell"/></StackPanel></Border>
+                    <Border Grid.Column="4" Classes="card" Padding="18,14"><StackPanel Spacing="4"><TextBlock Classes="caption" Text="الصافي" ToolTip.Tip="المبيعات − (الشراء + الإيجار + المصروفات)"/><TextBlock Classes="num bold" Text="{Binding Trailer.NetText}" Tag="{Binding Trailer.NetTag}" FontSize="18"/></StackPanel></Border>
+                    <Border Grid.Column="5" Classes="card" Padding="18,14" Background="{DynamicResource BrandSoft}" ToolTip.Tip="ربح ما بيع فقط: المبيعات − تكلفة المباع − حصّته من الإيجار والمصروفات"><StackPanel Spacing="4"><TextBlock Text="الربح" Foreground="{DynamicResource OnBrandSoft}" FontSize="12.5"/><TextBlock Classes="num bold" Text="{Binding Trailer.ProfitText}" Tag="{Binding Trailer.ProfitTag}" FontSize="21"/></StackPanel></Border>
+                </Grid>
+
+                <!-- ===== أصناف التريلة (كصفوف كتلة إكسل) ===== -->
+                <Border Classes="card" ClipToBounds="True" IsVisible="{Binding HasLines}">
+                    <StackPanel>
+                        <Border Padding="22,14,22,6"><TextBlock Classes="sub" Text="أصناف التريلة: المشترى والمباع والمتوفر والربح"/></Border>
+                        <Border Padding="22,10" Background="{DynamicResource SurfaceAlt}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2.2*"/>
+                                    <ColumnDefinition Width="1*"/>
+                                    <ColumnDefinition Width="{Binding ShowFinance, Converter={x:Static conv:BoolStarConverter.Instance}, ConverterParameter=1}"/>
+                                    <ColumnDefinition Width="1*"/>
+                                    <ColumnDefinition Width="{Binding ShowFinance, Converter={x:Static conv:BoolStarConverter.Instance}, ConverterParameter=2.5}"/>
+                                    <ColumnDefinition Width="{Binding ShowFinance, Converter={x:Static conv:BoolStarConverter.Instance}, ConverterParameter=1.3}"/>
+                                    <ColumnDefinition Width="1*"/>
+                                    <ColumnDefinition Width="0.9*"/>
+                                    <ColumnDefinition Width="{Binding ShowFinance, Converter={x:Static conv:BoolStarConverter.Instance}, ConverterParameter=1.3}"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Classes="th" Text="الصنف"/>
+                                <TextBlock Grid.Column="1" Classes="th" Text="المشترى"/>
+                                <TextBlock Grid.Column="2" Classes="th" Text="سعر الشراء" IsVisible="{Binding ShowFinance}"/>
+                                <TextBlock Grid.Column="3" Classes="th" Text="المباع"/>
+                                <TextBlock Grid.Column="4" Classes="th" Text="أسعار البيع (الكمية × السعر)" IsVisible="{Binding ShowFinance}"/>
+                                <TextBlock Grid.Column="5" Classes="th" Text="المبيعات" IsVisible="{Binding ShowFinance}"/>
+                                <TextBlock Grid.Column="6" Classes="th" Text="المتوفر"/>
+                                <TextBlock Grid.Column="7" Classes="th" Text="الباليتات"/>
+                                <TextBlock Grid.Column="8" Classes="th" Text="الربح" IsVisible="{Binding ShowFinance}"/>
+                            </Grid>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Lines}" Margin="8,6">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TrailerLineRow">
+                                    <Border Classes="row" Padding="14,10" Margin="0,1">
+                                        <Grid ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="2.2*"/>
+                                                <ColumnDefinition Width="1*"/>
+                                                <ColumnDefinition Width="{Binding ShowFinance, Converter={x:Static conv:BoolStarConverter.Instance}, ConverterParameter=1}"/>
+                                                <ColumnDefinition Width="1*"/>
+                                                <ColumnDefinition Width="{Binding ShowFinance, Converter={x:Static conv:BoolStarConverter.Instance}, ConverterParameter=2.5}"/>
+                                                <ColumnDefinition Width="{Binding ShowFinance, Converter={x:Static conv:BoolStarConverter.Instance}, ConverterParameter=1.3}"/>
+                                                <ColumnDefinition Width="1*"/>
+                                                <ColumnDefinition Width="0.9*"/>
+                                                <ColumnDefinition Width="{Binding ShowFinance, Converter={x:Static conv:BoolStarConverter.Instance}, ConverterParameter=1.3}"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                <Ellipse Width="12" Height="12" Fill="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}}" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ProductName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            </Grid>
+                                            <TextBlock Grid.Column="1" Classes="num bold" Text="{Binding PurchasedText}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Classes="num" Text="{Binding AvgBuyText}" VerticalAlignment="Center" IsVisible="{Binding ShowFinance}"/>
+                                            <TextBlock Grid.Column="3" Classes="num bold" Text="{Binding SoldText}" VerticalAlignment="Center"/>
+                                            <ItemsControl Grid.Column="4" ItemsSource="{Binding TierTexts}" VerticalAlignment="Center" IsVisible="{Binding ShowFinance}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <Border Classes="badge neutral" Margin="0,2,6,2" Padding="8,2"><TextBlock Classes="num" Text="{Binding}"/></Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Grid.Column="5" Classes="num" Text="{Binding SalesTotalText}" VerticalAlignment="Center" IsVisible="{Binding ShowFinance}"/>
+                                            <TextBlock Grid.Column="6" Classes="num bold" Text="{Binding AvailableText}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="7" Classes="num" Text="{Binding PalletsText}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="8" Classes="num bold" Text="{Binding ProfitText}" Tag="{Binding ProfitTag}" VerticalAlignment="Center" IsVisible="{Binding ShowFinance}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== بنود الشراء ===== -->
+                <Border Classes="card" ClipToBounds="True">
+                    <StackPanel>
+                        <Border Padding="22,14,22,6"><TextBlock Classes="sub" Text="{Binding CountText, StringFormat='بنود الشراء · {0}'}"/></Border>
+                        <Border Padding="22,10" Background="{DynamicResource SurfaceAlt}">
+                            <Grid ColumnDefinitions="3*,1.4*,1.4*,1.6*,100" ColumnSpacing="12">
+                                <TextBlock Classes="th" Text="الصنف"/>
+                                <TextBlock Grid.Column="1" Classes="th" Text="الكمية"/>
+                                <TextBlock Grid.Column="2" Classes="th" Text="سعر الوحدة" IsVisible="{Binding ShowFinance}"/>
+                                <TextBlock Grid.Column="3" Classes="th" Text="الإجمالي" IsVisible="{Binding ShowFinance}"/>
+                            </Grid>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Items}" Margin="8,6" IsVisible="{Binding HasItems}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TruckItemRow">
+                                    <Border Classes="row" Padding="14,10" Margin="0,1">
+                                        <Grid ColumnDefinitions="3*,1.4*,1.4*,1.6*,100" ColumnSpacing="12">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                                <Ellipse Width="14" Height="14" Fill="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}}" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Classes="sub" Text="{Binding ProductName}" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Classes="caption" Text="{Binding Note}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <TextBlock Classes="num bold" Text="{Binding QtyText}"/>
+                                                <TextBlock Classes="caption" Text="{Binding Unit}"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Classes="num" Text="{Binding PriceText}" VerticalAlignment="Center" IsVisible="{Binding ShowFinance}"/>
+                                            <TextBlock Grid.Column="3" Classes="num bold" Text="{Binding TotalText}" VerticalAlignment="Center" IsVisible="{Binding ShowFinance}"/>
+                                            <StackPanel Classes="actions" Grid.Column="4" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Button Classes="mk icon" ToolTip.Tip="تعديل" Command="{Binding $parent[ItemsControl].((pages:TruckDetailViewModel)DataContext).EditItemCommand}" CommandParameter="{Binding}"><c:PhIcon Kind="pencil-simple" Size="19"/></Button>
+                                                <Button Classes="mk icon dangerIcon" ToolTip.Tip="حذف" Command="{Binding $parent[ItemsControl].((pages:TruckDetailViewModel)DataContext).DeleteItemCommand}" CommandParameter="{Binding}"><c:PhIcon Kind="trash" Size="19"/></Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Spacing="12" Margin="0,40" HorizontalAlignment="Center" IsVisible="{Binding !HasItems}">
+                            <c:PhIcon Kind="package" Size="42" Foreground="{DynamicResource InkFaint}" HorizontalAlignment="Center"/>
+                            <TextBlock Classes="soft" Text="لم تُضف بنود لهذه التريلة بعد." HorizontalAlignment="Center"/>
+                            <Button Classes="mk purchase" Command="{Binding AddItemCommand}" HorizontalAlignment="Center" IsVisible="{Binding Access.CanCreateTrucks}">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="إضافة أول بند"/></StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </UserControl>
