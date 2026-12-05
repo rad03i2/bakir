@@ -42,8 +42,9 @@ supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql ب
 1. ارفع الرقم في مكانيه (ملف `desktop/Directory.Build.props` و`mobile/app/build.gradle.kts`) وحدّث `RELEASE_NOTES.md` (نص الإصدار الذي يظهر على GitHub) وشغّل `./scripts/test-all.sh`.
 2. `./scripts/release.sh` يبني ملفات `releases/` (يحمّل الإصدار السابق بقناة `win` ليولّد ملف فروقات صغيراً).
 3. النشر على GitHub Releases (هو ما يقرؤه الزر): **جلسات Claude السحابية ممنوعة من إنشاء Releases** (HTTP 403 «not permitted for this session type») ومن تعديلها، ولا يُلتفّ على هذا المنع.
-   - تلقائياً: `.github/workflows/release.yml` (يُضيفه مالك المستودع من حسابه؛ مرجعه في المحادثة) يبني وينشر عند دفع رقم إصدار لا Release له على الفرع الافتراضي.
+   - تلقائياً: `.github/workflows/release.yml` يبني وينشر عند دفع رقم إصدار لا Release كاملاً له على الفرع الافتراضي (يُنشأ تجريبياً ثم يُنشر آخر إصدار بعد اكتمال الملفات). **يضيفه مالك المستودع من حسابه** (من المتصفح) ومرجعه `scripts/ci/release.yml` (هو نفسه: يُنقل إلى `.github/workflows/release.yml`)؛ لا تدفعه من جلسة Claude (رُفض ذلك من المنصة ولا يُلتفّ عليه).
    - يدوياً: `scripts/publish-release.sh` من جهاز عليه `gh auth login`، أو رفع ملفات `releases/` من صفحة Releases (التسمية `v<الإصدار>`).
+   - بعد أي تعديل على `scripts/ci/release.yml` حدّث نسخة `.github/workflows/release.yml` عند المالك، وافحصه بـ `actionlint`.
 
 ## اختبارات الواجهة (تعمل كلها على لينكس)
 - **ويندوز / Avalonia**: `desktop/tests/Makhzan.App.Tests` يفتح `MainWindow` الحقيقي بلا شاشة (Avalonia.Headless + Skia).
