@@ -21,7 +21,8 @@ cp build/publish-win/Makhzan.exe "releases/Makhzan-$VER-windows-x64.exe"
 
 # فروقات التحديث: نُنزّل آخر إصدار منشور (إن وُجد) ليحسب vpk ملف delta صغير
 mkdir -p build/vpk
-vpk download github --repoUrl "$REPO" --outputDir build/vpk >/dev/null 2>&1 || echo "لا إصدار سابق على GitHub: حزمة كاملة فقط"
+# (القناة win مطلوبة: الافتراضي على لينكس قناة linux فلا يجد ملفات ويندوز)
+vpk download github --repoUrl "$REPO" --channel win --outputDir build/vpk ${GH_TOKEN:+--token "$GH_TOKEN"} >/dev/null 2>&1 || echo "لا إصدار سابق على GitHub: حزمة كاملة فقط"
 vpk '[win]' pack --packId Makhzan --packVersion "$VER" --packDir build/publish-win --mainExe Makhzan.exe \
   --runtime win-x64 --packTitle "المخزن" --icon desktop/src/Makhzan.App/Assets/icon.ico --outputDir build/vpk
 

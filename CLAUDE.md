@@ -38,6 +38,13 @@ supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql ب
 متطلبات: .NET 10 SDK، JDK 17+، Android SDK (`ANDROID_HOME`، منصة 36 وbuild-tools 35)، node.
 الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.6.0؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
 
+## الإصدار والنشر (ليظهر «تحديث التطبيق» في التطبيقين)
+1. ارفع الرقم في مكانيه (ملف `desktop/Directory.Build.props` و`mobile/app/build.gradle.kts`) وحدّث `RELEASE_NOTES.md` (نص الإصدار الذي يظهر على GitHub) وشغّل `./scripts/test-all.sh`.
+2. `./scripts/release.sh` يبني ملفات `releases/` (يحمّل الإصدار السابق بقناة `win` ليولّد ملف فروقات صغيراً).
+3. النشر على GitHub Releases (هو ما يقرؤه الزر): **جلسات Claude السحابية ممنوعة من إنشاء Releases** (HTTP 403 «not permitted for this session type») ومن تعديلها، ولا يُلتفّ على هذا المنع.
+   - تلقائياً: `.github/workflows/release.yml` (يُضيفه مالك المستودع من حسابه؛ مرجعه في المحادثة) يبني وينشر عند دفع رقم إصدار لا Release له على الفرع الافتراضي.
+   - يدوياً: `scripts/publish-release.sh` من جهاز عليه `gh auth login`، أو رفع ملفات `releases/` من صفحة Releases (التسمية `v<الإصدار>`).
+
 ## اختبارات الواجهة (تعمل كلها على لينكس)
 - **ويندوز / Avalonia**: `desktop/tests/Makhzan.App.Tests` يفتح `MainWindow` الحقيقي بلا شاشة (Avalonia.Headless + Skia).
   - `ScreenshotTests.cs`: يرسم كل صفحة ومحرر وحوار بالفاتح والداكن ويحفظ PNG في `MAKHZAN_SHOTS` (أو `bin/.../screenshots`).
