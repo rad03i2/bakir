@@ -42,9 +42,11 @@ supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql ب
 1. ارفع الرقم في مكانيه (ملف `desktop/Directory.Build.props` و`mobile/app/build.gradle.kts`) وحدّث `RELEASE_NOTES.md` (نص الإصدار الذي يظهر على GitHub) وشغّل `./scripts/test-all.sh`.
 2. `./scripts/release.sh` يبني ملفات `releases/` (يحمّل الإصدار السابق بقناة `win` ليولّد ملف فروقات صغيراً).
 3. النشر على GitHub Releases (هو ما يقرؤه الزر): **جلسات Claude السحابية ممنوعة من إنشاء Releases** (HTTP 403 «not permitted for this session type») ومن تعديلها، ولا يُلتفّ على هذا المنع.
-   - تلقائياً: `.github/workflows/release.yml` يبني وينشر عند دفع رقم إصدار لا Release كاملاً له على الفرع الافتراضي (يُنشأ تجريبياً ثم يُنشر آخر إصدار بعد اكتمال الملفات). **يضيفه مالك المستودع من حسابه** (من المتصفح) ومرجعه `scripts/ci/release.yml` (هو نفسه: يُنقل إلى `.github/workflows/release.yml`)؛ لا تدفعه من جلسة Claude (رُفض ذلك من المنصة ولا يُلتفّ عليه).
+   - **تلقائياً (المعتمد)**: `.github/workflows/release.yml` (أضافه المالك في e6f97c0 وجُرّب فعلاً: أول تشغيل بنى ونشر v0.6.0 في نحو 4 دقائق) يبني وينشر عند دفع رقم إصدار لا Release كاملاً له على الفرع الافتراضي
+     (يُنشأ تجريبياً ثم يُنشر آخر إصدار بعد اكتمال الملفات). المسار: ارفع الرقم + حدّث `RELEASE_NOTES.md` + ادفع ← ينشره GitHub ← يضغط المستخدم «تحديث» في التطبيقين. تحقّق منه بقراءة `gh api repos/rad03i2/bakir/releases/latest` (REST فقط؛ `gh release ...` يستعمل GraphQL الممنوع في جلسات Claude).
+   - **لا تعدّل `.github/workflows/*` من جلسة Claude** (ولا تنشئ Releases): تعديلها من حساب المالك أو من وكيل متصفح بإذنه (انظر مثال البرومت في المحادثة: يفتح رابط `github.com/<repo>/new/<branch>?filename=…&value=…` المعبّأ مسبقاً). النسخة المرجعية `scripts/ci/release.yml` تبقى مطابقة للمُفعَّلة (`cmp`) وتُفحص بـ `actionlint`.
+   - الفحص الآلي `.github/workflows/build.yml` أخضر (اختبارات + exe + APK) بعد استبدال `android-actions/setup-android` بقبول التراخيص يدوياً (8739c30).
    - يدوياً: `scripts/publish-release.sh` من جهاز عليه `gh auth login`، أو رفع ملفات `releases/` من صفحة Releases (التسمية `v<الإصدار>`).
-   - بعد أي تعديل على `scripts/ci/release.yml` حدّث نسخة `.github/workflows/release.yml` عند المالك، وافحصه بـ `actionlint`.
 
 ## اختبارات الواجهة (تعمل كلها على لينكس)
 - **ويندوز / Avalonia**: `desktop/tests/Makhzan.App.Tests` يفتح `MainWindow` الحقيقي بلا شاشة (Avalonia.Headless + Skia).
