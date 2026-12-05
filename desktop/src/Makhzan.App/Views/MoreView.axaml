@@ -33,6 +33,13 @@
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding RunAtStartup}" OnContent="" OffContent=""/>
                             </Grid>
+                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowSounds}">
+                                <StackPanel>
+                                    <TextBlock Classes="sub" Text="أصوات التطبيق"/>
+                                    <TextBlock Classes="caption" Text="نقرات ونجاح العمليات والإضافة والإشعارات" TextWrapping="Wrap" MaxWidth="320" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding SoundsEnabled}" OnContent="" OffContent=""/>
+                            </Grid>
                             <Button Classes="mk dangerSoft" Command="{Binding LogoutCommand}" HorizontalAlignment="Left">
                                 <StackPanel Orientation="Horizontal" Spacing="10"><c:PhIcon Kind="sign-out" Size="19"/><TextBlock Text="تسجيل الخروج"/></StackPanel>
                             </Button>

@@ -39,6 +39,7 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
     private bool _pumping;
     private string? _lastBy;
     private long _lastByAt;
+    private (SyncStatus Status, string? Error) _lastFailure = (SyncStatus.Idle, null);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(IsSyncing), nameof(Icon))]
@@ -285,6 +286,16 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
     /// <summary>مزامنة كاملة الآن (هوية وصلاحيات وبصمة). يُرجع التقرير أو null عند الفشل (الحالة والخطأ في الخصائص).</summary>
     public Task<SyncReport?> SyncNowAsync(bool full = false) => RunCycleAsync(full, fast: false, pull: true);
 
+    /// <summary>
+    /// تحديث يدوي (F5/السحب): مزامنة الآن ونتيجتها للمستخدم. سبب الفشل يُلتقط في مجرى المزامنة نفسه
+    /// (خصائص الحالة تُحدَّث على مجرى الواجهة لاحقاً فلا يُعتمد عليها هنا).
+    /// </summary>
+    public async Task<RefreshResult> RefreshAsync()
+    {
+        var report = await SyncNowAsync().ConfigureAwait(false);
+        return RefreshResult.From(report, _lastFailure.Status, _lastFailure.Error);
+    }
+
     private async Task<SyncReport?> RunCycleAsync(bool full, bool fast, bool pull)
     {
         var showBusy = !fast || _app.Sync.PendingCount > 0;
@@ -333,6 +344,7 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
         }
         catch (CloudException ex) when (ex.Kind == CloudErrorKind.Network)
         {
+            _lastFailure = (SyncStatus.Offline, null);
             Post(() =>
             {
                 Status = SyncStatus.Offline;
@@ -341,6 +353,7 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
         }
         catch (CloudException ex) when (ex.Kind is CloudErrorKind.Unauthorized or CloudErrorKind.AccountDisabled)
         {
+            _lastFailure = (SyncStatus.Error, ex.UserMessage);
             Post(() =>
             {
                 Status = SyncStatus.Error;
@@ -350,6 +363,7 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
         }
         catch (CloudException ex)
         {
+            _lastFailure = (SyncStatus.Error, ex.UserMessage);
             Post(() =>
             {
                 Status = SyncStatus.Error;
@@ -358,6 +372,7 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException)
         {
+            _lastFailure = (SyncStatus.Error, "خطأ غير متوقع في المزامنة: " + ex.Message);
             Post(() =>
             {
                 Status = SyncStatus.Error;

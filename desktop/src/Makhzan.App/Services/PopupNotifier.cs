@@ -12,26 +12,26 @@ namespace Makhzan.App.Services;
 /// إشعار نظام بويندوز: بطاقة منبثقة أسفل يمين الشاشة (فوق كل النوافذ، بلا سرقة التركيز) تختفي بعد بضع ثوانٍ، والنقر عليها يفتح البرنامج.
 /// لا تظهر إن كانت نافذة البرنامج نفسها نشطة (الإشعار الداخلي يكفي). تعمل والبرنامج مصغّر أو في شريط المهام.
 /// </summary>
-public sealed class PopupNotifier(Func<Window?> mainWindow, Action activate) : ISystemNotifier
+public sealed class PopupNotifier(Func<Window?> mainWindow, Action activate, Action<string>? open = null) : ISystemNotifier
 {
     private readonly List<Window> _open = [];
 
     /// <summary>لاختبارات الواجهة: إظهار النافذة حتى لو كان البرنامج نشطاً.</summary>
     public bool AlwaysShow { get; set; }
 
-    public void Notify(string title, string body)
+    public void Notify(string title, string body, string target = "")
     {
         if (Dispatcher.UIThread.CheckAccess())
         {
-            Show(title, body);
+            Show(title, body, target);
         }
         else
         {
-            Dispatcher.UIThread.Post(() => Show(title, body));
+            Dispatcher.UIThread.Post(() => Show(title, body, target));
         }
     }
 
-    private void Show(string title, string body)
+    private void Show(string title, string body, string target)
     {
         if (!AlwaysShow && mainWindow() is { IsVisible: true, IsActive: true, WindowState: not WindowState.Minimized })
         {
@@ -57,6 +57,10 @@ public sealed class PopupNotifier(Func<Window?> mainWindow, Action activate) : I
         {
             Close(window);
             activate();
+            if (target.Length > 0)
+            {
+                open?.Invoke(target); // يفتح الصفحة المعنية (الزبون، التريلة...)
+            }
         };
         _open.Add(window);
         window.Opened += (_, _) => Layout();

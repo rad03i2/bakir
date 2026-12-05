@@ -20,6 +20,9 @@ public sealed partial class TrucksViewModel : PageViewModel
     [NotifyPropertyChangedFor(nameof(ShowList))]
     private TruckDetailViewModel? _detail;
 
+    /// <summary>صفحة التفاصيل المُغلَقة تُلغى كي لا تبقى مشتركة في كل تغيير بعدها.</summary>
+    partial void OnDetailChanged(TruckDetailViewModel? oldValue, TruckDetailViewModel? newValue) => oldValue?.Dispose();
+
     [ObservableProperty]
     private bool _hasAny;
 
@@ -57,7 +60,7 @@ public sealed partial class TrucksViewModel : PageViewModel
         Refresh();
     }
 
-    public ObservableCollection<TruckItem> Items { get; } = [];
+    public BulkObservableCollection<TruckItem> Items { get; } = [];
 
     public bool ShowList => Detail is null;
 
@@ -100,11 +103,7 @@ public sealed partial class TrucksViewModel : PageViewModel
         try
         {
             var rows = TruckList.Rows(_app.Db, Search, _app.Access.CanSeeFinance, _app.Clock.Today);
-            Items.Clear();
-            foreach (var r in rows)
-            {
-                Items.Add(r);
-            }
+            Items.ReplaceAll(rows);
 
             HasAny = _app.Db.Trucks.Any(t => !t.Deleted);
             HasResults = Items.Count > 0;

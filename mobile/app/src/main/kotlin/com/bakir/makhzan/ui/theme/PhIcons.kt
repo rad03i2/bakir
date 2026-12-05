@@ -237,4 +237,8 @@ object Ph {
     val GaugeFill = R.drawable.ph_gauge_fill
     val FileText = R.drawable.ph_file_text
     val FileTextFill = R.drawable.ph_file_text_fill
+    val SpeakerHigh = R.drawable.ph_speaker_high
+    val SpeakerHighFill = R.drawable.ph_speaker_high_fill
+    val SpeakerSlash = R.drawable.ph_speaker_slash
+    val SpeakerSlashFill = R.drawable.ph_speaker_slash_fill
 }

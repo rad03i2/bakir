@@ -69,7 +69,7 @@ fun TrucksScreen(state: AppState, actions: TruckActions, modifier: Modifier = Mo
     val c = Mk.c
     var query by rememberSaveable { mutableStateOf("") }
     val finance = state.access.canSeeFinance
-    val rows = remember(state, query) { TruckList.rows(state.db, query, finance, state.today) }
+    val rows = remember(state, query) { TruckList.rows(state.db, query, finance, state.today, state.trailerReports) }
     val stats = remember(rows, finance) { TruckList.stats(rows, finance) }
     val any = state.db.trucks.any { !it.deleted }
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

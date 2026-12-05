@@ -39,6 +39,9 @@ public sealed partial class CustomersViewModel : PageViewModel
     [NotifyPropertyChangedFor(nameof(ShowList), nameof(ShowReminders), nameof(ShowTabs))]
     private CustomerDetailViewModel? _detail;
 
+    /// <summary>صفحة التفاصيل المُغلَقة تُلغى كي لا تبقى مشتركة في كل تغيير بعدها.</summary>
+    partial void OnDetailChanged(CustomerDetailViewModel? oldValue, CustomerDetailViewModel? newValue) => oldValue?.Dispose();
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCustomersTab), nameof(IsRemindersTab), nameof(ShowList), nameof(ShowReminders))]
     private CustomersTab _tab = CustomersTab.Customers;
@@ -91,7 +94,7 @@ public sealed partial class CustomersViewModel : PageViewModel
 
     public IReadOnlyList<SortOption> SortOptions { get; }
 
-    public ObservableCollection<CustomerItem> Items { get; } = [];
+    public BulkObservableCollection<CustomerItem> Items { get; } = [];
 
     public RemindersViewModel Reminders { get; }
 
@@ -198,11 +201,7 @@ public sealed partial class CustomersViewModel : PageViewModel
         {
             var accounts = _app.Accounts;
             var rows = CustomerList.Rows(_app.Db, accounts, Search, Sort.Sort, Filter);
-            Items.Clear();
-            foreach (var r in rows)
-            {
-                Items.Add(r);
-            }
+            Items.ReplaceAll(rows);
 
             var stats = CustomerList.Stats(_app.Db, accounts, _app.Clock.Today);
             HasAny = stats.Total > 0;

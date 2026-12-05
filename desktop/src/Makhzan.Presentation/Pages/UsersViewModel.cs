@@ -123,7 +123,7 @@ public sealed partial class UsersViewModel : PageViewModel
 
         if (await _dialogs.ShowEditorAsync(new UserEditorViewModel(_cloud, cat, editing: null)).ConfigureAwait(true))
         {
-            _notify.Show("تم إنشاء المستخدم");
+            _notify.Show("تم إنشاء المستخدم", cue: SoundCue.Add);
             await LoadAsync().ConfigureAwait(true);
         }
     }

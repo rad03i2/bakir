@@ -20,7 +20,7 @@ public sealed partial class ProductsViewModel : PageViewModel
         Refresh();
     }
 
-    public ObservableCollection<ProductItem> Items { get; } = [];
+    public BulkObservableCollection<ProductItem> Items { get; } = [];
 
     [RelayCommand]
     private Task NewAsync() => _flows.NewProductAsync();
@@ -33,11 +33,7 @@ public sealed partial class ProductsViewModel : PageViewModel
 
     protected override void Refresh()
     {
-        Items.Clear();
-        foreach (var r in _app.Report.Rows)
-        {
-            Items.Add(new ProductItem(r));
-        }
+        Items.ReplaceAll(_app.Report.Rows.Select(r => new ProductItem(r)));
 
         HasItems = Items.Count > 0;
     }

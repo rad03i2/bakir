@@ -25,7 +25,8 @@ public sealed record HostServices(
     bool AutoSync = true,
     Func<string, string, RealtimeClient?>? RealtimeFactory = null,
     ISystemNotifier? SystemNotifier = null,
-    IStartupService? Startup = null);
+    IStartupService? Startup = null,
+    ISoundPlayer? Sounds = null);
 
 /// <summary>
 /// جذر الواجهة: يحمّل البيانات المحلية بعد إظهار النافذة، ثم إما يفتح التطبيق مباشرة (جلسة محفوظة، حتى دون اتصال)
@@ -40,6 +41,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public DialogHost Dialogs { get; } = new();
 
     public ToastHost Toasts { get; } = new();
+
+    /// <summary>مشغّل أصوات الواجهة (صامت حتى يُحقن عند البدء).</summary>
+    public ISoundPlayer Sounds { get; private set; } = NoSounds.Instance;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowShell))]
@@ -68,6 +72,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        Shell?.Dispose();
         _sync?.Dispose();
         _model?.Dispose();
     }
@@ -76,6 +81,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public async Task InitializeAsync(HostServices host)
     {
         _host = host;
+        Sounds = host.Sounds ?? NoSounds.Instance;
+        Toasts.Sounds = Sounds;
+        Dialogs.Sounds = Sounds;
         try
         {
             var ui = SynchronizationContext.Current;
@@ -109,7 +117,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             var me = await _host!.Cloud.MeAsync();
-            await Dispatcher.UIThread.InvokeAsync(async () => await AcceptLoginAsync(me));
+            await Dispatcher.UIThread.InvokeAsync(async () => await AcceptLoginAsync(me, interactive: false));
         }
         catch (CloudException ex) when (ex.Kind == CloudErrorKind.Network)
         {
@@ -125,18 +133,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void ShowLoginScreen(string? error)
     {
         var login = new LoginViewModel(_host!.Auth, _host.Cloud);
-        login.LoggedIn += me => _ = AcceptLoginAsync(me);
+        login.LoggedIn += me => _ = AcceptLoginAsync(me, interactive: true);
         if (error is not null)
         {
             login.ShowError(error);
         }
 
+        Shell?.Dispose();
         Shell = null;
         Login = login;
     }
 
     /// <summary>بعد دخول ناجح: حساب جديد = ننظّف بيانات المحل السابق؛ أول دخول مع بيانات قديمة على الجهاز = نسأل عن رفعها.</summary>
-    private async Task AcceptLoginAsync(MeInfo me)
+    private async Task AcceptLoginAsync(MeInfo me, bool interactive)
     {
         var model = _model!;
         if (model.Sync.Me is { } prev && prev.ShopId != me.ShopId)
@@ -160,6 +169,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         EnterShell();
+        if (interactive)
+        {
+            Sounds.Play(SoundCue.Welcome); // دخول بكلمة المرور (لا استئناف الجلسة المحفوظة عند فتح البرنامج)
+        }
     }
 
     private void EnterShell()
@@ -174,7 +187,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             factory is null ? null : shop => factory(shop, model.Db.DeviceId));
         _sync.AuthLost += OnAuthLost;
         Login = null;
-        Shell = new ShellViewModel(model, Dialogs, Toasts, host.Info, host.Cloud, _sync, host.Launcher, host.Updates, LogoutAsync, host.SystemNotifier, host.Startup);
+        Shell?.Dispose(); // الإطار السابق (بعد خروج ثم دخول) يتوقف عن متابعة تغييرات البيانات
+        Shell = new ShellViewModel(model, Dialogs, Toasts, host.Info, host.Cloud, _sync, host.Launcher, host.Updates, LogoutAsync, host.SystemNotifier, host.Startup, host.Sounds);
         if (host.AutoSync)
         {
             _sync.Start();
@@ -184,6 +198,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>تسجيل الخروج: تُمسح بيانات المحل من الجهاز (آمنة في السحابة).</summary>
     public async Task LogoutAsync()
     {
+        Sounds.Play(SoundCue.Logout);
         _sync?.Stop();
         await _host!.Auth.LogoutAsync();
         await _model!.WipeAsync();

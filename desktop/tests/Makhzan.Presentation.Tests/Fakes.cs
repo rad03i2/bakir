@@ -35,9 +35,26 @@ internal sealed class InMemoryStore : IDatabaseStore
 internal sealed class FakeNotifier : INotificationService
 {
     public List<(string Message, bool IsError)> Messages { get; } = [];
+
+    /// <summary>الصوت الفعلي لكل رسالة (الخطأ خطأ، وإلا الصوت المحدَّد أو النجاح).</summary>
+    public List<SoundCue> Cues { get; } = [];
     public string Last => Messages[^1].Message;
     public bool LastIsError => Messages[^1].IsError;
-    public void Show(string message, bool isError = false) => Messages.Add((message, isError));
+    public SoundCue LastCue => Cues[^1];
+
+    public void Show(string message, bool isError = false, SoundCue? cue = null)
+    {
+        Messages.Add((message, isError));
+        Cues.Add(SoundCue.ForNotice(isError, cue));
+    }
+}
+
+/// <summary>مشغّل أصوات وهمي يسجّل ما شُغّل.</summary>
+internal sealed class FakeSounds : ISoundPlayer
+{
+    public bool Enabled { get; set; } = true;
+    public List<SoundCue> Played { get; } = [];
+    public void Play(SoundCue cue) => Played.Add(cue);
 }
 
 internal sealed class FakeClock : IClock
@@ -85,7 +102,14 @@ internal sealed class FakeSystemNotifier : ISystemNotifier
 {
     public List<(string Title, string Body)> Items { get; } = [];
 
-    public void Notify(string title, string body) => Items.Add((title, body));
+    /// <summary>وجهة النقر لكل إشعار (مفتاح NoticeTarget).</summary>
+    public List<string> Targets { get; } = [];
+
+    public void Notify(string title, string body, string target = "")
+    {
+        Items.Add((title, body));
+        Targets.Add(target);
+    }
 }
 
 internal sealed class FakeLauncher : ILauncher
@@ -155,7 +179,7 @@ internal sealed class TestApp
     /// <summary>عمليات مستقلة عن الصفحات (لاختبار الحركات مباشرة).</summary>
     public Workflows Flows => new(App, Dialogs, Notes, new Messaging(App, Launcher), Launcher, Shell);
 
-    public static async Task<TestApp> CreateAsync(bool demo = false, MeInfo? me = null, InMemoryCloud? server = null, ISystemNotifier? system = null)
+    public static async Task<TestApp> CreateAsync(bool demo = false, MeInfo? me = null, InMemoryCloud? server = null, ISystemNotifier? system = null, ISoundPlayer? sounds = null)
     {
         var store = new InMemoryStore();
         var notes = new FakeNotifier();
@@ -174,7 +198,7 @@ internal sealed class TestApp
         {
             self!.LoggedOut = true;
             return Task.CompletedTask;
-        }, system);
+        }, system, sounds: sounds);
         if (demo)
         {
             await app.CommitAsync(db => SampleData.AddTo(db, app.Now, app.Clock.Today));

@@ -5,12 +5,11 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -21,9 +20,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -41,6 +44,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bakir.makhzan.Boot
 import com.bakir.makhzan.MakhzanViewModel
 import com.bakir.makhzan.Session
+import com.bakir.makhzan.UiSounds
+import com.bakir.makhzan.presentation.NoticeTarget
+import com.bakir.makhzan.presentation.SoundCue
+import com.bakir.makhzan.ui.components.LocalSounds
+import com.bakir.makhzan.ui.components.LocalTapCue
+import com.bakir.makhzan.ui.components.tapSounds
+import kotlinx.coroutines.launch
 import com.bakir.makhzan.core.cloud.CloudUser
 import com.bakir.makhzan.core.cloud.Perm
 import com.bakir.makhzan.core.model.Customer
@@ -94,7 +104,6 @@ import com.bakir.makhzan.ui.sheets.TruckSheet
 import com.bakir.makhzan.ui.sheets.UserSheet
 import com.bakir.makhzan.ui.theme.MakhzanTheme
 import com.bakir.makhzan.ui.theme.Mk
-import com.bakir.makhzan.ui.theme.Motion
 import com.bakir.makhzan.ui.theme.Ph
 
 /** النوافذ المفتوحة فوق الشاشة الحالية. */
@@ -129,29 +138,45 @@ private enum class Tab(val label: String, val icon: Int, val iconFill: Int) {
 }
 
 @Composable
-fun MakhzanApp(vm: MakhzanViewModel) {
+fun MakhzanApp(vm: MakhzanViewModel, sounds: UiSounds) {
     MakhzanTheme {
         val boot by vm.boot.collectAsStateWithLifecycle()
-        Surface(Modifier.fillMaxSize(), color = Mk.c.bg) {
+        CompositionLocalProvider(LocalSounds provides sounds) {
+        // tapSounds: صوت نقر موحّد لكل زر وبطاقة في هذه النافذة (الأوراق والحوارات تحمل الخطّاف نفسه داخل محتواها)
+        Surface(Modifier.fillMaxSize().tapSounds(), color = Mk.c.bg) {
             when (val b = boot) {
                 Boot.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Mk.c.brand) }
                 is Boot.Failed -> FailedScreen(b.path)
-                Boot.Ready -> Root(vm)
+                Boot.Ready -> Root(vm, sounds)
             }
+        }
         }
     }
 }
 
 @Composable
-private fun Root(vm: MakhzanViewModel) {
+private fun Root(vm: MakhzanViewModel, sounds: UiSounds) {
     val session by vm.session.collectAsStateWithLifecycle()
     val askAdopt by vm.askAdopt.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(ToastVisuals(it.text, it.isError)) } }
+    LaunchedEffect(Unit) {
+        vm.messages.collect { m ->
+            // الصوت فوراً (لا ينتظر زوال رسالة سابقة)، والرسالة تُصطفّ في SnackbarHostState
+            sounds.play(m.cue.takeIf { m.text.isEmpty() } ?: SoundCue.forNotice(m.isError, m.cue))
+            if (m.text.isNotEmpty()) launch { snackbar.showSnackbar(ToastVisuals(m.text, m.isError)) }
+        }
+    }
+    // نتيجة التحديث اليدوي: النجاح صوتٌ خفيف (المؤشر يكفي)؛ الفشل أو انقطاع الاتصال يُبلَّغ به برسالة
+    LaunchedEffect(Unit) {
+        vm.refresh.results.collect { r ->
+            sounds.play(if (r.isError) SoundCue.Error else SoundCue.Synced)
+            if (r.isError) launch { snackbar.showSnackbar(ToastVisuals(r.text, true)) }
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         when (val s = session) {
             is Session.SignedOut -> LoginScreen(s.message, s.busy, vm::login)
-            Session.SignedIn -> MainScaffold(vm, snackbar)
+            Session.SignedIn -> MainScaffold(vm, snackbar, sounds)
         }
         if (session is Session.SignedOut) {
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { MkToast(it) }
@@ -160,6 +185,7 @@ private fun Root(vm: MakhzanViewModel) {
     if (askAdopt) {
         AlertDialog(
             onDismissRequest = {},
+            modifier = Modifier.tapSounds(),
             containerColor = Mk.c.surface,
             title = { Text("بيانات على هذا الجهاز", fontWeight = FontWeight.Bold) },
             text = { Text("وُجدت بيانات على هذا الجهاز من قبل تسجيل الدخول. هل ترفعها إلى حساب المحل في السحابة؟ (إن اخترت «لا» تُمسح من هذا الجهاز)", color = Mk.c.inkSoft) },
@@ -183,11 +209,12 @@ private fun FailedScreen(path: String) {
 }
 
 @Composable
-private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState) {
+private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, sounds: UiSounds) {
     val state: AppState = vm.state.collectAsStateWithLifecycle().value ?: return
     val sync by vm.sync.collectAsStateWithLifecycle()
     val update by vm.updates.ui.collectAsStateWithLifecycle()
     val usersUi by vm.users.collectAsStateWithLifecycle()
+    val soundsOn by sounds.enabled.collectAsStateWithLifecycle()
     // الإجراءات المحفوظة (remember) يجب ألا تلتقط نسخة قديمة من الحالة: نقرأها دائماً عبر هذا المرجع
     val current by rememberUpdatedState(state)
     val context = LocalContext.current
@@ -211,12 +238,46 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState) {
     val customersList = rememberLazyListState()
     val moreList = rememberLazyListState()
 
+    // نقر إشعار: افتح الصفحة المعنية (إن كانت مسموحة لهذا المستخدم وما زال السجل موجوداً)
+    val notifTarget by vm.target.collectAsStateWithLifecycle()
+    LaunchedEffect(notifTarget) {
+        val t = notifTarget ?: return@LaunchedEffect
+        vm.consumeTarget()
+        overlay = null
+        when (t.kind) {
+            NoticeTarget.CUSTOMER -> if (acc.canViewCustomers && current.customer(t.id) != null) {
+                pages.clear(); tabName = Tab.Customers.name; pages.add(Page.CustomerDetail(t.id))
+            }
+            NoticeTarget.TRUCK -> if (acc.canViewTrucks && current.truck(t.id) != null) {
+                pages.clear(); pages.add(Page.TruckDetail(t.id))
+            }
+            NoticeTarget.TRANSACTIONS -> if (acc.canViewTransactions) { pages.clear(); pages.add(Page.Transactions) }
+            NoticeTarget.TRUCKS -> if (acc.canViewTrucks) { pages.clear(); pages.add(Page.Trucks) }
+            NoticeTarget.CUSTOMERS -> if (acc.canViewCustomers) { pages.clear(); tabName = Tab.Customers.name }
+            NoticeTarget.INVENTORY -> if (acc.canViewProducts) { pages.clear(); tabName = Tab.Inventory.name }
+        }
+    }
+
     BackHandler(enabled = overlay == null && pages.isNotEmpty()) { pages.removeAt(pages.lastIndex) }
     BackHandler(enabled = overlay == null && pages.isEmpty() && tab != Tab.Home) { tabName = Tab.Home.name }
 
+    val tapCue = LocalTapCue.current
     fun go(t: Tab) {
+        if (t != tab || pages.isNotEmpty()) tapCue.next(SoundCue.Tab) // نقرة تبويب: صوت التبويب بدل النقرة العامة
         pages.clear()
         tabName = t.name
+    }
+
+    // فتح الورقة/الحوار وإغلاقه (تأكيد الحذف يُنبَّه بصوت تحذير)
+    val overlayKind = overlay?.let { it::class }
+    var overlayWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(overlayKind) {
+        if (overlayKind == null) {
+            if (overlayWasOpen) sounds.play(SoundCue.Close)
+        } else {
+            sounds.play(if (overlayKind == Overlay.Confirm::class) SoundCue.Warning else SoundCue.Open)
+        }
+        overlayWasOpen = overlayKind != null
     }
 
     // ------------------------------------------------------------ عمليات مشتركة
@@ -310,111 +371,128 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState) {
     ) { padding ->
         // محتوى الصفحة الفرعية العليا إن وُجدت وإلا التبويب
         val top: Any = pages.lastOrNull() ?: tab
-        AnimatedContent(
-            targetState = top,
+        val refreshing by vm.refresh.refreshing.collectAsStateWithLifecycle()
+        val pull = rememberPullToRefreshState()
+        // سحب الشاشة للأسفل (كمنصتي إكس وفيسبوك) = مزامنة الآن. يعمل مع كل قائمة قابلة للتمرير تحت الغلاف.
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { if (vm.refresh.refresh()) sounds.play(SoundCue.Refresh) },
+            state = pull,
             modifier = Modifier.padding(bottom = padding.calculateBottomPadding()).fillMaxSize(),
-            transitionSpec = {
-                // RTL: التبويب الأعلى ترتيباً على اليسار، فيدخل المحتوى الجديد من جهته. الصفحات الفرعية تدخل من اليسار.
-                val dir = if (targetState is Page) -1 else if (initialState is Page) 1 else if (tabs.indexOf(targetState) > tabs.indexOf(initialState)) -1 else 1
-                (fadeIn(tween(240, delayMillis = 70)) + slideInHorizontally(Motion.normal()) { dir * it / 14 }) togetherWith
-                    (fadeOut(tween(110)) + slideOutHorizontally(Motion.fast()) { -dir * it / 14 })
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = pull, isRefreshing = refreshing,
+                    modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding(),
+                    containerColor = Mk.c.surface, color = Mk.c.brand,
+                )
             },
-            label = "pages",
-        ) { target ->
-            when (target) {
-                Tab.Home -> HomeScreen(state, vm.today, home, listState = homeList, sync = sync)
-                Tab.Inventory -> InventoryScreen(
-                    state,
-                    InventoryActions(
-                        onBuy = { openTransaction(TransactionType.Buy, it) }, onSell = { openTransaction(TransactionType.Sell, it) },
-                        onEdit = { id -> if (vm.allow(Perm.PRODUCTS_EDIT, "تعديل الأصناف")) current.product(id)?.let { overlay = Overlay.ProductEditor(it) } },
-                        onNewProduct = { if (vm.allow(Perm.PRODUCTS_CREATE, "إضافة الأصناف")) overlay = Overlay.ProductEditor(null) },
-                    ),
-                    listState = inventoryList,
-                )
-                Tab.Customers -> CustomersScreen(
-                    state, vm.today,
-                    CustomerActions(
-                        onOpen = { pages.add(Page.CustomerDetail(it)) },
-                        onNew = { if (vm.allow(Perm.CUSTOMERS_CREATE, "إضافة الزبائن")) overlay = Overlay.CustomerEditor(null) },
-                        onRemind = { id -> current.customer(id)?.let { showMessage(vm.reminderFor(it)) } },
-                        onPay = { openPayment(it) },
-                        onOpenReminders = { pages.add(Page.Reminders) },
-                    ),
-                    listState = customersList,
-                )
-                Tab.More -> MoreScreen(
-                    state, sync, update, vm.currentVersion, vm.deviceCode,
-                    MoreActions(
-                        onSyncNow = { vm.syncNow() }, onFullResync = { vm.syncNow(full = true) },
-                        onCheckUpdate = vm::checkUpdate, onInstallUpdate = vm::installUpdate,
-                        onLogout = {
-                            val pending = sync.pending
-                            overlay = Overlay.Confirm(
-                                if (pending > 0) "هناك $pending تعديل لم يُرفع بعد وسيُفقد عند الخروج. هل تريد الخروج؟" else "تسجيل الخروج؟ تُمسح بيانات المحل من هذا الجهاز ويمكنك الدخول مجدداً في أي وقت.",
-                                "تسجيل الخروج", true,
-                            ) { vm.logout() }
-                        },
-                        onOpenTransactions = { pages.add(Page.Transactions) }, onOpenTrucks = { pages.add(Page.Trucks) },
-                        onOpenUsers = { pages.add(Page.Users); if (!usersUi.loaded) vm.loadUsers() },
-                        onOpenReminders = { pages.add(Page.Reminders) },
-                        onBackgroundSettings = { Launch.backgroundSettings(context) },
-                    ),
-                    listState = moreList,
-                )
-                Page.Transactions -> TransactionsScreen(state, vm.today, TransactionsActions(onEdit = { editTransaction(it) }, onBack = { pages.removeAt(pages.lastIndex) }))
-                Page.Trucks -> TrucksScreen(state, TruckActions(onOpen = { pages.add(Page.TruckDetail(it)) }, onNew = { newTruck() }, onBack = { pages.removeAt(pages.lastIndex) }))
-                is Page.TruckDetail -> TruckDetailScreen(
-                    state, target.id,
-                    TruckDetailActions(
-                        onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
-                        onEdit = { current.truck(target.id)?.let { if (vm.allow(Perm.TRUCKS_EDIT, "تعديل التريلات")) overlay = Overlay.TruckEditor(it) } },
-                        onAddItem = { current.truck(target.id)?.let(::addTruckItem) },
-                        onEditItem = { editTransaction(it.model) },
-                        onClose = { current.truck(target.id)?.let { t -> vm.setTruckClosed(t, close = true) } },
-                        onReopen = { current.truck(target.id)?.let { t -> vm.setTruckClosed(t, close = false) } },
-                    ),
-                )
-                is Page.CustomerDetail -> CustomerDetailScreen(
-                    state, target.id,
-                    CustomerDetailActions(
-                        onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
-                        onEdit = { current.customer(target.id)?.let { if (vm.allow(Perm.CUSTOMERS_EDIT, "تعديل الزبائن")) overlay = Overlay.CustomerEditor(it) } },
-                        onPay = { openPayment(target.id) }, onDiscount = { openPayment(target.id, PaymentKind.Discount) }, onCharge = { openPayment(target.id, PaymentKind.Charge) },
-                        onSell = { openTransaction(TransactionType.Sell, customerId = target.id) },
-                        onRemind = { current.customer(target.id)?.let { showMessage(vm.reminderFor(it)) } },
-                        onStatement = { current.customer(target.id)?.let { showMessage(vm.statement(it)) } },
-                        onEntryReceipt = { e -> if (e.sale != null) showMessage(vm.saleReceipt(e.sale!!)) else e.payment?.let { showMessage(vm.paymentReceipt(it)) } },
-                        onEntryEdit = { e ->
-                            val sale = e.sale
-                            val pay = e.payment
-                            if (sale != null) editTransaction(sale)
-                            else if (pay != null && vm.allow(Perm.PAYMENTS_EDIT, "تعديل التسديدات")) overlay = Overlay.PaymentEditor(pay.customerId, pay.kind, pay)
-                        },
-                    ),
-                )
-                Page.Reminders -> RemindersScreen(
-                    state,
-                    RemindersActions(
-                        onBack = { pages.removeAt(pages.lastIndex) },
-                        onSend = { r -> showMessage(ComposedMessage(OutboundMessage.REMINDER, "تذكير بالدين", r.message.body, r.message.phoneWa, r.message.customerId, null, null, r.message.balanceSnapshot), r.message) },
-                        onSkip = { vm.skipReminder(it.message.id) },
-                        onGenerate = vm::generateReminders,
-                        onSaveSettings = vm::saveReminderSettings,
-                    ),
-                )
-                Page.Users -> UsersScreen(
-                    usersUi,
-                    UsersActions(
-                        onBack = { pages.removeAt(pages.lastIndex) }, onNew = { overlay = Overlay.UserEditor(null) }, onRefresh = vm::loadUsers,
-                        onEdit = { overlay = Overlay.UserEditor(it.model) }, onPassword = { overlay = Overlay.PasswordEditor(it.model) },
-                        onToggle = { u ->
-                            if (u.active) overlay = Overlay.Confirm("تعطيل «${u.name}»؟ لن يستطيع الدخول أو المزامنة.", "تعطيل", true) { vm.toggleUser(u.model, false) }
-                            else vm.toggleUser(u.model, true)
-                        },
-                    ),
-                )
-                else -> Unit
+        ) {
+            AnimatedContent(
+                targetState = top,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    // تلاشٍ قصير فقط: الانزلاق كان يعيد قياس شاشتين كاملتين كل إطار فيتقطع التبديل
+                    fadeIn(tween(120)) togetherWith fadeOut(tween(70))
+                },
+                label = "pages",
+            ) { target ->
+                when (target) {
+                    Tab.Home -> HomeScreen(state, vm.today, home, listState = homeList, sync = sync)
+                    Tab.Inventory -> InventoryScreen(
+                        state,
+                        InventoryActions(
+                            onBuy = { openTransaction(TransactionType.Buy, it) }, onSell = { openTransaction(TransactionType.Sell, it) },
+                            onEdit = { id -> if (vm.allow(Perm.PRODUCTS_EDIT, "تعديل الأصناف")) current.product(id)?.let { overlay = Overlay.ProductEditor(it) } },
+                            onNewProduct = { if (vm.allow(Perm.PRODUCTS_CREATE, "إضافة الأصناف")) overlay = Overlay.ProductEditor(null) },
+                        ),
+                        listState = inventoryList,
+                    )
+                    Tab.Customers -> CustomersScreen(
+                        state, vm.today,
+                        CustomerActions(
+                            onOpen = { pages.add(Page.CustomerDetail(it)) },
+                            onNew = { if (vm.allow(Perm.CUSTOMERS_CREATE, "إضافة الزبائن")) overlay = Overlay.CustomerEditor(null) },
+                            onRemind = { id -> current.customer(id)?.let { showMessage(vm.reminderFor(it)) } },
+                            onPay = { openPayment(it) },
+                            onOpenReminders = { pages.add(Page.Reminders) },
+                        ),
+                        listState = customersList,
+                    )
+                    Tab.More -> MoreScreen(
+                        state, sync, update, vm.currentVersion, vm.deviceCode,
+                        soundsOn = soundsOn,
+                        actions = MoreActions(
+                            onToggleSounds = { sounds.setEnabled(it) },
+                            onSyncNow = { vm.syncNow() }, onFullResync = { vm.syncNow(full = true) },
+                            onCheckUpdate = vm::checkUpdate, onInstallUpdate = vm::installUpdate,
+                            onLogout = {
+                                val pending = sync.pending
+                                overlay = Overlay.Confirm(
+                                    if (pending > 0) "هناك $pending تعديل لم يُرفع بعد وسيُفقد عند الخروج. هل تريد الخروج؟" else "تسجيل الخروج؟ تُمسح بيانات المحل من هذا الجهاز ويمكنك الدخول مجدداً في أي وقت.",
+                                    "تسجيل الخروج", true,
+                                ) { vm.logout() }
+                            },
+                            onOpenTransactions = { pages.add(Page.Transactions) }, onOpenTrucks = { pages.add(Page.Trucks) },
+                            onOpenUsers = { pages.add(Page.Users); if (!usersUi.loaded) vm.loadUsers() },
+                            onOpenReminders = { pages.add(Page.Reminders) },
+                            onBackgroundSettings = { Launch.backgroundSettings(context) },
+                        ),
+                        listState = moreList,
+                    )
+                    Page.Transactions -> TransactionsScreen(state, vm.today, TransactionsActions(onEdit = { editTransaction(it) }, onBack = { pages.removeAt(pages.lastIndex) }))
+                    Page.Trucks -> TrucksScreen(state, TruckActions(onOpen = { pages.add(Page.TruckDetail(it)) }, onNew = { newTruck() }, onBack = { pages.removeAt(pages.lastIndex) }))
+                    is Page.TruckDetail -> TruckDetailScreen(
+                        state, target.id,
+                        TruckDetailActions(
+                            onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
+                            onEdit = { current.truck(target.id)?.let { if (vm.allow(Perm.TRUCKS_EDIT, "تعديل التريلات")) overlay = Overlay.TruckEditor(it) } },
+                            onAddItem = { current.truck(target.id)?.let(::addTruckItem) },
+                            onEditItem = { editTransaction(it.model) },
+                            onClose = { current.truck(target.id)?.let { t -> vm.setTruckClosed(t, close = true) } },
+                            onReopen = { current.truck(target.id)?.let { t -> vm.setTruckClosed(t, close = false) } },
+                        ),
+                    )
+                    is Page.CustomerDetail -> CustomerDetailScreen(
+                        state, target.id,
+                        CustomerDetailActions(
+                            onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
+                            onEdit = { current.customer(target.id)?.let { if (vm.allow(Perm.CUSTOMERS_EDIT, "تعديل الزبائن")) overlay = Overlay.CustomerEditor(it) } },
+                            onPay = { openPayment(target.id) }, onDiscount = { openPayment(target.id, PaymentKind.Discount) }, onCharge = { openPayment(target.id, PaymentKind.Charge) },
+                            onSell = { openTransaction(TransactionType.Sell, customerId = target.id) },
+                            onRemind = { current.customer(target.id)?.let { showMessage(vm.reminderFor(it)) } },
+                            onStatement = { current.customer(target.id)?.let { showMessage(vm.statement(it)) } },
+                            onEntryReceipt = { e -> if (e.sale != null) showMessage(vm.saleReceipt(e.sale!!)) else e.payment?.let { showMessage(vm.paymentReceipt(it)) } },
+                            onEntryEdit = { e ->
+                                val sale = e.sale
+                                val pay = e.payment
+                                if (sale != null) editTransaction(sale)
+                                else if (pay != null && vm.allow(Perm.PAYMENTS_EDIT, "تعديل التسديدات")) overlay = Overlay.PaymentEditor(pay.customerId, pay.kind, pay)
+                            },
+                        ),
+                    )
+                    Page.Reminders -> RemindersScreen(
+                        state,
+                        RemindersActions(
+                            onBack = { pages.removeAt(pages.lastIndex) },
+                            onSend = { r -> showMessage(ComposedMessage(OutboundMessage.REMINDER, "تذكير بالدين", r.message.body, r.message.phoneWa, r.message.customerId, null, null, r.message.balanceSnapshot), r.message) },
+                            onSkip = { vm.skipReminder(it.message.id) },
+                            onGenerate = vm::generateReminders,
+                            onSaveSettings = vm::saveReminderSettings,
+                        ),
+                    )
+                    Page.Users -> UsersScreen(
+                        usersUi,
+                        UsersActions(
+                            onBack = { pages.removeAt(pages.lastIndex) }, onNew = { overlay = Overlay.UserEditor(null) }, onRefresh = vm::loadUsers,
+                            onEdit = { overlay = Overlay.UserEditor(it.model) }, onPassword = { overlay = Overlay.PasswordEditor(it.model) },
+                            onToggle = { u ->
+                                if (u.active) overlay = Overlay.Confirm("تعطيل «${u.name}»؟ لن يستطيع الدخول أو المزامنة.", "تعطيل", true) { vm.toggleUser(u.model, false) }
+                                else vm.toggleUser(u.model, true)
+                            },
+                        ),
+                    )
+                    else -> Unit
+                }
             }
         }
     }
@@ -521,6 +599,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState) {
         is Overlay.PasswordEditor -> PasswordSheet(o.user, onSave = { vm.setPassword(o.user, it) }, onDismiss = { if (overlay is Overlay.PasswordEditor) overlay = null })
         is Overlay.Confirm -> AlertDialog(
             onDismissRequest = { overlay = null },
+            modifier = Modifier.tapSounds(),
             containerColor = Mk.c.surface,
             title = { Text("تأكيد", fontWeight = FontWeight.Bold) },
             text = { Text(o.message, color = Mk.c.inkSoft) },

@@ -13,6 +13,7 @@ public sealed partial class MoreViewModel : PageViewModel
     private readonly IDialogService _dialogs;
     private readonly Func<Task> _logout;
     private readonly IStartupService? _startup;
+    private readonly ISoundPlayer? _sounds;
 
     /// <summary>التشغيل مع ويندوز (يبقى البرنامج في الشريط لتصل الإشعارات).</summary>
     [ObservableProperty]
@@ -27,9 +28,10 @@ public sealed partial class MoreViewModel : PageViewModel
     [ObservableProperty]
     private string _shopName = "";
 
-    public MoreViewModel(AppModel app, SyncCoordinator sync, UpdateViewModel update, IDialogService dialogs, AppInfo info, Func<Task> logout, IStartupService? startup = null)
+    public MoreViewModel(AppModel app, SyncCoordinator sync, UpdateViewModel update, IDialogService dialogs, AppInfo info, Func<Task> logout, IStartupService? startup = null, ISoundPlayer? sounds = null)
         : base(app)
     {
+        _sounds = sounds;
         _app = app;
         _dialogs = dialogs;
         _logout = logout;
@@ -42,6 +44,25 @@ public sealed partial class MoreViewModel : PageViewModel
     }
 
     public bool ShowStartup => _startup?.IsSupported == true;
+
+    /// <summary>أصوات التطبيق (نقرات ونجاح وإضافة وإشعارات): تُحفظ بين التشغيلات. تُخفى إن لم يتوفر مشغّل صوت.</summary>
+    public bool ShowSounds => _sounds is not null;
+
+    public bool SoundsEnabled
+    {
+        get => _sounds?.Enabled ?? false;
+        set
+        {
+            if (_sounds is null || _sounds.Enabled == value)
+            {
+                return;
+            }
+
+            _sounds.Enabled = value;
+            OnPropertyChanged();
+            _sounds.Play(value ? SoundCue.On : SoundCue.Off);
+        }
+    }
 
     partial void OnRunAtStartupChanged(bool value) => _startup?.Set(value);
 

@@ -3,11 +3,53 @@ using Makhzan.Core.Model;
 
 namespace Makhzan.Presentation;
 
-/// <summary>إشعار جاهز للعرض: عنوان قصير ونص.</summary>
-public sealed record ChangeNotice(string Title, string Body)
+/// <summary>
+/// وجهة النقر على إشعار: الصفحة التي يفتحها التطبيق. تُخزَّن نصاً (<see cref="Key"/>) لتمرّ كما هي بين الطبقات.
+/// مطابق لـ NoticeTarget في Kotlin.
+/// </summary>
+public sealed record NoticeTarget(string Kind, string Id = "")
+{
+    public const string CustomerKind = "customer";
+    public const string TruckKind = "truck";
+    public const string TransactionsKind = "transactions";
+    public const string InventoryKind = "inventory";
+    public const string CustomersKind = "customers";
+    public const string TrucksKind = "trucks";
+
+    public string Key => Id.Length == 0 ? Kind : Kind + ":" + Id;
+
+    public static NoticeTarget ForCustomer(string id) => new(CustomerKind, id);
+
+    public static NoticeTarget ForTruck(string id) => new(TruckKind, id);
+
+    /// <summary>يقرأ مفتاحاً نصياً؛ null إن كان فارغاً أو غير معروف.</summary>
+    public static NoticeTarget? Parse(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return null;
+        }
+
+        var i = key.IndexOf(':', StringComparison.Ordinal);
+        var kind = i < 0 ? key : key[..i];
+        var id = i < 0 ? "" : key[(i + 1)..];
+        return kind switch
+        {
+            CustomerKind or TruckKind => id.Length == 0 ? null : new NoticeTarget(kind, id),
+            TransactionsKind or InventoryKind or CustomersKind or TrucksKind => id.Length == 0 ? new NoticeTarget(kind) : null,
+            _ => null,
+        };
+    }
+}
+
+/// <summary>إشعار جاهز للعرض: عنوان قصير ونص، و<see cref="Target"/> مفتاح الصفحة التي يفتحها النقر عليه (فارغ = الرئيسية).</summary>
+public sealed record ChangeNotice(string Title, string Body, string Target = "")
 {
     /// <summary>سطر واحد للإشعار المنبثق داخل التطبيق.</summary>
     public string OneLine => Body.Length == 0 ? Title : Title + ": " + Body;
+
+    /// <summary>الوجهة بعد التحليل (null = الرئيسية).</summary>
+    public NoticeTarget? Destination => NoticeTarget.Parse(Target);
 }
 
 /// <summary>
@@ -69,12 +111,17 @@ public static class ChangeNotifier
                     what += " — " + TruckName(truck);
                 }
 
+                var target = truck is not null
+                    ? NoticeTarget.ForTruck(truck.Id)
+                    : t.Type == TransactionType.Sell && t.CustomerId is { } sold && app.FindCustomer(sold) is not null
+                        ? NoticeTarget.ForCustomer(sold)
+                        : new NoticeTarget(NoticeTarget.TransactionsKind);
                 if (c.Deleted)
                 {
-                    return new ChangeNotice($"حذف {kind}", what);
+                    return new ChangeNotice($"حذف {kind}", what, target.Key);
                 }
 
-                return new ChangeNotice(c.IsNew ? $"{kind} جديد" : $"تعديل {kind}", what);
+                return new ChangeNotice(c.IsNew ? $"{kind} جديد" : $"تعديل {kind}", what, target.Key);
             }
 
             case Tables.Payments:
@@ -88,25 +135,26 @@ public static class ChangeNotifier
                 var who = app.Db.Customers.FirstOrDefault(x => x.Id == p.CustomerId)?.Name ?? "زبون";
                 var kind = p.Kind switch { PaymentKind.Discount => "خصم", PaymentKind.Charge => "زيادة على الدين", _ => "تسديد" };
                 var body = $"{who}: {Display.Money(p.Amount)}";
-                return c.Deleted ? new ChangeNotice($"حذف {kind}", body) : new ChangeNotice(c.IsNew ? $"{kind} جديد" : $"تعديل {kind}", body);
+                var target = (app.FindCustomer(p.CustomerId) is not null ? NoticeTarget.ForCustomer(p.CustomerId) : new NoticeTarget(NoticeTarget.CustomersKind)).Key;
+                return c.Deleted ? new ChangeNotice($"حذف {kind}", body, target) : new ChangeNotice(c.IsNew ? $"{kind} جديد" : $"تعديل {kind}", body, target);
             }
 
             case Tables.Customers:
             {
                 var x = app.Db.Customers.FirstOrDefault(y => y.Id == c.Id);
-                return x is null ? null : new ChangeNotice(c.Deleted ? "حذف زبون" : c.IsNew ? "زبون جديد" : "تعديل زبون", x.Name);
+                return x is null ? null : new ChangeNotice(c.Deleted ? "حذف زبون" : c.IsNew ? "زبون جديد" : "تعديل زبون", x.Name, (c.Deleted ? new NoticeTarget(NoticeTarget.CustomersKind) : NoticeTarget.ForCustomer(x.Id)).Key);
             }
 
             case Tables.Trucks:
             {
                 var x = app.Db.Trucks.FirstOrDefault(y => y.Id == c.Id);
-                return x is null ? null : new ChangeNotice(c.Deleted ? "حذف تريلة" : c.IsNew ? "تريلة جديدة" : "تعديل تريلة", TruckName(x) + (x.Supplier.Length > 0 ? " · " + x.Supplier : ""));
+                return x is null ? null : new ChangeNotice(c.Deleted ? "حذف تريلة" : c.IsNew ? "تريلة جديدة" : "تعديل تريلة", TruckName(x) + (x.Supplier.Length > 0 ? " · " + x.Supplier : ""), (c.Deleted ? new NoticeTarget(NoticeTarget.TrucksKind) : NoticeTarget.ForTruck(x.Id)).Key);
             }
 
             case Tables.Products:
             {
                 var x = app.Db.Products.FirstOrDefault(y => y.Id == c.Id);
-                return x is null ? null : new ChangeNotice(c.Deleted ? "حذف صنف" : c.IsNew ? "صنف جديد" : "تعديل صنف", x.Name);
+                return x is null ? null : new ChangeNotice(c.Deleted ? "حذف صنف" : c.IsNew ? "صنف جديد" : "تعديل صنف", x.Name, NoticeTarget.InventoryKind);
             }
 
             default:

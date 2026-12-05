@@ -1,5 +1,7 @@
 package com.bakir.makhzan.ui.sheets
 
+import com.bakir.makhzan.ui.components.LocalTapCue
+import com.bakir.makhzan.presentation.SoundCue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,6 +78,7 @@ fun CustomerSheet(
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
 ) {
+    val tapCue = LocalTapCue.current
     val c = Mk.c
     var form by remember { mutableStateOf(initial) }
     var res by remember { mutableStateOf(CustomerFormResult()) }
@@ -108,7 +111,7 @@ fun CustomerSheet(
         MkField(form.notes, { form = form.copy(notes = it) }, "ملاحظات", leading = Ph.NotePencil)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("تذكير تلقائي بالدين لهذا الزبون", Modifier.weight(1f), color = c.ink, style = MaterialTheme.typography.bodyLarge)
-            Switch(form.remindersEnabled, { form = form.copy(remindersEnabled = it) }, colors = SwitchDefaults.colors(checkedTrackColor = c.brand))
+            Switch(form.remindersEnabled, { tapCue.next(if (it) SoundCue.On else SoundCue.Off); form = form.copy(remindersEnabled = it) }, colors = SwitchDefaults.colors(checkedTrackColor = c.brand))
         }
         if (onDelete != null) {
             Spacer(Modifier.height(4.dp))
@@ -280,6 +283,7 @@ fun UserSheet(
     onSave: suspend (UserForm) -> Pair<String?, UserFormErrors?>,
     onDismiss: () -> Unit,
 ) {
+    val tapCue = LocalTapCue.current
     val c = Mk.c
     val scope = rememberCoroutineScope()
     var form by remember { mutableStateOf(editing?.let(UserForm::from) ?: UserForm()) }
@@ -312,7 +316,7 @@ fun UserSheet(
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("الحساب فعّال", Modifier.weight(1f), color = c.ink, style = MaterialTheme.typography.bodyLarge)
-                Switch(form.active, { form = form.copy(active = it) }, colors = SwitchDefaults.colors(checkedTrackColor = c.brand))
+                Switch(form.active, { tapCue.next(if (it) SoundCue.On else SoundCue.Off); form = form.copy(active = it) }, colors = SwitchDefaults.colors(checkedTrackColor = c.brand))
             }
         }
         if (!form.isManager) {
@@ -334,7 +338,7 @@ fun UserSheet(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { form = UserFormLogic.togglePermission(form, p.key, p.key !in form.permissions) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(p.key in form.permissions, { form = UserFormLogic.togglePermission(form, p.key, it) }, colors = CheckboxDefaults.colors(checkedColor = c.brand))
+                        Checkbox(p.key in form.permissions, { tapCue.next(if (it) SoundCue.On else SoundCue.Off); form = UserFormLogic.togglePermission(form, p.key, it) }, colors = CheckboxDefaults.colors(checkedColor = c.brand))
                         Text(p.label, color = c.ink, style = MaterialTheme.typography.bodyMedium)
                     }
                 }

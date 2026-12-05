@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bakir.makhzan.presentation.AppState
+import com.bakir.makhzan.presentation.SoundCue
 import com.bakir.makhzan.presentation.SyncStatus
 import com.bakir.makhzan.presentation.SyncUi
 import com.bakir.makhzan.presentation.UpdateState
@@ -37,6 +40,7 @@ import com.bakir.makhzan.ui.components.Ic
 import com.bakir.makhzan.ui.components.IconTile
 import com.bakir.makhzan.ui.components.NumText
 import com.bakir.makhzan.ui.components.Pill
+import com.bakir.makhzan.ui.components.LocalTapCue
 import com.bakir.makhzan.ui.components.ScreenHeader
 import com.bakir.makhzan.ui.components.SectionHeader
 import com.bakir.makhzan.ui.components.SurfaceCard
@@ -47,6 +51,7 @@ import com.bakir.makhzan.ui.theme.Mk
 import com.bakir.makhzan.ui.theme.Ph
 
 class MoreActions(
+    val onToggleSounds: (Boolean) -> Unit,
     val onSyncNow: () -> Unit,
     val onFullResync: () -> Unit,
     val onCheckUpdate: () -> Unit,
@@ -75,8 +80,10 @@ fun MoreScreen(
     actions: MoreActions,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
+    soundsOn: Boolean = true,
 ) {
     val c = Mk.c
+    val tapCue = LocalTapCue.current
     val me = state.me
     val acc = state.access
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -158,6 +165,27 @@ fun MoreScreen(
                     }
                     Text("لتصل الإشعارات والشاشة مغلقة: اسمح بالإشعارات، وأوقف توفير البطارية لهذا التطبيق.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
                     OutlinedSheetButton("ضبط الإشعارات والبطارية", Ph.GearSix, actions.onBackgroundSettings)
+                }
+            }
+        }
+
+        // الأصوات
+        item {
+            SurfaceCard(Modifier.padding(horizontal = HPad)) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    IconTile(if (soundsOn) Ph.SpeakerHigh else Ph.SpeakerSlash, if (soundsOn) c.brand else c.inkSoft, if (soundsOn) c.brandSoft else c.surfaceAlt, size = 46.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text("أصوات التطبيق", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                        Text("نقرات ونجاح العمليات والإضافة والإشعارات. تتبع مستوى صوت الهاتف وتصمت في الوضع الصامت.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                    }
+                    Switch(
+                        soundsOn,
+                        { on ->
+                            tapCue.next(if (on) SoundCue.On else SoundCue.Off)
+                            actions.onToggleSounds(on)
+                        },
+                        colors = SwitchDefaults.colors(checkedTrackColor = c.brand),
+                    )
                 }
             }
         }

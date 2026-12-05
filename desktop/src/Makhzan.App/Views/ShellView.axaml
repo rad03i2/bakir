@@ -94,6 +94,10 @@
                     <Button Classes="mk sale" Command="{Binding NewSellCommand}" ToolTip.Tip="تسجيل بيع (Ctrl+S)" IsVisible="{Binding Access.CanSell}">
                         <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="hand-coins-fill" Size="18"/><TextBlock Text="بيع"/></StackPanel>
                     </Button>
+                    <!-- تحديث يدوي للضرورة فقط (F5 أو Ctrl+R أو هذا الزر): المزامنة اللحظية تعمل تلقائياً -->
+                    <Button x:Name="RefreshButton" Classes="mk tonal" Command="{Binding RefreshNowCommand}" ToolTip.Tip="تحديث الآن (F5)" IsEnabled="{Binding !Refresh.Refreshing}">
+                        <c:PhIcon Kind="arrows-clockwise" Size="19"/>
+                    </Button>
                 </StackPanel>
             </Grid>
 

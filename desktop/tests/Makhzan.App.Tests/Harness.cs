@@ -97,6 +97,16 @@ internal sealed class FakeUpdates : IUpdateService
     }
 }
 
+/// <summary>مشغّل أصوات وهمي يسجّل ما شُغّل (ليتحقق الاختبار من أصوات النقر والنوافذ والتحديث).</summary>
+internal sealed class RecordingSounds : ISoundPlayer
+{
+    public bool Enabled { get; set; } = true;
+
+    public List<SoundCue> Played { get; } = [];
+
+    public void Play(SoundCue cue) => Played.Add(cue);
+}
+
 /// <summary>يفتح النافذة الحقيقية بكل واجهتها (headless + Skia) ويلتقط صوراً منها.</summary>
 internal sealed class Harness : IDisposable
 {
@@ -111,6 +121,8 @@ internal sealed class Harness : IDisposable
     public FakeUpdates Updates { get; } = new();
 
     public InMemoryCloud Cloud { get; } = new();
+
+    public RecordingSounds Sounds { get; } = new();
 
     public static string ShotsDir
     {
@@ -159,7 +171,7 @@ internal sealed class Harness : IDisposable
         }
 
         var host = new HostServices(store, syncStore, h.Cloud.ClientFor(identity), new FakeAuth(signedIn), h.Launcher, h.Updates,
-            new AppInfo("0.4.0", store.DataPath, "windows", "ويندوز اختبار"), clock, AutoSync: false);
+            new AppInfo("0.4.0", store.DataPath, "windows", "ويندوز اختبار"), clock, AutoSync: false, Sounds: h.Sounds);
         await h.Main.InitializeAsync(host);
         h.Window = new MainWindow { DataContext = h.Main, Width = width, Height = height };
         h.Window.Show();

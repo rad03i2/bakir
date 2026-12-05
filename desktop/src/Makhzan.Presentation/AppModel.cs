@@ -19,6 +19,9 @@ public sealed class AppModel : ObservableObject, ISyncHost, IDisposable
     private readonly ISyncStateStore? _syncStore;
     private readonly SynchronizationContext? _ui;
     private readonly object _gate = new();
+
+    // قفل خفيف لطوابع الوقت وحدها: الواجهة تطلب Now عند كل حفظ نموذج فلا ينبغي أن تنتظر مزامنة تدمج وتحسب وتُسلسل في الخلفية
+    private readonly object _stampGate = new();
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private long _offset;
     private long _lastStamp;
@@ -58,7 +61,7 @@ public sealed class AppModel : ObservableObject, ISyncHost, IDisposable
     {
         get
         {
-            lock (_gate)
+            lock (_stampGate)
             {
                 _lastStamp = Math.Max(Clock.NowMs + _offset, _lastStamp + 1);
                 return _lastStamp;
@@ -171,7 +174,8 @@ public sealed class AppModel : ObservableObject, ISyncHost, IDisposable
         }
     }
 
-    private async Task PersistAsync()
+    // على مجرى الخلفية: تسلسل JSON وكتابة الملف والنسخة اليومية كانت تبدأ على خيط الواجهة (قبل أول انتظار حقيقي) فتتقطع
+    private Task PersistAsync() => Task.Run(async () =>
     {
         await _saveGate.WaitAsync().ConfigureAwait(false);
         try
@@ -186,7 +190,7 @@ public sealed class AppModel : ObservableObject, ISyncHost, IDisposable
         {
             _saveGate.Release();
         }
-    }
+    });
 
     // ------------------------------------------------------------------------------------------ ISyncHost
     public async Task ApplyRemoteAsync(Func<Database, Database> change)
@@ -201,7 +205,7 @@ public sealed class AppModel : ObservableObject, ISyncHost, IDisposable
 
     public void SetClockOffset(long offsetMs)
     {
-        lock (_gate)
+        lock (_stampGate)
         {
             _offset = offsetMs;
         }

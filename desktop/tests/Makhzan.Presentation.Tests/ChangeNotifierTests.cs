@@ -29,6 +29,46 @@ public sealed class ChangeNotifierTests
     }
 
     [Fact]
+    public async Task Each_notice_carries_the_page_that_a_tap_opens()
+    {
+        var t = await AppAsync();
+        var sale = t.App.Db.Transactions.First(x => x.Id == "s-1");
+        Assert.Equal(NoticeTarget.ForCustomer(sale.CustomerId!), ChangeNotifier.Describe(t.App, [New(Tables.Transactions, "s-1")], null).Single().Destination);
+        var item = t.App.Db.Transactions.First(x => x.Id == "ti-1");
+        Assert.Equal(NoticeTarget.ForTruck(item.TruckId!), ChangeNotifier.Describe(t.App, [New(Tables.Transactions, "ti-1")], null).Single().Destination);
+        var pay = t.App.Db.Payments.First(x => x.Id == "p-1");
+        Assert.Equal(NoticeTarget.ForCustomer(pay.CustomerId), ChangeNotifier.Describe(t.App, [New(Tables.Payments, "p-1")], null).Single().Destination);
+        Assert.Equal(NoticeTarget.ForCustomer("c-noor"), ChangeNotifier.Describe(t.App, [New(Tables.Customers, "c-noor")], null).Single().Destination);
+        Assert.Equal(new NoticeTarget(NoticeTarget.CustomersKind), ChangeNotifier.Describe(t.App, [new RecordChange(Tables.Customers, "c-noor", false, true)], null).Single().Destination);
+        Assert.Equal(NoticeTarget.ForTruck("t-2"), ChangeNotifier.Describe(t.App, [New(Tables.Trucks, "t-2")], null).Single().Destination);
+        Assert.Equal(new NoticeTarget(NoticeTarget.InventoryKind), ChangeNotifier.Describe(t.App, [New(Tables.Products, t.App.Db.Products[0].Id)], null).Single().Destination);
+
+        // الإشعار المجمَّع بلا وجهة معيّنة: يفتح الرئيسية
+        var many = ChangeNotifier.Describe(t.App, [New(Tables.Customers, "c-noor"), New(Tables.Customers, "c-ahmed"), New(Tables.Trucks, "t-1"), New(Tables.Trucks, "t-2")], null).Single();
+        Assert.Null(many.Destination);
+    }
+
+    [Fact]
+    public void Notice_target_keys_round_trip_and_reject_garbage()
+    {
+        foreach (var target in new[]
+        {
+            NoticeTarget.ForCustomer("c1"), NoticeTarget.ForTruck("t1"), new NoticeTarget(NoticeTarget.TransactionsKind),
+            new NoticeTarget(NoticeTarget.InventoryKind), new NoticeTarget(NoticeTarget.CustomersKind), new NoticeTarget(NoticeTarget.TrucksKind),
+        })
+        {
+            Assert.Equal(target, NoticeTarget.Parse(target.Key));
+        }
+
+        Assert.Equal("customer:c1", NoticeTarget.ForCustomer("c1").Key);
+        Assert.Null(NoticeTarget.Parse(null));
+        Assert.Null(NoticeTarget.Parse(""));
+        Assert.Null(NoticeTarget.Parse("customer"));
+        Assert.Null(NoticeTarget.Parse("transactions:x"));
+        Assert.Null(NoticeTarget.Parse("rm -rf"));
+    }
+
+    [Fact]
     public async Task Truck_items_payments_customers_trucks_and_products_have_their_own_wording()
     {
         var t = await AppAsync();

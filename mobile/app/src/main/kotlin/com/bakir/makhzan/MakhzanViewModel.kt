@@ -57,6 +57,10 @@ import com.bakir.makhzan.presentation.TransactionFormResult
 import com.bakir.makhzan.presentation.TruckForm
 import com.bakir.makhzan.presentation.TruckFormLogic
 import com.bakir.makhzan.presentation.TruckFormResult
+import com.bakir.makhzan.presentation.NoticeTarget
+import com.bakir.makhzan.presentation.RefreshController
+import com.bakir.makhzan.presentation.SoundCue
+import com.bakir.makhzan.presentation.RefreshResult
 import com.bakir.makhzan.presentation.UpdateController
 import com.bakir.makhzan.presentation.UserForm
 import com.bakir.makhzan.presentation.UserFormLogic
@@ -69,12 +73,13 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /** رسالة عابرة تُعرض كـ Snackbar. */
-data class UiMessage(val text: String, val isError: Boolean = false)
+data class UiMessage(val text: String, val isError: Boolean = false, val cue: SoundCue? = null)
 
 /** مراحل الإقلاع: تحميل البيانات من الملف. */
 sealed interface Boot {
@@ -99,6 +104,12 @@ data class UsersUi(val items: List<UserItem> = emptyList(), val loading: Boolean
 class MakhzanViewModel(private val application: Application) {
     /** نطاق التطبيق (لا الشاشة): تستمر المزامنة والإشعارات حتى لو أُغلقت الواجهة. */
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
+
+    /**
+     * نطاق المزامنة على مجرى الإدخال/الإخراج لا الرئيسي: الدمج وحساب المخزن وحفظ الملف (تسلسل JSON + fsync) بعد كل رفع أو سحب
+     * كانت تجري على الخيط الرئيسي فتتقطّع الواجهة. المحرّك نفسه يُسلسل دوراته (قفل) فلا تداخل.
+     */
+    private val syncScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
 
     private val _boot = MutableStateFlow<Boot>(Boot.Loading)
     val boot: StateFlow<Boot> = _boot.asStateFlow()
@@ -131,6 +142,12 @@ class MakhzanViewModel(private val application: Application) {
 
     private var model: AppModel? = null
     private var coordinator: SyncCoordinator? = null
+
+    /** التحديث اليدوي (سحب الشاشة للأسفل): مزامنة واحدة مع مؤشر ونتيجة. المزامنة اللحظية تبقى تلقائية؛ هذا للضرورة فقط. */
+    val refresh = RefreshController(scope) {
+        val co = coordinator ?: return@RefreshController RefreshResult.NotSignedIn
+        withContext(Dispatchers.IO) { RefreshResult.from(co.syncNow(full = false), co.ui.value) }
+    }
     private var catalog: PermissionCatalog? = null
     val dataPath: String get() = "${dir.path}/data.json"
     val today get() = model?.clock?.today() ?: java.time.LocalDate.now()
@@ -147,7 +164,8 @@ class MakhzanViewModel(private val application: Application) {
                 // نفس المسار والصيغة في الإصدارات السابقة (files/data.json): التحديث فوقها يحفظ البيانات.
                 val m = AppModel.load(FileDatabaseStore(dir), SystemClock(), syncStore)
                 model = m
-                _state.value = m.state.value
+                // المشتقات الثقيلة (حسابات الزبائن وتقارير التريلات) تُحسب هنا في الخلفية قبل أول رسم لا أثناءه
+                _state.value = m.state.value.warmed()
                 if (cloud.hasSession && m.syncState.me != null) {
                     enterApp() // نعمل من النسخة المحلية حتى دون اتصال
                 } else if (cloud.hasSession) {
@@ -156,15 +174,38 @@ class MakhzanViewModel(private val application: Application) {
                     _session.value = Session.SignedOut()
                 }
                 _boot.value = Boot.Ready
-                m.state.collect { _state.value = it }
+                // كل حالة جديدة تُسخَّن في الخلفية ثم تُنشر؛ collectLatest يُسقط الوسيطة عند توالي التعديلات
+                m.state.collectLatest { s -> _state.value = withContext(Dispatchers.Default) { s.warmed() } }
             } catch (e: DataCorruptedException) {
                 _boot.value = Boot.Failed(e.path)
             }
         }
     }
 
-    fun notify(text: String, isError: Boolean = false) {
-        _messages.tryEmit(UiMessage(text, isError))
+    /** يحسب المشتقات الثقيلة مسبقاً؛ لو تعذّر لأي سبب تُنشر الحالة كما هي (تُحسب عند أول طلب). */
+    private fun AppState.warmed(): AppState = try { warm() } catch (e: RuntimeException) { this }
+
+    /** رسالة عابرة مع صوتها: الخطأ يُصدر صوت الخطأ، وغيره [cue] (الافتراضي صوت النجاح). */
+    fun notify(text: String, isError: Boolean = false, cue: SoundCue? = null) {
+        _messages.tryEmit(UiMessage(text, isError, cue))
+    }
+
+    private val _target = MutableStateFlow<NoticeTarget?>(null)
+
+    /** صفحة طُلب فتحها (من نقر إشعار)؛ تستهلكها الواجهة عبر [consumeTarget]. */
+    val target: StateFlow<NoticeTarget?> = _target.asStateFlow()
+
+    fun openTarget(key: String?) {
+        NoticeTarget.parse(key)?.let { _target.value = it }
+    }
+
+    fun consumeTarget() {
+        _target.value = null
+    }
+
+    /** صوت بلا رسالة (دخول، خروج...). */
+    fun cue(cue: SoundCue) {
+        _messages.tryEmit(UiMessage("", cue = cue))
     }
 
     // ------------------------------------------------------------ الدخول والخروج
@@ -187,6 +228,7 @@ class MakhzanViewModel(private val application: Application) {
             try {
                 cloud.login(login.trim(), password)
                 onLoggedIn(cloud.me()) // يتأكد أنه عضو فعّال (وإلا AccountDisabled)
+                if (_session.value == Session.SignedIn) cue(SoundCue.Welcome)
             } catch (e: CloudException) {
                 cloud.logout()
                 _session.value = Session.SignedOut(e.userMessage)
@@ -221,9 +263,9 @@ class MakhzanViewModel(private val application: Application) {
         coordinator?.stop()
         val engine = SyncEngine(cloud, m, m.syncState, syncStore, SyncOptions("أندرويد", "android", BuildConfig.VERSION_NAME))
         val co = SyncCoordinator(
-            engine, m, scope,
+            engine, m, syncScope,
             realtimeFactory = { shop ->
-                RealtimeClient(scope, ::RawWebSocket, RealtimeClient.urlFor(CloudConfig.PRODUCTION), RealtimeClient.channelFor(shop), m.db.deviceId)
+                RealtimeClient(syncScope, ::RawWebSocket, RealtimeClient.urlFor(CloudConfig.PRODUCTION), RealtimeClient.channelFor(shop), m.db.deviceId)
             },
         )
         coordinator = co
@@ -240,7 +282,7 @@ class MakhzanViewModel(private val application: Application) {
     private fun onIncoming(i: IncomingChanges) {
         val st = model?.state?.value ?: return
         for (n in ChangeNotifier.describe(st, i.changes, i.by)) {
-            if (AppForeground.visible) notify(n.oneLine) else AndroidNotifier.change(application, n.title, n.body)
+            if (AppForeground.visible) notify(n.oneLine, cue = SoundCue.Notify) else AndroidNotifier.change(application, n.title, n.body, n.target)
         }
     }
 
@@ -258,6 +300,7 @@ class MakhzanViewModel(private val application: Application) {
     }
 
     fun logout() {
+        cue(SoundCue.Logout)
         coordinator?.stop()
         SyncService.stop(application)
         scope.launch(Dispatchers.IO) {
@@ -312,7 +355,7 @@ class MakhzanViewModel(private val application: Application) {
         val r = ProductFormLogic.validate(form, m.db, editing, m.now(), ::newId, showBuyPrice = m.access.canSeeFinance)
         r.product?.let { p ->
             commit { ProductFormLogic.save(it, p) }
-            notify(if (editing == null) "تمت إضافة الصنف" else "تم تحديث الصنف")
+            notify(if (editing == null) "تمت إضافة الصنف" else "تم تحديث الصنف", cue = if (editing == null) SoundCue.Add else null)
         }
         return r
     }
@@ -322,7 +365,7 @@ class MakhzanViewModel(private val application: Application) {
     fun deleteProduct(p: Product) {
         val m = model ?: return
         commit { DeleteRules.deleteProduct(it, p.id, m.now()) }
-        notify("تم حذف الصنف")
+        notify("تم حذف الصنف", cue = SoundCue.Delete)
     }
 
     // ------------------------------------------------------------ الحركات (بيع/شراء/بنود التريلات)
@@ -339,6 +382,7 @@ class MakhzanViewModel(private val application: Application) {
                     tx.type == com.bakir.makhzan.core.model.TransactionType.Buy -> "تم تسجيل الشراء"
                     else -> "تم تسجيل البيع"
                 },
+                cue = if (editing == null) SoundCue.Add else null,
             )
         }
         return r
@@ -349,7 +393,7 @@ class MakhzanViewModel(private val application: Application) {
     fun deleteTransaction(tx: Transaction) {
         val m = model ?: return
         commit { DeleteRules.deleteTransaction(it, tx.id, m.now()) }
-        notify("تم حذف الحركة")
+        notify("تم حذف الحركة", cue = SoundCue.Delete)
     }
 
     // ------------------------------------------------------------ الزبائن والتسديدات
@@ -358,7 +402,7 @@ class MakhzanViewModel(private val application: Application) {
         val r = CustomerFormLogic.validate(form, m.db, editing, m.now(), ::newId)
         r.customer?.let { c ->
             commitThen({ CustomerFormLogic.save(it, c) }) { onSaved(c) }
-            notify(if (editing == null) "تمت إضافة الزبون" else "تم تحديث الزبون")
+            notify(if (editing == null) "تمت إضافة الزبون" else "تم تحديث الزبون", cue = if (editing == null) SoundCue.Add else null)
         }
         return r
     }
@@ -368,7 +412,7 @@ class MakhzanViewModel(private val application: Application) {
     fun deleteCustomer(c: Customer) {
         val m = model ?: return
         commit { CustomerFormLogic.delete(it, c.id, m.now()) }
-        notify("تم حذف الزبون")
+        notify("تم حذف الزبون", cue = SoundCue.Delete)
     }
 
     fun savePayment(form: PaymentForm, customerId: String, editing: Payment?, onSaved: (Payment) -> Unit = {}): PaymentFormResult {
@@ -376,7 +420,10 @@ class MakhzanViewModel(private val application: Application) {
         val r = PaymentFormLogic.validate(form, customerId, editing, m.now(), ::newId) { m.nextReceiptNo() }
         r.payment?.let { p ->
             commitThen({ PaymentFormLogic.save(it, p) }) { onSaved(p) }
-            notify(if (editing != null) "تم تحديث القيد" else when (p.kind) { PaymentKind.Discount -> "تم تسجيل الخصم"; PaymentKind.Charge -> "تم تسجيل الزيادة"; else -> "تم تسجيل التسديد" })
+            notify(
+                if (editing != null) "تم تحديث القيد" else when (p.kind) { PaymentKind.Discount -> "تم تسجيل الخصم"; PaymentKind.Charge -> "تم تسجيل الزيادة"; else -> "تم تسجيل التسديد" },
+                cue = if (editing == null && p.kind == PaymentKind.Payment) SoundCue.Payment else null,
+            )
         }
         return r
     }
@@ -384,7 +431,7 @@ class MakhzanViewModel(private val application: Application) {
     fun deletePayment(p: Payment) {
         val m = model ?: return
         commit { PaymentFormLogic.delete(it, p.id, m.now()) }
-        notify("تم حذف القيد")
+        notify("تم حذف القيد", cue = SoundCue.Delete)
     }
 
     // ------------------------------------------------------------ التريلات
@@ -393,7 +440,7 @@ class MakhzanViewModel(private val application: Application) {
         val r = TruckFormLogic.validate(form, editing, m.access.canSeeFinance, m.now(), ::newId)
         r.truck?.let { t ->
             commitThen({ TruckFormLogic.save(it, t) }) { onSaved(t) }
-            notify(if (editing == null) "تمت إضافة التريلة — أضف بنودها الآن" else "تم تحديث التريلة")
+            notify(if (editing == null) "تمت إضافة التريلة — أضف بنودها الآن" else "تم تحديث التريلة", cue = if (editing == null) SoundCue.Add else null)
         }
         return r
     }
@@ -411,7 +458,7 @@ class MakhzanViewModel(private val application: Application) {
     fun deleteTruck(t: Truck) {
         val m = model ?: return
         commit { TruckFormLogic.delete(it, t.id, m.now()) }
-        notify("تم حذف التريلة")
+        notify("تم حذف التريلة", cue = SoundCue.Delete)
     }
 
     // ------------------------------------------------------------ الرسائل (وصل، تذكير، كشف حساب)
@@ -485,7 +532,7 @@ class MakhzanViewModel(private val application: Application) {
                 withContext(Dispatchers.IO) {
                     if (r is UserFormResult.Create) cloud.createUser(r.user) else if (r is UserFormResult.Update) cloud.updateUser(r.userId, r.patch)
                 }
-                notify(if (editing == null) "تم إنشاء المستخدم" else "تم تحديث المستخدم")
+                notify(if (editing == null) "تم إنشاء المستخدم" else "تم تحديث المستخدم", cue = if (editing == null) SoundCue.Add else null)
                 loadUsers()
                 null to null
             } catch (e: CloudException) {

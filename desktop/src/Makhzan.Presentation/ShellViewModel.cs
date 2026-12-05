@@ -15,9 +15,11 @@ namespace Makhzan.Presentation;
 public sealed record NavItem(PageId Id, string Title, string Icon, string Hint);
 
 /// <summary>الإطار العام: التنقل بين الصفحات (حسب الصلاحيات) والأزرار السريعة للشراء والبيع والتريلات.</summary>
-public sealed partial class ShellViewModel : ObservableObject, INavigator
+public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisposable
 {
     private readonly AppModel _app;
+    private readonly ISoundPlayer _sounds;
+    private bool _navReady;
     private readonly Workflows _flows;
     private readonly Dictionary<PageId, object> _pages;
     private readonly CustomersViewModel _customers;
@@ -32,10 +34,22 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator
 
     public ShellViewModel(
         AppModel app, IDialogService dialogs, INotificationService notify, AppInfo info, ICloud cloud, SyncCoordinator sync,
-        ILauncher launcher, IUpdateService updates, Func<Task> logout, ISystemNotifier? systemNotifier = null, IStartupService? startup = null)
+        ILauncher launcher, IUpdateService updates, Func<Task> logout, ISystemNotifier? systemNotifier = null, IStartupService? startup = null,
+        ISoundPlayer? sounds = null)
     {
         _app = app;
+        _sounds = sounds ?? NoSounds.Instance;
         Sync = sync;
+        // التحديث اليدوي (F5 أو السحب اللمسي): مزامنة الآن بمؤشر؛ المزامنة اللحظية تبقى تلقائية
+        Refresh = new RefreshController(sync.RefreshAsync, SynchronizationContext.Current);
+        Refresh.Completed += r =>
+        {
+            _sounds.Play(r.IsError ? SoundCue.Error : SoundCue.Synced);
+            if (r.IsError)
+            {
+                notify.Show(r.Text, isError: true);
+            }
+        };
         var messaging = new Messaging(app, launcher);
         _flows = new Workflows(app, dialogs, notify, messaging, launcher, this);
         Update = new UpdateViewModel(updates);
@@ -51,21 +65,31 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator
             [PageId.Customers] = _customers,
             [PageId.Trucks] = _trucks,
             [PageId.Users] = _users,
-            [PageId.More] = new MoreViewModel(app, sync, Update, dialogs, info, logout, startup),
+            [PageId.More] = new MoreViewModel(app, sync, Update, dialogs, info, logout, startup, sounds),
         };
+        // الصفحات المخفية لا تعيد بناء نفسها مع كل تعديل؛ الحالية فقط (RebuildNav يفعّلها)
+        foreach (var page in _pages.Values.OfType<PageViewModel>())
+        {
+            page.IsActive = false;
+        }
+
         RebuildNav();
+        _navReady = true;
         app.Changed += OnAppChanged;
         sync.ChangesReceived += (changes, by) =>
         {
             foreach (var n in ChangeNotifier.Describe(app, changes, by))
             {
-                notify.Show(n.OneLine);
-                systemNotifier?.Notify(n.Title, n.Body);
+                notify.Show(n.OneLine, cue: SoundCue.Notify);
+                systemNotifier?.Notify(n.Title, n.Body, n.Target);
             }
         };
     }
 
     public SyncCoordinator Sync { get; }
+
+    /// <summary>التحديث اليدوي (مؤشر السحب وF5).</summary>
+    public RefreshController Refresh { get; }
 
     public UpdateViewModel Update { get; }
 
@@ -142,7 +166,24 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator
             return;
         }
 
-        CurrentPage = _pages[value.Id];
+        // الصفحة السابقة تُخفى (لا تعيد البناء مع التعديلات) والجديدة تُفعَّل فتُحدَّث إن تغيّرت بياناتها وهي مخفية، قبل ظهورها
+        var next = _pages[value.Id];
+        if (CurrentPage is PageViewModel previous && !ReferenceEquals(previous, next))
+        {
+            previous.IsActive = false;
+        }
+
+        if (next is PageViewModel nextPage)
+        {
+            nextPage.IsActive = true;
+        }
+
+        CurrentPage = next;
+        if (_navReady)
+        {
+            _sounds.Play(SoundCue.Tab);
+        }
+
         if (value.Id == PageId.Users && !_users.Loaded)
         {
             _ = _users.LoadAsync();
@@ -170,6 +211,57 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator
     {
         GoTo(PageId.Trucks);
         _trucks.OpenById(truckId);
+    }
+
+    /// <summary>نقر إشعار: يفتح الصفحة المعنية (إن كانت مسموحة لهذا المستخدم وما زال السجل موجوداً).</summary>
+    public void OpenNotice(string? key)
+    {
+        if (NoticeTarget.Parse(key) is not { } t)
+        {
+            return;
+        }
+
+        switch (t.Kind)
+        {
+            case NoticeTarget.CustomerKind when _app.Access.CanViewCustomers && _app.FindCustomer(t.Id) is not null:
+                OpenCustomer(t.Id);
+                break;
+            case NoticeTarget.TruckKind when _app.Access.CanViewTrucks && _app.FindTruck(t.Id) is not null:
+                OpenTruck(t.Id);
+                break;
+            case NoticeTarget.TransactionsKind:
+                GoTo(PageId.Transactions);
+                break;
+            case NoticeTarget.InventoryKind:
+                GoTo(PageId.Inventory);
+                break;
+            case NoticeTarget.CustomersKind:
+                GoTo(PageId.Customers);
+                break;
+            case NoticeTarget.TrucksKind:
+                GoTo(PageId.Trucks);
+                break;
+        }
+    }
+
+    /// <summary>تحديث الآن (F5 / Ctrl+R / السحب اللمسي): مزامنة واحدة بمؤشر وصوت.</summary>
+    [RelayCommand]
+    private void RefreshNow()
+    {
+        if (Refresh.Refresh())
+        {
+            _sounds.Play(SoundCue.Refresh);
+        }
+    }
+
+    /// <summary>يوقف اشتراك الصفحات في تغييرات البيانات (عند تسجيل الخروج واستبدال الإطار).</summary>
+    public void Dispose()
+    {
+        _app.Changed -= OnAppChanged;
+        foreach (var page in _pages.Values.OfType<IDisposable>())
+        {
+            page.Dispose();
+        }
     }
 
     /// <summary>اختصار لوحة المفاتيح Ctrl+رقم: الصفحة رقم n في القائمة الحالية.</summary>

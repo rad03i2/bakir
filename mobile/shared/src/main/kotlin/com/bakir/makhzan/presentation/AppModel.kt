@@ -10,6 +10,8 @@ import com.bakir.makhzan.core.logic.CustomerAccount
 import com.bakir.makhzan.core.logic.CustomerAccounts
 import com.bakir.makhzan.core.logic.InventoryCalculator
 import com.bakir.makhzan.core.logic.InventoryReport
+import com.bakir.makhzan.core.logic.TrailerReport
+import com.bakir.makhzan.core.logic.TrailerReports
 import com.bakir.makhzan.core.model.Database
 import com.bakir.makhzan.core.model.Money
 import com.bakir.makhzan.core.model.Customer
@@ -61,6 +63,27 @@ data class AppState(val db: Database, val report: InventoryReport, val access: A
     /** حسابات الزبائن (تُحسب عند أول طلب فقط لأنها أثقل من تقرير المخزن). */
     val accounts: Map<String, CustomerAccount> by lazy { CustomerAccounts.computeAll(db, today).associateBy { it.customerId } }
 
+    /**
+     * يحسب مسبقاً المشتقات الثقيلة التي تحتاجها الشاشات (حسابات الزبائن وتقارير التريلات) فيُستدعى من خيط خلفي
+     * قبل نشر الحالة للواجهة؛ فلا يُحسب شيء منها أثناء الرسم على الخيط الرئيسي. آمن لاستدعائه أكثر من مرة ومن عدة خيوط.
+     */
+    fun warm(): AppState {
+        accounts
+        trailerReports
+        dashboard
+        debtStats
+        return this
+    }
+
+    /** لوحة الرئيسية (مؤشرات ورسوم) لهذه الحالة. */
+    val dashboard: DashboardData by lazy { DashboardBuilder.build(this, today) }
+
+    /** إحصاءات الديون في الرئيسية (null لمن لا يرى الزبائن). */
+    val debtStats: CustomerStats? by lazy { if (access.canViewCustomers) CustomerList.stats(db, accounts, today) else null }
+
+    /** تقارير التريلات (FIFO: أثقل ما في الشاشات) تُحسب مرة لكل حالة لا عند كل ضغطة بحث. */
+    val trailerReports: List<TrailerReport> by lazy { TrailerReports.compute(db, today) }
+
     companion object {
         fun of(db: Database, access: Access = Access.NONE, today: LocalDate = LocalDate.now()) =
             AppState(db, InventoryCalculator.compute(db), access, today)
@@ -79,7 +102,11 @@ class AppModel(
     val syncState: SyncState = SyncState(),
     private val syncStore: SyncStateStore? = null,
 ) : SyncHost {
+    /** قفل البيانات: التعديلات والحفظ (ثقيل: تسلسل JSON + fsync). لا تلمسه الواجهة أبداً. */
     private val lock = Any()
+
+    /** قفل خفيف لطوابع الوقت وحدها: الواجهة تطلب [now] عند كل حفظ نموذج، فلا ينبغي أن تنتظر حفظاً جارياً في الخلفية. */
+    private val stampLock = Any()
     private var offset = 0L
     private var lastStamp = 0L
     private val _state = MutableStateFlow(AppState.of(initial, Access(syncState.me), clock.today()))
@@ -91,7 +118,7 @@ class AppModel(
     val me: MeInfo? get() = access.me
 
     /** طابع تعديل جديد: وقت الجهاز + فرق ساعة الخادم، ويزداد دائماً. */
-    fun now(): Long = synchronized(lock) {
+    fun now(): Long = synchronized(stampLock) {
         lastStamp = maxOf(clock.nowMs() + offset, lastStamp + 1)
         lastStamp
     }
@@ -147,7 +174,7 @@ class AppModel(
     }
 
     override fun setClockOffset(offsetMs: Long) {
-        synchronized(lock) { offset = offsetMs }
+        synchronized(stampLock) { offset = offsetMs }
     }
 
     override fun setMe(identity: MeInfo) {

@@ -43,7 +43,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         var editor = new TransactionEditorViewModel(app, type, productId, editing: null, customerId);
         if (await dialogs.ShowEditorAsync(editor).ConfigureAwait(true))
         {
-            notify.Show(type == TransactionType.Buy ? "تم تسجيل الشراء" : "تم تسجيل البيع");
+            notify.Show(type == TransactionType.Buy ? "تم تسجيل الشراء" : "تم تسجيل البيع", cue: SoundCue.Add);
             if (editor.OpenReceiptAfterSave && editor.Saved is { } tx)
             {
                 await ShowSaleReceiptAsync(tx).ConfigureAwait(true);
@@ -96,7 +96,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         {
             Transactions = [.. db.Transactions.Select(t => t.Id == tx.Id ? gone with { UpdatedAt = app.Now } : t)],
         }).ConfigureAwait(true);
-        notify.Show("تم حذف الحركة");
+        notify.Show("تم حذف الحركة", cue: SoundCue.Delete);
     }
 
     // ------------------------------------------------------------------------------------------ الأصناف
@@ -109,7 +109,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
 
         if (await dialogs.ShowEditorAsync(new ProductEditorViewModel(app, editing: null)).ConfigureAwait(true))
         {
-            notify.Show("تمت إضافة الصنف");
+            notify.Show("تمت إضافة الصنف", cue: SoundCue.Add);
         }
     }
 
@@ -148,7 +148,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         {
             Products = [.. db.Products.Select(x => x.Id == p.Id ? x with { Deleted = true, UpdatedAt = app.Now } : x)],
         }).ConfigureAwait(true);
-        notify.Show("تم حذف الصنف");
+        notify.Show("تم حذف الصنف", cue: SoundCue.Delete);
     }
 
     // ------------------------------------------------------------------------------------------ الزبائن
@@ -162,7 +162,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         var editor = new CustomerEditorViewModel(app, editing: null);
         if (await dialogs.ShowEditorAsync(editor).ConfigureAwait(true))
         {
-            notify.Show("تمت إضافة الزبون");
+            notify.Show("تمت إضافة الزبون", cue: SoundCue.Add);
             if (openAfter && editor.Saved is { } c)
             {
                 navigator.OpenCustomer(c.Id);
@@ -206,7 +206,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         {
             Customers = [.. db.Customers.Select(x => x.Id == c.Id ? x with { Deleted = true, UpdatedAt = app.Now } : x)],
         }).ConfigureAwait(true);
-        notify.Show("تم حذف الزبون");
+        notify.Show("تم حذف الزبون", cue: SoundCue.Delete);
         return true;
     }
 
@@ -221,7 +221,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         var editor = new PaymentEditorViewModel(app, c, kind, editing: null);
         if (await dialogs.ShowEditorAsync(editor).ConfigureAwait(true))
         {
-            notify.Show(editor.Saved?.Kind switch { PaymentKind.Discount => "تم تسجيل الخصم", PaymentKind.Charge => "تم تسجيل الزيادة", _ => "تم تسجيل التسديد" });
+            notify.Show(editor.Saved?.Kind switch { PaymentKind.Discount => "تم تسجيل الخصم", PaymentKind.Charge => "تم تسجيل الزيادة", _ => "تم تسجيل التسديد" }, cue: editor.Saved?.Kind is null or PaymentKind.Payment ? SoundCue.Payment : null);
             if (editor.Saved is { } p && p.Kind == PaymentKind.Payment && Core.Logic.Phone.Normalize(c.Phone).Length > 0 && app.Access.CanSendReminders)
             {
                 await ShowPaymentReceiptAsync(p).ConfigureAwait(true);
@@ -258,7 +258,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         {
             Payments = [.. db.Payments.Select(x => x.Id == p.Id ? x with { Deleted = true, UpdatedAt = app.Now } : x)],
         }).ConfigureAwait(true);
-        notify.Show("تم حذف القيد");
+        notify.Show("تم حذف القيد", cue: SoundCue.Delete);
     }
 
     // ------------------------------------------------------------------------------------------ التريلات
@@ -272,7 +272,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         var editor = new TruckEditorViewModel(app, editing: null);
         if (await dialogs.ShowEditorAsync(editor).ConfigureAwait(true) && editor.Saved is { } t)
         {
-            notify.Show("تمت إضافة التريلة — أضف بنودها الآن");
+            notify.Show("تمت إضافة التريلة — أضف بنودها الآن", cue: SoundCue.Add);
             navigator.OpenTruck(t.Id); // تفتح تفاصيلها لإضافة البنود فوراً
         }
     }
@@ -330,7 +330,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         {
             Trucks = [.. db.Trucks.Select(x => x.Id == t.Id ? x with { Deleted = true, UpdatedAt = app.Now } : x)],
         }).ConfigureAwait(true);
-        notify.Show("تم حذف التريلة");
+        notify.Show("تم حذف التريلة", cue: SoundCue.Delete);
         return true;
     }
 
@@ -350,7 +350,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
 
         if (await dialogs.ShowEditorAsync(new TransactionEditorViewModel(app, TransactionType.Buy, null, editing: null, truck: t)).ConfigureAwait(true))
         {
-            notify.Show("أُضيف البند وزاد المخزون");
+            notify.Show("أُضيف البند وزاد المخزون", cue: SoundCue.Add);
         }
     }
 

@@ -59,6 +59,44 @@ public class InteractionTests
     }
 
     [AvaloniaFact]
+    public async Task Clicking_a_button_plays_the_tap_sound_and_dialogs_open_and_close_with_sounds()
+    {
+        using var h = await Harness.OpenAsync();
+        h.Sounds.Played.Clear();
+
+        var refresh = h.Window.GetVisualDescendants().OfType<Button>().First(b => b.Name == "RefreshButton");
+        await Click(h, refresh);
+        Assert.Contains(SoundCue.Tap, h.Sounds.Played);
+        Assert.Contains(SoundCue.Refresh, h.Sounds.Played);
+        await h.SettleAsync(1400); // يبقى المؤشر حداً أدنى ثم تُعلن النتيجة
+        Assert.Contains(SoundCue.Synced, h.Sounds.Played);
+
+        h.Sounds.Played.Clear();
+        await Press(h, PhysicalKey.P, RawInputModifiers.Control);
+        Assert.Contains(SoundCue.Open, h.Sounds.Played);
+        await Press(h, PhysicalKey.Escape);
+        Assert.Contains(SoundCue.Close, h.Sounds.Played);
+    }
+
+    [AvaloniaFact]
+    public async Task F5_refreshes_with_a_start_sound_and_the_sounds_switch_in_more_turns_sounds_off()
+    {
+        using var h = await Harness.OpenAsync();
+        h.Sounds.Played.Clear();
+        await Press(h, PhysicalKey.F5);
+        Assert.Contains(SoundCue.Refresh, h.Sounds.Played);
+        await h.SettleAsync(1400);
+        Assert.False(h.Main.Shell!.Refresh.Refreshing);
+
+        await h.GoAsync(PageId.More);
+        var toggle = h.Window.GetVisualDescendants().OfType<ToggleSwitch>().First(t => t.IsEffectivelyVisible);
+        Assert.True(toggle.IsChecked);
+        await Click(h, toggle);
+        Assert.False(h.Sounds.Enabled);
+        Assert.False(toggle.IsChecked);
+    }
+
+    [AvaloniaFact]
     public async Task Ctrl_digits_switch_pages()
     {
         using var h = await Harness.OpenAsync();

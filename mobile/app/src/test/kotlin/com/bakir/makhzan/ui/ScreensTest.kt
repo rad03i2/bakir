@@ -130,7 +130,7 @@ class ScreensTest {
     private val noTransactions = TransactionsActions({}, {})
     private val noCustomers = CustomerActions({}, {}, {}, {}, {})
     private val noDetail = CustomerDetailActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {})
-    private val noMore = MoreActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    private val noMore = MoreActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
     @Composable
     private fun Host(dark: Boolean = false, content: @Composable () -> Unit) = MakhzanTheme(dark = dark) {

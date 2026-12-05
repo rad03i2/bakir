@@ -37,13 +37,13 @@ public sealed partial class TransactionsViewModel : PageViewModel
         Refresh();
     }
 
-    public ObservableCollection<TransactionItem> Items { get; } = [];
+    public BulkObservableCollection<TransactionItem> Items { get; } = [];
 
     /// <summary>الحركات مجمّعة حسب اليوم (الأحدث أولاً).</summary>
-    public ObservableCollection<TransactionGroup> Groups { get; } = [];
+    public BulkObservableCollection<TransactionGroup> Groups { get; } = [];
 
     /// <summary>قائمة مسطّحة للعرض المُفرَّغ (virtualized): رأس كل يوم (<see cref="TransactionGroup"/>) يتبعه حركاته (<see cref="TransactionItem"/>).</summary>
-    public ObservableCollection<object> Flat { get; } = [];
+    public BulkObservableCollection<object> Flat { get; } = [];
 
     public ObservableCollection<ProductFilterItem> ProductFilters { get; } = [];
 
@@ -115,23 +115,11 @@ public sealed partial class TransactionsViewModel : PageViewModel
             var filter = new TransactionFilter(Type, Product?.Id, Search);
             var list = TransactionList.Filter(_app.Db, filter, _app.Access.CanSeeFinance);
 
-            Items.Clear();
-            foreach (var i in list)
-            {
-                Items.Add(i);
-            }
+            Items.ReplaceAll(list);
 
-            Groups.Clear();
-            Flat.Clear();
-            foreach (var g in TransactionList.Groups(_app.Db, filter, _app.Clock.Today, _app.Access.CanSeeFinance))
-            {
-                Groups.Add(g);
-                Flat.Add(g);
-                foreach (var item in g.Items)
-                {
-                    Flat.Add(item);
-                }
-            }
+            var groups = TransactionList.Groups(_app.Db, filter, _app.Clock.Today, _app.Access.CanSeeFinance).ToList();
+            Groups.ReplaceAll(groups);
+            Flat.ReplaceAll(groups.SelectMany(g => new object[] { g }.Concat(g.Items)));
 
             HasItems = Items.Count > 0;
             Summary = TransactionList.Summary(list, App.Currency);

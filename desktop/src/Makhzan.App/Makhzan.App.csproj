@@ -22,6 +22,8 @@
     <!-- الخط والشعار يُضمَّنان داخل الملف التنفيذي -->
     <AvaloniaResource Include="Assets\Fonts\*.ttf" />
     <AvaloniaResource Include="Assets\logo.png" />
+    <!-- أصوات التطبيق (مولَّدة بـ design/sounds/generate.py) تُضمَّن وتُشغَّل من الذاكرة -->
+    <AvaloniaResource Include="Assets\Sounds\*.wav" />
     <InternalsVisibleTo Include="Makhzan.App.Tests" />
   </ItemGroup>
 

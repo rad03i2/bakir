@@ -71,6 +71,7 @@ import com.bakir.makhzan.ui.components.ProductAvatar
 import com.bakir.makhzan.ui.components.SegmentedControl
 import com.bakir.makhzan.ui.components.hexColor
 import com.bakir.makhzan.ui.components.pressable
+import com.bakir.makhzan.ui.components.tapSounds
 import com.bakir.makhzan.ui.theme.Mk
 import com.bakir.makhzan.ui.theme.Ph
 import java.time.Instant
@@ -96,7 +97,7 @@ internal fun EditorSheet(
             Box(Modifier.padding(top = 12.dp, bottom = 4.dp).width(44.dp).height(5.dp).clip(CircleShape).background(c.outline))
         },
     ) {
-        Column(Modifier.navigationBarsPadding().imePadding()) {
+        Column(Modifier.navigationBarsPadding().imePadding().tapSounds()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.headlineSmall, color = c.ink)
@@ -401,6 +402,7 @@ internal fun DateField(value: java.time.LocalDate, onChange: (java.time.LocalDat
         val ps = rememberDatePickerState(initialSelectedDateMillis = value.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
         DatePickerDialog(
             onDismissRequest = { pick = false },
+            modifier = Modifier.tapSounds(),
             confirmButton = {
                 TextButton(onClick = {
                     ps.selectedDateMillis?.let { ms -> onChange(Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()) }
@@ -430,6 +432,7 @@ internal fun OptionalDateField(
         val ps = rememberDatePickerState(initialSelectedDateMillis = start.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
         DatePickerDialog(
             onDismissRequest = { pick = false },
+            modifier = Modifier.tapSounds(),
             confirmButton = {
                 TextButton(onClick = {
                     ps.selectedDateMillis?.let { ms -> onChange(Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()) }

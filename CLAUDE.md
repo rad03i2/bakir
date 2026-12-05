@@ -9,7 +9,7 @@ spec/      المتجهات الذهبية (vectors.json) + generate.js — مص
 desktop/   حل .NET:  Core (منطق) ← Presentation (ViewModels) ← App (Avalonia)  + tests/ (Core, Presentation, App.Tests)
 mobile/    Gradle:  :shared (منطق + عرض بلغة Kotlin نقية) ← :app (Compose)
 supabase/  الباكند السحابي: migrations (SQL) + دوال Edge (Deno) + اختبارات + AGENT_PROMPT.md — عقد الـAPI في supabase/README.md
-design/    أصول التصميم المشتركة: خط IBM Plex Sans Arabic + أيقونات Phosphor — build-assets.py يولّد ملفات التطبيقين
+design/    أصول التصميم المشتركة: خط IBM Plex Sans Arabic + أيقونات Phosphor — build-assets.py يولّد ملفات التطبيقين؛ sounds/generate.py يولّد أصوات التطبيقين
 tools/     montage.py — يضمّ لقطات الشاشة جنباً إلى جنب للمراجعة البصرية
 scripts/   test-all.sh و release.sh
 legacy/    النسخة الأولى المختلطة (ويب + Go/WebView) — للمرجع فقط؛ spec/generate.js يستعمل web/js/core.js منها
@@ -31,12 +31,14 @@ releases/  ملفات exe و APK الجاهزة + SHA256SUMS.txt
 ./scripts/publish-release.sh "ملاحظات"   # ينشر Release على GitHub ليظهر التحديث في التطبيقين (يلزم gh)
 dotnet test desktop/Makhzan.sln  # C# فقط (تشمل اختبارات الواجهة وتلتقط صوراً)
 (cd mobile && ./gradlew :shared:test :app:testDebugUnitTest)   # Kotlin فقط
-python3 design/build-assets.py   # يعيد توليد الخط والأيقونات للتطبيقين (يحتاج npm مرة واحدة داخل design/)
+python3 design/build-assets.py   # يعيد توليد الخط والأيقونات للتطبيقين (يحتاج npm مرة واحدة داخل design/؛ يعيد كتابة ملفات الخط بتغيّر ثنائي لا معنى له: ارجع عنه بـ git checkout إن لم تُغيّر الخط)
+python3 design/sounds/generate.py # يولّد 18 صوتاً (numpy فقط) إلى design/sounds/wav ثم ينسخها إلى أندرويد (res/raw/snd_*.wav) وويندوز (Assets/Sounds)
+python3 tools/gen-baseline-prof.py # بعد ./gradlew :app:assembleRelease: يعيد توليد mobile/app/src/main/baseline-prof.txt بقواعد صريحة لكل صفوف التطبيق (الأنماط العامة com/bakir/** لا تتوسع في AGP هذا)
 supabase/tests/run_local.sh      # الباكند: الهجرات مرتين + 117 فحص SQL + setup_all + الصيانة + اختبار دخاني على محاكي (PostgreSQL محلي + deno)
 supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql بعد أي تعديل على migrations/
 ```
 متطلبات: .NET 10 SDK، JDK 17+، Android SDK (`ANDROID_HOME`، منصة 36 وbuild-tools 35)، node.
-الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.6.0؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
+الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.7.0؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
 
 ## الإصدار والنشر (ليظهر «تحديث التطبيق» في التطبيقين)
 1. ارفع الرقم في مكانيه (ملف `desktop/Directory.Build.props` و`mobile/app/build.gradle.kts`) وحدّث `RELEASE_NOTES.md` (نص الإصدار الذي يظهر على GitHub) وشغّل `./scripts/test-all.sh`.
@@ -98,6 +100,24 @@ supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql ب
   (جُرّب على PostgreSQL: يصل `extra` لمن لا يملك `finance.view` ولا يُمسح عند دفع نسخة قديمة لا تعرفه). تاريخ بنود التريلة يتبع تاريخ شراءها (يُنقل معها عند تعديله).
 - المتجهات الذهبية `trailers`: الحالة `excel-real` هي كتل العميل الفعلية الثلاث (مشتريات 5,519,120 / 5,485,720 / 5,523,304) ويفحص `generate.js` مطابقتها لأرقام إكسل قبل الكتابة؛ ثم حالة بإيجار ومصروفات وإغلاق يدوي، وحالة حدّية للترتيب والتوزيع.
 - بلا `finance.view` لا تُعرض مبالغ التريلة أبداً (الكميات والتواريخ فقط). الواجهة تقول «تريلة» بدل «شاحنة» (مصطلح العميل)؛ أسماء الشيفرة والجداول ما زالت `truck`.
+
+## السلاسة والأصوات والتحديث اليدوي والإشعارات (0.7.0)
+طلب العميل: تسريع التطبيقين (أندرويد خصوصاً: «عدم السلاسة»)، وإزالة حركة الأرقام المتصاعدة، وسحب الشاشة للتحديث، وأصوات رسمية لكل شيء، وإشعارات أفضل. **لم يُجرَّب شيء من هذا على جهاز حقيقي** (لا أصوات مسموعة ولا قياس سلاسة).
+- **أندرويد — أسباب التقطيع التي أُزيلت** (لا تُعدها): المزامنة كانت تجري على `Dispatchers.Main` (دمج + `AppState.of` + حفظ JSON مع fsync) ← `MakhzanViewModel.syncScope` على IO؛ `AppModel.now()` كان يشارك قفل الحفظ الثقيل مع خيط الواجهة ← `stampLock` مستقل؛
+  مشتقات ثقيلة تُحسب أثناء التركيب (`accounts`، `TrailerReports.compute` في كل ضغطة بحث، لوحة الرئيسية) ← تُحسب مرة لكل حالة وتُسخَّن في الخلفية قبل النشر (`AppState.warm()` عبر `collectLatest` في الـViewModel، والشاشات تقرأ `state.dashboard/debtStats/trailerReports`)؛
+  أنيميشن تُقرأ في التركيب (عدّاد `countUp`، `LevelBar`، `WeekBars`، الدونات) ← حُذفت؛
+  بطاقة بصفوف كثيرة كانت عنصر LazyColumn واحداً (Column) فيُركَّب كل ما فيها دفعة واحدة (كشف حساب زبون بمئات القيود، يوم بعشرات الحركات) ← `cardRows` في `ui/components/LazyCards.kt`: كل صف عنصر Lazy والبطاقة تُرسم على شرائح (القائمة بلا `spacedBy`، والتباعد padding لكل عنصر)؛ `AnimatedContent` بانزلاق يعيد قياس شاشتين ← تلاشٍ 120ms. ملف `baseline-prof.txt` مولَّد (تُعاد توليده بعد إضافة صفوف كثيرة). R8 يبقى مُعطَّلاً (لا جهاز لتجربة الإصدار المُصغَّر).
+- **ويندوز — أسباب البطء التي أُزيلت**: كل صفحات `PageViewModel` (8 + تفاصيل) كانت تعيد بناء قوائمها مع كل `AppModel.Changed` ولو مخفية، وصفحات التفاصيل المفتوحة (زبون/تريلة) تبقى مشتركة إلى الأبد (تسرّب يتراكم مع الاستعمال)
+  ← `PageViewModel.IsActive` (المخفية «متّسخة» وتُبنى عند فتحها) و`Dispose()` عند إغلاق التفاصيل واستبدال الإطار؛ `BulkObservableCollection.ReplaceAll` (إشعار Reset واحد بدل إشعار لكل صف)؛ `AppModel.Now` بقفل مستقل؛ `PersistAsync` على `Task.Run` (التسلسل والنسخة اليومية كانتا على خيط الواجهة).
+  قياس على 20 ألف حركة: معالجة تعديل واحد 40ms ← 4ms.
+- **التحديث اليدوي** (`RefreshController` + `RefreshResult` في Kotlin وC# بالنصوص نفسها): مزامنة واحدة في كل مرة، المؤشر 0.7s حداً أدنى. أندرويد `PullToRefreshBox` حول محتوى `MainScaffold` كله (يعمل مع كل قائمة)؛ ويندوز زر `RefreshButton` + `F5`/`Ctrl+R` (بلا سحب لمسي: جُرّب `RefreshContainer` لكن لا يمكن اختبار تعارضه مع التمرير اللمسي على لينكس فأُزيل). للضرورة فقط: المزامنة اللحظية تبقى تلقائية.
+- **الأصوات**: المصدر `design/sounds/generate.py` (توليف برمجي بمفتاح ري ماجور، 48kHz/16bit أحادي، ذروات −13…−3.5dBFS). `SoundCue` (مفتاح، أولوية، مدة، مستوى) **متطابق في Kotlin وC#** ويفحصه اختبار (الأسماء/المدد مقابل ملفات WAV ومقابل `Sounds.kt`). `SoundGate`: يمنع تكرار الصوت نفسه خلال 35ms، وفي وضع «حصري» (ويندوز) لا تقطع النقرة صوتاً أهم لم ينتهِ.
+  - أندرويد: `UiSounds` (SoundPool، USAGE_ASSISTANCE_SONIFICATION: يصمت في الوضع الصامت) في `MakhzanApplication.sounds`. **خطّاف شامل للنقر** `Modifier.tapSounds()` على جذر النافذة (وداخل كل ورقة سفلية/حوار لأنها نوافذ منفصلة): يراقب الرفع «المستهلَك» بلا تحريك أكثر من حد اللمس فيعمّ كل زر وبطاقة دون تعديل مواضع النقر (مُختبَر في `TapSoundsTest`).
+    الصوت الأدق (تبويب/اختيار/مفتاح) عبر `LocalTapCue.current.next(SoundCue.X)` داخل معالج النقرة. نتائج العمليات عبر `vm.notify(text, isError, cue)`؛ فتح/إغلاق النوافذ من تغيّر `overlay`؛ دخول/خروج `vm.cue(...)`.
+  - ويندوز: `WinSoundPlayer` (winmm `PlaySound` من ذاكرة غير مُدارة، WAV مضمَّن `Assets/Sounds`، لا يفعل شيئاً على غير ويندوز)، تفضيل الكتم في `ui.json` (`UiPrefs`)، خطّاف `Button.ClickEvent` على النافذة (RadioButton=اختيار، ToggleButton=تشغيل/إيقاف، غيره نقرة)، صوت التبويب في `ShellViewModel`، وفتح/إغلاق/تحذير الحوارات في `DialogHost`، والنتائج عبر `INotificationService.Show(msg, isError, cue)`.
+  - **تعديل صوت أو مدته**: عدّل `generate.py` وشغّله ثم حدّث `SoundCue` في Kotlin وC# (يفشل الاختبار إن اختلفت المدة أو القيم).
+- **الإشعارات**: `ChangeNotice.Target`/`NoticeTarget` (customer:id، truck:id، transactions، inventory، customers، trucks؛ فارغ = الرئيسية) متطابق في اللغتين. أندرويد: قناة `changes_v2` بصوت `snd_notify` (صوت القناة يتثبّت عند إنشائها لذا الاسم الجديد، والقديمة `changes` تُحذف)، مجموعة + ملخص (`GROUP_ALERT_CHILDREN` فالصوت للأبناء فقط)، النقر يفتح الصفحة (`EXTRA_TARGET` ← `vm.openTarget`)، وتُمسح عند فتح التطبيق.
+  ويندوز: `PopupNotifier` بالنقر يستدعي `ShellViewModel.OpenNotice(key)`.
 
 ## قواعد البيانات
 - لا يُخزَّن أي رقم مشتق (المتوفر، الأرباح...): يُحسب من الحركات.

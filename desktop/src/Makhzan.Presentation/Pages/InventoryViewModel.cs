@@ -41,7 +41,7 @@ public sealed partial class InventoryViewModel : PageViewModel
         Refresh();
     }
 
-    public ObservableCollection<InventoryRowItem> Rows { get; } = [];
+    public BulkObservableCollection<InventoryRowItem> Rows { get; } = [];
 
     public bool IsAll
     {
@@ -96,11 +96,7 @@ public sealed partial class InventoryViewModel : PageViewModel
     protected override void Refresh()
     {
         var report = _app.Report;
-        Rows.Clear();
-        foreach (var r in InventoryList.Rows(report, Search, Filter))
-        {
-            Rows.Add(new InventoryRowItem(r));
-        }
+        Rows.ReplaceAll(InventoryList.Rows(report, Search, Filter).Select(r => new InventoryRowItem(r)));
 
         var t = report.Totals;
         Totals = new InventoryTotalsView(

@@ -2,7 +2,6 @@ package com.bakir.makhzan.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -34,7 +33,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -60,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.LocalIndication
 import com.bakir.makhzan.presentation.Display
+import com.bakir.makhzan.presentation.SoundCue
 import com.bakir.makhzan.ui.theme.Mk
 import com.bakir.makhzan.ui.theme.Motion
 import com.bakir.makhzan.ui.theme.Ph
@@ -161,23 +160,6 @@ fun NumText(
     )
 }
 
-private val lastShown = HashMap<String, Float>()
-
-/**
- * عدّاد متصاعد للأرقام الكبيرة: يبدأ من آخر قيمة عُرضت (أو الصفر) ويصل للقيمة الحالية.
- * عند الاكتمال يُعرض الرقم الدقيق (لا تقريب Float).
- */
-@Composable
-fun countUp(key: String, target: BigDecimal): String {
-    val targetF = target.toFloat()
-    val anim = remember(key) { Animatable(lastShown[key] ?: 0f) }
-    LaunchedEffect(key, targetF) {
-        anim.animateTo(targetF, Motion.slow())
-        lastShown[key] = targetF
-    }
-    return if (anim.value == targetF) Display.num(target) else Display.num(BigDecimal(anim.value.toDouble()))
-}
-
 // ---------------------------------------------------------------- صورة رمزية للصنف
 @Composable
 fun ProductAvatar(initial: String, colorHex: String, modifier: Modifier = Modifier, size: Dp = 48.dp) {
@@ -202,9 +184,9 @@ fun hexColor(hex: String): Color = try {
 // ---------------------------------------------------------------- شريط مستوى
 @Composable
 fun LevelBar(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 8.dp, track: Color = Mk.c.surfaceAlt) {
-    val f by animateFloatAsState(fraction.coerceIn(0f, 1f), Motion.slow(), label = "level")
+    // بلا أنيميشن: كل صف في قائمة المخزن يحوي شريطاً، وتحريكها كان يعيد التركيب كل إطار أثناء التمرير
     Box(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(50)).background(track)) {
-        Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(50)).background(color))
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(color))
     }
 }
 
@@ -219,6 +201,7 @@ fun <T> SegmentedControl(
     thumbContent: ((T) -> Color)? = null,
 ) {
     val c = Mk.c
+    val tapCue = LocalTapCue.current
     val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
     BoxWithConstraints(modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(c.surfaceAlt).padding(4.dp)) {
         val segment = maxWidth / options.size
@@ -229,7 +212,7 @@ fun <T> SegmentedControl(
             options.forEachIndexed { i, (value, label) ->
                 val on = i == index
                 val fg by animateColorAsState(if (on) (thumbContent?.invoke(selected) ?: Color.White) else c.inkSoft, Motion.fast(), label = "segText")
-                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).clickable { onSelect(value) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).clickable { tapCue.next(SoundCue.Select); onSelect(value) }, contentAlignment = Alignment.Center) {
                     Text(label, color = fg, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -241,12 +224,13 @@ fun <T> SegmentedControl(
 @Composable
 fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, count: Int? = null) {
     val c = Mk.c
+    val tapCue = LocalTapCue.current
     val bg by animateColorAsState(if (selected) c.brand else c.surface, Motion.fast(), label = "pillBg")
     val fg by animateColorAsState(if (selected) (if (c.dark) Color(0xFF04201C) else Color.White) else c.inkSoft, Motion.fast(), label = "pillFg")
     val shape = RoundedCornerShape(50)
     Row(
         modifier.clip(shape).background(bg).border(1.dp, if (selected) Color.Transparent else c.outline, shape)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+            .clickable { tapCue.next(SoundCue.Select); onClick() }.padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(label, color = fg, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)

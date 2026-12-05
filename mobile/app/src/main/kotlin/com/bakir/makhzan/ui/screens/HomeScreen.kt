@@ -67,7 +67,6 @@ import com.bakir.makhzan.ui.components.SectionHeader
 import com.bakir.makhzan.ui.components.SurfaceCard
 import com.bakir.makhzan.ui.components.TransactionRow
 import com.bakir.makhzan.ui.components.WeekBars
-import com.bakir.makhzan.ui.components.countUp
 import com.bakir.makhzan.ui.components.hexColor
 import com.bakir.makhzan.ui.components.pressable
 import com.bakir.makhzan.ui.theme.Mk
@@ -92,9 +91,11 @@ private val HPad = 18.dp
 
 @Composable
 fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState(), sync: SyncUi = SyncUi()) {
-    val data = remember(state, today) { DashboardBuilder.build(state, today) }
+    // محسوبة مسبقاً في الخلفية (AppState.warm)؛ تُحسب هنا فقط إن اختلف «اليوم» عن يوم إنشاء الحالة
+    val fresh = today == state.today
+    val data = remember(state, today) { if (fresh) state.dashboard else DashboardBuilder.build(state, today) }
     val finance = state.access.canSeeFinance
-    val debts = remember(state, today) { if (state.access.canViewCustomers) CustomerList.stats(state.db, state.accounts, today) else null }
+    val debts = remember(state, today) { if (fresh) state.debtStats else if (state.access.canViewCustomers) CustomerList.stats(state.db, state.accounts, today) else null }
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item { HomeHeader(state.shopName, today, actions.onOpenSettings, sync) }
         if (!data.hasProducts) {
@@ -168,7 +169,7 @@ private fun HeroCard(data: DashboardData, state: AppState, modifier: Modifier = 
                 }
             }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumText(countUp("hero", t.stockValue), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+                NumText(Display.num(t.stockValue), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
                 Text(state.currency, color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 9.dp))
             }
             Row(
@@ -238,13 +239,13 @@ private fun QuickAction(label: String, @DrawableRes icon: Int, tint: Color, soft
 private fun StatRow(state: AppState, modifier: Modifier = Modifier) {
     val t = state.report.totals
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StatCard("الرصيد", t.balance, Display.sign(t.balance), Ph.Wallet, "المبيعات − الشراء", state.currency, "balance", Modifier.weight(1f))
-        StatCard("الربح الفعلي", t.profit, Display.sign(t.profit), if (t.profit.signum() >= 0) Ph.TrendUp else Ph.TrendDown, "على ما بِعتَه فقط", state.currency, "profit", Modifier.weight(1f))
+        StatCard("الرصيد", t.balance, Display.sign(t.balance), Ph.Wallet, "المبيعات − الشراء", state.currency, Modifier.weight(1f))
+        StatCard("الربح الفعلي", t.profit, Display.sign(t.profit), if (t.profit.signum() >= 0) Ph.TrendUp else Ph.TrendDown, "على ما بِعتَه فقط", state.currency, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun StatCard(title: String, value: BigDecimal, sign: Int, @DrawableRes icon: Int, hint: String, currency: String, key: String, modifier: Modifier) {
+private fun StatCard(title: String, value: BigDecimal, sign: Int, @DrawableRes icon: Int, hint: String, currency: String, modifier: Modifier) {
     val c = Mk.c
     val tint = if (sign == 0) c.ink else if (sign > 0) c.sale else c.neg
     val soft = if (sign == 0) c.surfaceAlt else if (sign > 0) c.saleSoft else c.negSoft
@@ -256,7 +257,7 @@ private fun StatCard(title: String, value: BigDecimal, sign: Int, @DrawableRes i
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    NumText(countUp(key, value), color = tint, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    NumText(Display.num(value), color = tint, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                     Text(currency, style = MaterialTheme.typography.labelSmall, color = c.inkFaint, modifier = Modifier.padding(bottom = 4.dp))
                 }
                 Text(hint, style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
@@ -396,7 +397,7 @@ private fun DebtsCard(stats: CustomerStats, currency: String, onOpen: () -> Unit
                 Ic(Ph.CaretLeft, size = 18.dp, tint = c.inkFaint)
             }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                NumText(countUp("debts", stats.receivable), color = c.neg, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                NumText(Display.num(stats.receivable), color = c.neg, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 Text(currency, style = MaterialTheme.typography.labelMedium, color = c.inkFaint, modifier = Modifier.padding(bottom = 5.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

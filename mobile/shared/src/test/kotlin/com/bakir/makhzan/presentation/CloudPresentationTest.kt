@@ -419,6 +419,37 @@ class ChangeNotifierTest {
     }
 
     @Test
+    fun `each notice carries the page that a tap opens`() {
+        val s = state(sample())
+        val sale = s.db.transactions.first { it.id == "s-1" }
+        assertEquals(NoticeTarget.customer(sale.customerId!!), ChangeNotifier.describe(s, listOf(n("transactions", "s-1")), null).single().destination)
+        val item = s.db.transactions.first { it.id == "ti-1" }
+        assertEquals(NoticeTarget.truck(item.truckId!!), ChangeNotifier.describe(s, listOf(n("transactions", "ti-1")), null).single().destination)
+        val pay = s.db.payments.first { it.id == "p-1" }
+        assertEquals(NoticeTarget.customer(pay.customerId), ChangeNotifier.describe(s, listOf(n("payments", "p-1")), null).single().destination)
+        assertEquals(NoticeTarget.customer("c-noor"), ChangeNotifier.describe(s, listOf(n("customers", "c-noor")), null).single().destination)
+        assertEquals(NoticeTarget(NoticeTarget.CUSTOMERS), ChangeNotifier.describe(s, listOf(n("customers", "c-noor", isNew = false, deleted = true)), null).single().destination)
+        assertEquals(NoticeTarget.truck("t-2"), ChangeNotifier.describe(s, listOf(n("trucks", "t-2")), null).single().destination)
+        assertEquals(NoticeTarget(NoticeTarget.INVENTORY), ChangeNotifier.describe(s, listOf(n("products", s.db.products.first().id)), null).single().destination)
+        // الإشعار المجمَّع بلا وجهة معيّنة: يفتح الرئيسية
+        val many = ChangeNotifier.describe(s, listOf(n("customers", "c-noor"), n("customers", "c-ahmed"), n("trucks", "t-1"), n("trucks", "t-2")), null).single()
+        assertNull(many.destination)
+    }
+
+    @Test
+    fun `notice target keys round trip and reject garbage`() {
+        for (t in listOf(NoticeTarget.customer("c1"), NoticeTarget.truck("t1"), NoticeTarget(NoticeTarget.TRANSACTIONS), NoticeTarget(NoticeTarget.INVENTORY), NoticeTarget(NoticeTarget.CUSTOMERS), NoticeTarget(NoticeTarget.TRUCKS))) {
+            assertEquals(t, NoticeTarget.parse(t.key))
+        }
+        assertEquals("customer:c1", NoticeTarget.customer("c1").key)
+        assertNull(NoticeTarget.parse(null))
+        assertNull(NoticeTarget.parse(""))
+        assertNull(NoticeTarget.parse("customer"), "زبون بلا معرّف")
+        assertNull(NoticeTarget.parse("transactions:x"), "صفحة عامة بمعرّف")
+        assertNull(NoticeTarget.parse("rm -rf"))
+    }
+
+    @Test
     fun `many changes collapse into one notice`() {
         val s = state(sample())
         val list = listOf(n("customers", "c-noor"), n("customers", "c-ahmed"), n("trucks", "t-1"), n("trucks", "t-2"))

@@ -1,7 +1,9 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Makhzan.Presentation.Services;
 
 namespace Makhzan.App;
 
@@ -19,6 +21,24 @@ public partial class MainWindow : Window
                 vm.Dialogs.CancelCurrent();
             }
         }, RoutingStrategies.Tunnel);
+
+        // صوت نقر موحّد لكل زر في النافذة (حتى لو عالج الزر الحدث): مفتاح التبديل يُصدر تشغيل/إيقاف، وأزرار الاختيار صوت اختيار
+        AddHandler(Button.ClickEvent, OnAnyClick, RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    private void OnAnyClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+        {
+            return;
+        }
+
+        vm.Sounds.Play(e.Source switch
+        {
+            RadioButton => SoundCue.Select,
+            ToggleButton t => t.IsChecked == true ? SoundCue.On : SoundCue.Off,
+            _ => SoundCue.Tap,
+        });
     }
 
     /// <summary>true (في التطبيق الحقيقي): إغلاق النافذة يخفيها في شريط المهام ويبقى البرنامج يستقبل التغييرات؛ الخروج من القائمة بجانب الساعة.</summary>

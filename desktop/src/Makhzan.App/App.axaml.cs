@@ -50,7 +50,8 @@ public partial class App : Application
             var cloud = new SupabaseCloud(http, CloudConfig.Production, new DpapiSessionStore(dataDir));
             var updates = new WindowsUpdateService(http, () => desktop.Shutdown());
 
-            ThemeService.LoadAndApply(dataDir);
+            ThemeService.LoadAndApply(dataDir); // يقرأ ui.json (المظهر والأصوات)
+            var sounds = new WinSoundPlayer(on => UiPrefs.Set("sounds", on ? "on" : "off")) { Enabled = UiPrefs.Get("sounds") != "off" };
             var main = new MainViewModel();
             var window = new MainWindow { DataContext = main, HideOnClose = true };
             desktop.MainWindow = window;
@@ -104,8 +105,9 @@ public partial class App : Application
                 info,
                 RealtimeFactory: (shop, deviceId) => new RealtimeClient(
                     () => new WebSocketAdapter(), RealtimeClient.UriFor(CloudConfig.Production), RealtimeClient.ChannelFor(shop), deviceId),
-                SystemNotifier: new PopupNotifier(() => window, ShowMain),
-                Startup: new WindowsStartup());
+                SystemNotifier: new PopupNotifier(() => window, ShowMain, key => Dispatcher.UIThread.Post(() => main.Shell?.OpenNotice(key))),
+                Startup: new WindowsStartup(),
+                Sounds: sounds);
 
             // تظهر النافذة فوراً بشاشة تحميل، ثم تُقرأ البيانات دون تجميد الواجهة
             _ = main.InitializeAsync(host);

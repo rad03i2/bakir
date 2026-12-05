@@ -134,10 +134,13 @@ data class TruckDetailData(
 data class TruckListStats(val countText: String, val openCountText: String, val totalProfitText: String, val totalProfitTag: String)
 
 object TruckList {
-    /** التريلات الأحدث دخولاً أولاً. [today] لحساب مدة التريلات الجارية. */
-    fun rows(db: Database, query: String, showFinance: Boolean, today: LocalDate): List<TruckItem> {
+    /**
+     * التريلات الأحدث دخولاً أولاً. [today] لحساب مدة التريلات الجارية.
+     * [computed] تقارير جاهزة لهذه البيانات (من [AppState.trailerReports]) كي لا يُعاد حسابها مع كل ضغطة بحث.
+     */
+    fun rows(db: Database, query: String, showFinance: Boolean, today: LocalDate, computed: List<TrailerReport>? = null): List<TruckItem> {
         val q = query.trim()
-        val reports = TrailerReports.compute(db, today).associateBy { it.truckId }
+        val reports = (computed ?: TrailerReports.compute(db, today)).associateBy { it.truckId }
         return db.trucks.filter { !it.deleted }
             .filter { t ->
                 q.isEmpty() || listOf(t.truckNo, t.plate, t.driverName, t.supplier, t.note, Display.date(t.arrivedOn)).joinToString(" ").contains(q, ignoreCase = true)
@@ -157,9 +160,9 @@ object TruckList {
     }
 
     /** تريلة واحدة بحسابها المستقل (أو null إن لم توجد). */
-    fun one(db: Database, truckId: String, showFinance: Boolean, today: LocalDate): TruckItem? {
+    fun one(db: Database, truckId: String, showFinance: Boolean, today: LocalDate, computed: List<TrailerReport>? = null): TruckItem? {
         val t = db.trucks.firstOrNull { it.id == truckId && !it.deleted } ?: return null
-        val r = TrailerReports.forTruck(db, truckId, today) ?: return null
+        val r = (if (computed != null) computed.firstOrNull { it.truckId == truckId } else TrailerReports.forTruck(db, truckId, today)) ?: return null
         return TruckItem(t, TruckTotals.compute(db, t), r, showFinance)
     }
 
@@ -178,7 +181,7 @@ object TruckList {
         val t = state.truck(truckId) ?: return null
         val finance = state.access.canSeeFinance
         val s = TruckTotals.compute(state.db, t)
-        val item = one(state.db, truckId, finance, state.today) ?: return null
+        val item = one(state.db, truckId, finance, state.today, state.trailerReports) ?: return null
         return TruckDetailData(
             item = item,
             lines = lines(state.db, item),

@@ -11,7 +11,8 @@ public interface IDialogService
 
 public interface INotificationService
 {
-    void Show(string message, bool isError = false);
+    /// <summary>رسالة عابرة مع صوتها: الخطأ يُصدر صوت الخطأ، وغيره <paramref name="cue"/> (الافتراضي صوت النجاح).</summary>
+    void Show(string message, bool isError = false, SoundCue? cue = null);
 }
 
 /// <summary>أفعال النظام: فتح رابط (واتساب) ونسخ نص (تنفّذها طبقة الواجهة).</summary>
@@ -23,10 +24,13 @@ public interface ILauncher
     Task CopyTextAsync(string text);
 }
 
-/// <summary>إشعارات النظام (خارج نافذة التطبيق): نافذة منبثقة بويندوز وإشعار أندرويد. تُستدعى عند وصول تغيير من جهاز آخر.</summary>
+/// <summary>
+/// إشعارات النظام (خارج نافذة التطبيق): نافذة منبثقة بويندوز وإشعار أندرويد. تُستدعى عند وصول تغيير من جهاز آخر.
+/// <paramref name="target"/> مفتاح الصفحة التي يفتحها النقر على الإشعار (انظر <see cref="NoticeTarget"/>؛ فارغ = الرئيسية).
+/// </summary>
 public interface ISystemNotifier
 {
-    void Notify(string title, string body);
+    void Notify(string title, string body, string target = "");
 }
 
 /// <summary>التشغيل مع النظام (ويندوز فقط): يبقى البرنامج في الشريط فتصل الإشعارات.</summary>

@@ -44,6 +44,7 @@ import com.bakir.makhzan.presentation.TransactionList
 import com.bakir.makhzan.presentation.TypeFilter
 import com.bakir.makhzan.presentation.groups
 import com.bakir.makhzan.ui.components.EmptyState
+import com.bakir.makhzan.ui.components.cardRows
 import com.bakir.makhzan.ui.components.FilterPill
 import com.bakir.makhzan.ui.components.NumText
 import com.bakir.makhzan.ui.components.Pill
@@ -62,6 +63,9 @@ class TransactionsActions(val onEdit: (Transaction) -> Unit, val onBack: () -> U
 
 private val HPad = 18.dp
 
+/** التباعد الرأسي بين عناصر الصفحة (كان spacedBy(12.dp) على القائمة كلها). */
+private val Gap = 12.dp
+
 @Composable
 fun TransactionsScreen(state: AppState, today: LocalDate, actions: TransactionsActions, modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState()) {
     val c = Mk.c
@@ -73,39 +77,35 @@ fun TransactionsScreen(state: AppState, today: LocalDate, actions: TransactionsA
     val groups = remember(state, filter, today) { TransactionList.groups(state, filter, today) }
     val summary = remember(state, filter) { TransactionList.build(state, filter).summary }
 
-    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // بلا تباعد عام بين العناصر: كل صف حركة عنصر Lazy مستقل (انظر cardRows) فيُعطى التباعد لكل عنصر بـ padding
+    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
-            ScreenHeader("الحركات", if (finance) summary else "${Display.num(BigDecimal(groups.sumOf { it.items.size }))} حركة", Modifier.statusBarsPadding(), onBack = actions.onBack)
+            ScreenHeader("الحركات", if (finance) summary else "${Display.num(BigDecimal(groups.sumOf { it.items.size }))} حركة", Modifier.statusBarsPadding().padding(bottom = Gap), onBack = actions.onBack)
         }
         item {
             SegmentedControl(
                 listOf(TypeFilter.All to "الكل", TypeFilter.Buy to "شراء", TypeFilter.Sell to "بيع"), type, { type = it },
-                Modifier.padding(horizontal = HPad),
+                Modifier.padding(horizontal = HPad).padding(bottom = Gap),
                 thumbColor = { when (it) { TypeFilter.Buy -> c.purchase; TypeFilter.Sell -> c.sale; else -> c.brand } },
             )
         }
         item {
-            Row(Modifier.padding(horizontal = HPad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.padding(horizontal = HPad).padding(bottom = Gap), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SearchField(query, { query = it }, "بحث: صنف، زبون، ملاحظة…", Modifier.weight(1f))
                 ProductFilterButton(state, productId) { productId = it }
             }
         }
         if (groups.isEmpty()) {
             item {
-                SurfaceCard(Modifier.padding(horizontal = HPad)) {
+                SurfaceCard(Modifier.padding(horizontal = HPad).padding(bottom = Gap)) {
                     EmptyState(Ph.ReceiptFill, "لا توجد حركات", "سجّل أول عملية شراء أو بيع من زر «+» بالأسفل.")
                 }
             }
         }
         groups.forEach { g ->
-            item(key = "h-${g.date}") { GroupHeader(g, state.currency, finance, Modifier.padding(horizontal = HPad + 4.dp)) }
-            item(key = "c-${g.date}") {
-                SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                    g.items.forEachIndexed { i, t ->
-                        if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = c.outlineSoft)
-                        TransactionRow(t, onClick = { actions.onEdit(t.model) }, showFinance = finance)
-                    }
-                }
+            item(key = "h-${g.date}") { GroupHeader(g, state.currency, finance, Modifier.padding(horizontal = HPad + 4.dp).padding(bottom = Gap)) }
+            cardRows(g.items, key = { "t-${it.model.id}" }, modifier = Modifier.padding(horizontal = HPad), bottomGap = Gap) { t ->
+                TransactionRow(t, onClick = { actions.onEdit(t.model) }, showFinance = finance)
             }
         }
     }

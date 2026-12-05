@@ -39,6 +39,21 @@ public sealed partial class DialogHost : ObservableObject, IDialogService
 
     public bool IsOpen => Current is not null;
 
+    /// <summary>مشغّل الأصوات (يُحقن عند بدء التطبيق): فتح النافذة، إغلاقها، وتحذير تأكيد الحذف.</summary>
+    public ISoundPlayer Sounds { get; set; } = NoSounds.Instance;
+
+    partial void OnCurrentChanged(object? oldValue, object? newValue)
+    {
+        if (newValue is not null && oldValue is null)
+        {
+            Sounds.Play(newValue is ConfirmViewModel { IsDanger: true } ? SoundCue.Warning : SoundCue.Open);
+        }
+        else if (newValue is null && oldValue is not null)
+        {
+            Sounds.Play(SoundCue.Close);
+        }
+    }
+
     public Task<bool> ShowEditorAsync(EditorViewModel editor)
     {
         if (Current is not null)

@@ -30,6 +30,8 @@
         <KeyBinding Gesture="Ctrl+D6" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="6"/>
         <KeyBinding Gesture="Ctrl+D7" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="7"/>
         <KeyBinding Gesture="Ctrl+D8" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="8"/>
+        <KeyBinding Gesture="F5" Command="{Binding Shell.RefreshNowCommand}"/>
+        <KeyBinding Gesture="Ctrl+R" Command="{Binding Shell.RefreshNowCommand}"/>
         <KeyBinding Gesture="Escape" Command="{Binding Dialogs.CancelCurrentCommand}"/>
     </Window.KeyBindings>
 

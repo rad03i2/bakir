@@ -61,6 +61,9 @@ import com.bakir.makhzan.presentation.CustomerItem
 import com.bakir.makhzan.presentation.CustomerList
 import com.bakir.makhzan.presentation.CustomerSort
 import com.bakir.makhzan.presentation.CustomerStats
+import com.bakir.makhzan.presentation.SoundCue
+import com.bakir.makhzan.ui.components.cardRows
+import com.bakir.makhzan.ui.components.LocalTapCue
 import com.bakir.makhzan.presentation.Display
 import com.bakir.makhzan.presentation.Messaging
 import com.bakir.makhzan.presentation.ReminderItem
@@ -80,7 +83,6 @@ import com.bakir.makhzan.ui.components.ScreenHeader
 import com.bakir.makhzan.ui.components.SearchField
 import com.bakir.makhzan.ui.components.SectionHeader
 import com.bakir.makhzan.ui.components.SurfaceCard
-import com.bakir.makhzan.ui.components.countUp
 import com.bakir.makhzan.ui.components.pressable
 import com.bakir.makhzan.ui.theme.Mk
 import com.bakir.makhzan.ui.theme.Ph
@@ -159,7 +161,7 @@ private fun StatsRow(stats: CustomerStats, currency: String, modifier: Modifier)
                     Text("إجمالي الديون", style = MaterialTheme.typography.labelLarge, color = c.inkSoft)
                 }
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    NumText(countUp("custDebt", stats.receivable), color = c.neg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    NumText(Display.num(stats.receivable), color = c.neg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Text(currency, style = MaterialTheme.typography.labelSmall, color = c.inkFaint, modifier = Modifier.padding(bottom = 3.dp))
                 }
             }
@@ -264,15 +266,16 @@ fun CustomerDetailScreen(state: AppState, customerId: String, actions: CustomerD
         return
     }
     val acc = state.access
-    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val gap = 14.dp // التباعد بين العناصر (كان spacedBy على القائمة كلها؛ كشف الحساب صار صفوفاً Lazy متلاصقة فلا تباعد عام)
+    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
-            ScreenHeader(d.name, listOf(d.phoneText, d.subText).filter { it.isNotEmpty() }.joinToString(" · "), Modifier.statusBarsPadding(), onBack = actions.onBack) {
+            ScreenHeader(d.name, listOf(d.phoneText, d.subText).filter { it.isNotEmpty() }.joinToString(" · "), Modifier.statusBarsPadding().padding(bottom = gap), onBack = actions.onBack) {
                 if (acc.canEditCustomers) RoundIconButton(Ph.PencilSimple, "تعديل", actions.onEdit)
             }
         }
-        item { BalanceHero(d, state.currency, Modifier.padding(horizontal = HPad)) }
+        item { BalanceHero(d, state.currency, Modifier.padding(horizontal = HPad).padding(bottom = gap)) }
         item {
-            Column(Modifier.padding(horizontal = HPad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(horizontal = HPad).padding(bottom = gap), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (acc.canCreatePayments) ActionTile("تسجيل تسديد", Ph.HandCoins, c.sale, c.saleSoft, actions.onPay, Modifier.weight(1f))
                     if (acc.canSell) ActionTile("بيع بالآجل", Ph.ShoppingCart, c.purchase, c.purchaseSoft, actions.onSell, Modifier.weight(1f))
@@ -290,22 +293,18 @@ fun CustomerDetailScreen(state: AppState, customerId: String, actions: CustomerD
             }
         }
         if (d.notes.isNotEmpty()) item {
-            Row(Modifier.padding(horizontal = HPad).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.warnSoft).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.padding(horizontal = HPad).padding(bottom = gap).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.warnSoft).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Ic(Ph.NotePencil, size = 20.dp, tint = c.warn)
                 Text(d.notes, color = c.ink, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        item { SectionHeader("كشف الحساب", Modifier.padding(horizontal = HPad), count = d.statement.size.takeIf { it > 0 }) }
+        item { SectionHeader("كشف الحساب", Modifier.padding(horizontal = HPad).padding(bottom = gap), count = d.statement.size.takeIf { it > 0 }) }
         if (d.statement.isEmpty()) {
             item { SurfaceCard(Modifier.padding(horizontal = HPad)) { EmptyState(Ph.Receipt, "لا حركات بعد", "ستظهر هنا المبيعات والتسديدات.") } }
         } else {
-            item {
-                SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                    d.statement.forEachIndexed { i, e ->
-                        if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = c.outlineSoft)
-                        StatementRowView(e, actions, acc.canEditPayments || acc.canEditSales)
-                    }
-                }
+            // كل قيد عنصر Lazy مستقل: زبون بمئات القيود لم يعد يجمّد الشاشة عند فتح تفاصيله
+            cardRows(d.statement, key = { "e-${it.row.kind}-${it.row.id}" }, modifier = Modifier.padding(horizontal = HPad)) { e ->
+                StatementRowView(e, actions, acc.canEditPayments || acc.canEditSales)
             }
         }
     }
@@ -530,8 +529,9 @@ private fun ReminderSettingsCard(cfg: ReminderSettings, onSave: (ReminderSetting
 @Composable
 internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val c = Mk.c
+    val tapCue = LocalTapCue.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), color = c.ink, style = MaterialTheme.typography.bodyLarge)
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = c.brand))
+        Switch(checked, { tapCue.next(if (it) SoundCue.On else SoundCue.Off); onChange(it) }, colors = SwitchDefaults.colors(checkedTrackColor = c.brand))
     }
 }

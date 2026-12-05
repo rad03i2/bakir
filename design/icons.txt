@@ -130,3 +130,5 @@ notebook
 printer
 gauge
 file-text
+speaker-high
+speaker-slash

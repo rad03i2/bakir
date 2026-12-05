@@ -15,10 +15,14 @@ public sealed class ToastHost : INotificationService
 {
     public ObservableCollection<ToastItem> Toasts { get; } = [];
 
-    public void Show(string message, bool isError = false)
+    /// <summary>مشغّل الأصوات (يُحقن عند بدء التطبيق؛ صامت قبله وفي الاختبارات).</summary>
+    public ISoundPlayer Sounds { get; set; } = NoSounds.Instance;
+
+    public void Show(string message, bool isError = false, SoundCue? cue = null)
     {
         void Add()
         {
+            Sounds.Play(SoundCue.ForNotice(isError, cue));
             var item = new ToastItem(message, isError);
             Toasts.Add(item);
             var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(isError ? 5.5 : 3.2) };

@@ -28,5 +28,7 @@ tasks.test {
     useJUnitPlatform()
     // المتجهات الذهبية المشتركة مع تطبيق ويندوز
     systemProperty("vectors.path", rootProject.file("../spec/vectors.json").absolutePath)
+    // ملفات الأصوات المولَّدة (design/sounds/wav): يفحص الاختبار أن كل مفتاح SoundCue له ملف بمدة مطابقة
+    systemProperty("sounds.dir", rootProject.file("../design/sounds/wav").absolutePath)
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
