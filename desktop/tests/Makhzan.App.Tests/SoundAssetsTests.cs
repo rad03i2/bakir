@@ -70,4 +70,18 @@ public class SoundAssetsTests
         Assert.Equal([false, true], saved);
         player.Play(SoundCue.Success);
     }
+
+    [AvaloniaFact]
+    public void Samples_decode_to_stereo_float_at_the_mixer_rate_with_volume()
+    {
+        using var stream = AssetLoader.Open(new Uri("avares://Makhzan/Assets/Sounds/touch.wav"));
+        using var ms = new MemoryStream();
+        stream.CopyTo(ms);
+        var full = WinSoundPlayer.DecodeWav(ms.ToArray(), 1f);
+        var half = WinSoundPlayer.DecodeWav(ms.ToArray(), 0.5f);
+        Assert.True(full.Length > 1_000 && full.Length % 2 == 0);
+        Assert.Equal(full.Length, half.Length);
+        Assert.InRange(full.Max(Math.Abs), 0.5f, 1.0f);
+        Assert.Equal(full.Max(Math.Abs) / 2, half.Max(Math.Abs), 0.01f);
+    }
 }

@@ -54,7 +54,7 @@ public partial class MainWindow : Window
             {
                 vm.Sounds.Play(SoundCue.Tap);
             }
-        }, DispatcherPriority.Background);
+        }, DispatcherPriority.Send); // بعد انتهاء أمر الزر مباشرة (Background كان ينتظر الرسم فيتأخر الصوت)
     }
 
     /// <summary>true (في التطبيق الحقيقي): إغلاق النافذة يخفيها في شريط المهام ويبقى البرنامج يستقبل التغييرات؛ الخروج من القائمة بجانب الساعة.</summary>
