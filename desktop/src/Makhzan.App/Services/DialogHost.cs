@@ -42,10 +42,14 @@ public sealed partial class DialogHost : ObservableObject, IDialogService
     /// <summary>مشغّل الأصوات (يُحقن عند بدء التطبيق): فتح النافذة، إغلاقها، وتحذير تأكيد الحذف.</summary>
     public ISoundPlayer Sounds { get; set; } = NoSounds.Instance;
 
+    /// <summary>لحظة آخر فتح نافذة (TickCount64): النقرة التي فتحتها لا تُصدر صوت نقرة فوق صوت الانبثاق.</summary>
+    public long LastOpenedMs { get; private set; }
+
     partial void OnCurrentChanged(object? oldValue, object? newValue)
     {
         if (newValue is not null && oldValue is null)
         {
+            LastOpenedMs = Environment.TickCount64;
             Sounds.Play(newValue is ConfirmViewModel { IsDanger: true } ? SoundCue.Warning : SoundCue.Open);
         }
         else if (newValue is null && oldValue is not null)

@@ -52,8 +52,6 @@ import com.bakir.makhzan.ui.theme.Ph
 
 class MoreActions(
     val onToggleSounds: (Boolean) -> Unit,
-    val onSyncNow: () -> Unit,
-    val onFullResync: () -> Unit,
     val onCheckUpdate: () -> Unit,
     val onInstallUpdate: () -> Unit,
     val onLogout: () -> Unit,
@@ -99,38 +97,6 @@ fun MoreScreen(
                         Text(me?.email?.let { com.bakir.makhzan.presentation.Display.login(it) } ?: "", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
                     }
                     Pill(if (acc.isManager) "مدير" else "مشرف", if (acc.isManager) c.purchase else c.inkSoft, if (acc.isManager) c.purchaseSoft else c.surfaceAlt)
-                }
-            }
-        }
-
-        // المزامنة
-        item {
-            SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val (tint, soft) = when (sync.status) {
-                            SyncStatus.Error -> c.neg to c.negSoft
-                            SyncStatus.Offline -> c.warn to c.warnSoft
-                            else -> if (sync.pending > 0) c.warn to c.warnSoft else c.sale to c.saleSoft
-                        }
-                        IconTile(
-                            when (sync.status) { SyncStatus.Syncing -> Ph.ArrowsClockwise; SyncStatus.Offline -> Ph.CloudSlash; SyncStatus.Error -> Ph.WarningCircle; else -> if (sync.pending > 0) Ph.CloudArrowUp else Ph.CloudCheck },
-                            tint, soft, size = 46.dp,
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Text("المزامنة السحابية", style = MaterialTheme.typography.titleSmall, color = c.ink)
-                            Text(sync.statusText, style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
-                        }
-                    }
-                    Text("بياناتك محفوظة في السحابة وتتزامن تلقائياً بين كل الأجهزة. تعمل أيضاً دون إنترنت وتُرفع التعديلات عند عودته.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("آخر مزامنة", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = c.inkSoft)
-                        NumText(sync.lastSyncText(), color = c.ink, style = MaterialTheme.typography.labelMedium)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(Modifier.weight(1f)) { PrimaryButton("مزامنة الآن", Ph.ArrowsClockwise, actions.onSyncNow) }
-                        Column(Modifier.weight(1f)) { OutlinedSheetButton("مطابقة كاملة", Ph.CloudCheck, actions.onFullResync) }
-                    }
                 }
             }
         }
@@ -202,6 +168,7 @@ fun MoreScreen(
                         Text("عن التطبيق", style = MaterialTheme.typography.titleSmall, color = c.ink)
                     }
                     InfoRow("الإصدار", version)
+                    InfoRow("آخر مزامنة", sync.lastSyncText())
                     InfoRow("رمز هذا الجهاز", deviceCode)
                     InfoRow("العملة", "${com.bakir.makhzan.core.model.Money.SYMBOL} (دينار عراقي)")
                 }

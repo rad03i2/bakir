@@ -17,7 +17,7 @@
     <Compile Include="..\Shared\FakeRealtime.cs" Link="FakeRealtime.cs" />
     <Compile Include="..\Shared\SampleData.cs" Link="SampleData.cs" />
     <!-- أصوات التطبيق المولَّدة وتعريف Kotlin لمفاتيحها: يتحقق الاختبار من التطابق (مفتاح بملف، مدة، وتطابق اللغتين) -->
-    <Content Include="..\..\..\design\sounds\wav\*.wav" Link="sounds\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\design\sounds\*.wav" Link="sounds\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\mobile\shared\src\main\kotlin\com\bakir\makhzan\presentation\Sounds.kt" Link="kotlin\Sounds.kt" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\Makhzan.Presentation\Makhzan.Presentation.csproj" />
   </ItemGroup>

@@ -8,8 +8,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioAttributes
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -20,14 +18,14 @@ object AppForeground {
 }
 
 /**
- * إشعارات النظام: قناة «تغييرات المحل» عالية الأهمية بصوت التطبيق الخاص (snd_notify) واهتزاز خفيف مزدوج،
+ * إشعارات النظام: قناة «تغييرات المحل» عالية الأهمية بصوت النظام الافتراضي للإشعارات (لا صوت مخصّص حالياً) واهتزاز خفيف مزدوج،
  * وقناة صامتة لإشعار الخدمة الأمامية. الإشعارات تُجمَّع في مجموعة واحدة بملخص (آخر التغييرات) كي لا يمتلئ الشريط،
  * والصوت للإشعارات الفردية فقط (لا يتكرر مع الملخص). النقر على إشعار يفتح الصفحة المعنية (زبون، تريلة، الحركات...).
  */
 object AndroidNotifier {
     /** صوت القناة يُثبَّت عند إنشائها ولا يتغير بعدها، لذلك القناة الجديدة باسم جديد والقديمة (بصوت النظام) تُحذف. */
-    const val CHANNEL_CHANGES = "changes_v2"
-    private const val CHANNEL_CHANGES_OLD = "changes"
+    const val CHANNEL_CHANGES = "changes_v3"
+    private val CHANNELS_OLD = listOf("changes", "changes_v2")
     const val CHANNEL_SYNC = "sync"
     const val GROUP_CHANGES = "makhzan.changes"
 
@@ -41,12 +39,9 @@ object AndroidNotifier {
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.deleteNotificationChannel(CHANNEL_CHANGES_OLD)
-        val sound = Uri.parse("android.resource://${context.packageName}/${R.raw.snd_notify}")
-        val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+        CHANNELS_OLD.forEach { nm.deleteNotificationChannel(it) }
         nm.createNotificationChannel(NotificationChannel(CHANNEL_CHANGES, "تغييرات المحل", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "إشعار عند إضافة أو تعديل شيء من مدير أو مشرف أو جهاز آخر"
-            setSound(sound, attrs)
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 35, 70, 35)
             enableLights(true)

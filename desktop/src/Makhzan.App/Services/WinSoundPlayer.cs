@@ -58,6 +58,22 @@ public sealed class WinSoundPlayer(Action<bool>? onEnabledChanged = null) : ISou
         }
     }
 
+    /// <summary>يحمّل كل الأصوات إلى الذاكرة مسبقاً (عند الإقلاع، خارج خيط الواجهة) كي لا يتأخر أول صوت بعد النقرة.</summary>
+    public void Preload()
+    {
+        foreach (var cue in SoundCue.All)
+        {
+            try
+            {
+                Load(cue);
+            }
+            catch (Exception ex) when (ex is IOException or ArgumentException or OutOfMemoryException)
+            {
+                // يُحمَّل عند أول استعمال
+            }
+        }
+    }
+
     private IntPtr Load(SoundCue cue)
     {
         lock (_lock)
@@ -67,7 +83,14 @@ public sealed class WinSoundPlayer(Action<bool>? onEnabledChanged = null) : ISou
                 return existing;
             }
 
-            using var stream = AssetLoader.Open(new Uri($"avares://Makhzan/Assets/Sounds/{cue.Id}.wav"));
+            var uri = new Uri($"avares://Makhzan/Assets/Sounds/{cue.Id}.wav");
+            if (!AssetLoader.Exists(uri))
+            {
+                _memory[cue.Id] = IntPtr.Zero; // مفتاح بلا ملف صوت: صامت (المتاح حالياً: open فقط)
+                return IntPtr.Zero;
+            }
+
+            using var stream = AssetLoader.Open(uri);
             using var ms = new MemoryStream();
             stream.CopyTo(ms);
             var bytes = ms.ToArray();

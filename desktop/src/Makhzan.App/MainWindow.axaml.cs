@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Makhzan.Presentation.Services;
 
@@ -33,12 +34,27 @@ public partial class MainWindow : Window
             return;
         }
 
-        vm.Sounds.Play(e.Source switch
+        var cue = e.Source switch
         {
             RadioButton => SoundCue.Select,
             ToggleButton t => t.IsChecked == true ? SoundCue.On : SoundCue.Off,
             _ => SoundCue.Tap,
-        });
+        };
+        if (cue != SoundCue.Tap)
+        {
+            vm.Sounds.Play(cue);
+            return;
+        }
+
+        // زر فتح نافذة (صنف، زبون، تريلة، شراء، بيع...): صوت الانبثاق وحده بلا نقرة؛ نؤجّل النقرة لنرى هل فُتحت نافذة
+        var t0 = Environment.TickCount64;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (vm.Dialogs.LastOpenedMs < t0 - 50)
+            {
+                vm.Sounds.Play(SoundCue.Tap);
+            }
+        }, DispatcherPriority.Background);
     }
 
     /// <summary>true (في التطبيق الحقيقي): إغلاق النافذة يخفيها في شريط المهام ويبقى البرنامج يستقبل التغييرات؛ الخروج من القائمة بجانب الساعة.</summary>

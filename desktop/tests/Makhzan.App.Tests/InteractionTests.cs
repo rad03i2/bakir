@@ -76,6 +76,14 @@ public class InteractionTests
         Assert.Contains(SoundCue.Open, h.Sounds.Played);
         await Press(h, PhysicalKey.Escape);
         Assert.Contains(SoundCue.Close, h.Sounds.Played);
+
+        // زر يفتح نافذة: صوت الانبثاق وحده بلا صوت نقرة
+        h.Sounds.Played.Clear();
+        var newProduct = h.Window.GetVisualDescendants().OfType<Button>().First(b => b.Command == h.Main.Shell!.NewProductCommand);
+        await Click(h, newProduct);
+        Assert.IsType<ProductEditorViewModel>(h.Main.Dialogs.Current);
+        Assert.Contains(SoundCue.Open, h.Sounds.Played);
+        Assert.DoesNotContain(SoundCue.Tap, h.Sounds.Played);
     }
 
     [AvaloniaFact]

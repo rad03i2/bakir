@@ -23,17 +23,30 @@ class TapCue {
     @Volatile
     private var pending: SoundCue? = null
 
+    @Volatile
+    private var muted = false
+
     fun next(cue: SoundCue) {
         pending = cue
+        muted = false
+    }
+
+    /** النقرة الحالية بلا صوت (زر يفتح نافذة لها صوت فتحها الخاص). */
+    fun mute() {
+        pending = null
+        muted = true
     }
 
     fun reset() {
         pending = null
+        muted = false
     }
 
-    fun take(): SoundCue {
-        val c = pending ?: SoundCue.Tap
+    /** صوت النقرة (null = صامتة). */
+    fun take(): SoundCue? {
+        val c = if (muted) null else pending ?: SoundCue.Tap
         pending = null
+        muted = false
         return c
     }
 }
@@ -61,7 +74,7 @@ fun Modifier.tapSounds(): Modifier {
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 if (event.changes.size > 1 || (change.position - down.position).getDistance() > slop) moved = true
                 if (change.changedToUpIgnoreConsumed()) {
-                    if (!moved && change.isConsumed) sounds.play(cue.take())
+                    if (!moved && change.isConsumed) cue.take()?.let { sounds.play(it) }
                     break
                 }
                 if (!change.pressed) break

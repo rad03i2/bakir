@@ -52,8 +52,10 @@ public partial class App : Application
 
             ThemeService.LoadAndApply(dataDir); // يقرأ ui.json (المظهر والأصوات)
             var sounds = new WinSoundPlayer(on => UiPrefs.Set("sounds", on ? "on" : "off")) { Enabled = UiPrefs.Get("sounds") != "off" };
+            _ = Task.Run(sounds.Preload);
             var main = new MainViewModel();
-            var window = new MainWindow { DataContext = main, HideOnClose = true };
+            // يفتح مكبَّراً لملء الشاشة تلقائياً
+            var window = new MainWindow { DataContext = main, HideOnClose = true, WindowState = WindowState.Maximized };
             desktop.MainWindow = window;
 
             void ShowMain()

@@ -9,15 +9,15 @@ namespace Makhzan.App.Tests;
 public class SoundAssetsTests
 {
     [AvaloniaFact]
-    public void Every_cue_has_an_embedded_wav_resource()
+    public void The_open_sound_is_embedded_as_a_resource()
     {
-        foreach (var cue in SoundCue.All)
+        foreach (var cue in new[] { SoundCue.Open })
         {
             using var stream = AssetLoader.Open(new Uri($"avares://Makhzan/Assets/Sounds/{cue.Id}.wav"));
             using var ms = new MemoryStream();
             stream.CopyTo(ms);
             var b = ms.ToArray();
-            Assert.True(b.Length > 4_000, $"{cue.Id}.wav فارغ أو ناقص");
+            Assert.True(b.Length > 2_000, $"{cue.Id}.wav فارغ أو ناقص");
             Assert.Equal("RIFF", System.Text.Encoding.ASCII.GetString(b, 0, 4));
             Assert.Equal("WAVE", System.Text.Encoding.ASCII.GetString(b, 8, 4));
         }

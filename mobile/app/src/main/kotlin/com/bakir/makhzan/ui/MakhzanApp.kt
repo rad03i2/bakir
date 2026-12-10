@@ -268,17 +268,9 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         tabName = t.name
     }
 
-    // فتح الورقة/الحوار وإغلاقه (تأكيد الحذف يُنبَّه بصوت تحذير)
-    val overlayKind = overlay?.let { it::class }
-    var overlayWasOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(overlayKind) {
-        if (overlayKind == null) {
-            if (overlayWasOpen) sounds.play(SoundCue.Close)
-        } else {
-            sounds.play(if (overlayKind == Overlay.Confirm::class) SoundCue.Warning else SoundCue.Open)
-        }
-        overlayWasOpen = overlayKind != null
-    }
+    // صوت الانبثاق لورقة «+» السريعة فقط؛ بقية النوافذ (تريلة، بيع، شراء، تسديد...) بلا صوت فتح: يبقى صوت النقرة وحده
+    val quickAddOpen = overlay is Overlay.QuickAdd
+    LaunchedEffect(quickAddOpen) { if (quickAddOpen) sounds.play(SoundCue.Open) }
 
     // ------------------------------------------------------------ عمليات مشتركة
     fun openTransaction(type: TransactionType, productId: String? = null, customerId: String? = null) {
@@ -365,7 +357,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         bottomBar = {
             MkBottomBar(
                 tabs.map { NavTab(it.label, it.icon, it.iconFill) }, tabs.indexOf(tab).coerceAtLeast(0), { go(tabs[it]) },
-                onAdd = { overlay = Overlay.QuickAdd }, addOpen = overlay is Overlay.QuickAdd,
+                onAdd = { tapCue.mute(); overlay = Overlay.QuickAdd }, addOpen = overlay is Overlay.QuickAdd,
             )
         },
     ) { padding ->
@@ -423,8 +415,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         soundsOn = soundsOn,
                         actions = MoreActions(
                             onToggleSounds = { sounds.setEnabled(it) },
-                            onSyncNow = { vm.syncNow() }, onFullResync = { vm.syncNow(full = true) },
-                            onCheckUpdate = vm::checkUpdate, onInstallUpdate = vm::installUpdate,
+                                onCheckUpdate = vm::checkUpdate, onInstallUpdate = vm::installUpdate,
                             onLogout = {
                                 val pending = sync.pending
                                 overlay = Overlay.Confirm(

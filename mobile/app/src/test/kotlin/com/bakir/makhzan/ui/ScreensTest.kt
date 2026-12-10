@@ -130,7 +130,7 @@ class ScreensTest {
     private val noTransactions = TransactionsActions({}, {})
     private val noCustomers = CustomerActions({}, {}, {}, {}, {})
     private val noDetail = CustomerDetailActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {})
-    private val noMore = MoreActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    private val noMore = MoreActions({}, {}, {}, {}, {}, {}, {}, {}, {})
 
     @Composable
     private fun Host(dark: Boolean = false, content: @Composable () -> Unit) = MakhzanTheme(dark = dark) {
@@ -383,13 +383,13 @@ class ScreensTest {
     }
 
     @Test
-    fun more_screen_has_sync_update_and_no_export_or_shop_settings() {
+    fun more_screen_has_update_and_no_sync_card_export_or_shop_settings() {
         rule.setContent {
             Host {
                 MoreScreen(demo, SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000), UpdateUi(UpdateState.Available, "يتوفر إصدار جديد: 0.5.0", latestVersion = "0.5.0", notes = "- تحسينات"), "0.4.0", "A", noMore)
             }
         }
-        rule.onNodeWithText("المزامنة السحابية").assertIsDisplayed()
+        rule.onAllNodesWithText("المزامنة السحابية").assertCountEquals(0) // بطاقة المزامنة أُزيلت من «المزيد»
         rule.onAllNodesWithText("بيانات المحل").assertCountEquals(0)
         rule.onAllNodesWithText("تصدير", substring = true).assertCountEquals(0)
         shot("more-1")

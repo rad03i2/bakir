@@ -14,7 +14,7 @@ import java.util.Random
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * أصوات الواجهة عبر SoundPool (زمن استجابة منخفض ويخلط عدة أصوات معاً). تُحمَّل الملفات (res/raw/snd_*.wav) مرة واحدة عند الإقلاع.
+ * أصوات الواجهة عبر SoundPool (زمن استجابة منخفض ويخلط عدة أصوات معاً). تُحمَّل الملفات (res/raw/snd_*.wav) مرة واحدة عند الإقلاع؛ مفتاح بلا ملف يبقى صامتاً (الموجود حالياً: snd_open فقط).
  * تستعمل خاصية «أصوات النظام» (USAGE_ASSISTANCE_SONIFICATION): تصمت في وضع الصامت/الاهتزاز وتتبع مستوى صوت النظام،
  * ولا تقاطع موسيقى المستخدم. الكتم من داخل التطبيق يُحفظ ويبقى بعد إعادة التشغيل.
  */
@@ -54,7 +54,9 @@ class UiSounds(private val context: Context) : SoundPlayer {
             p.setOnLoadCompleteListener { _, id, status -> if (status == 0) ready.add(id) }
             for (cue in SoundCue.entries) {
                 try {
-                    ids[cue] = p.load(context, resOf(cue), 1)
+                    // الملف اختياري: مفتاح بلا ملف (res/raw/snd_<id>.wav) يبقى صامتاً حتى يُضاف صوته
+                    val res = if (cue == SoundCue.Open) R.raw.snd_open else context.resources.getIdentifier("snd_${cue.id}", "raw", context.packageName)
+                    if (res != 0) ids[cue] = p.load(context, res, 1)
                 } catch (_: RuntimeException) {
                     // ملف تالف: يصمت هذا الصوت وحده
                 }
@@ -83,27 +85,5 @@ class UiSounds(private val context: Context) : SoundPlayer {
 
     companion object {
         private const val KEY_ENABLED = "sounds"
-
-        /** مورد الملف الصوتي لمفتاح (أخطاء الترجمة تكشف أي ملف ناقص). */
-        fun resOf(cue: SoundCue): Int = when (cue) {
-            SoundCue.Tap -> R.raw.snd_tap
-            SoundCue.Select -> R.raw.snd_select
-            SoundCue.Tab -> R.raw.snd_tab
-            SoundCue.Open -> R.raw.snd_open
-            SoundCue.Close -> R.raw.snd_close
-            SoundCue.On -> R.raw.snd_on
-            SoundCue.Off -> R.raw.snd_off
-            SoundCue.Refresh -> R.raw.snd_refresh
-            SoundCue.Synced -> R.raw.snd_synced
-            SoundCue.Success -> R.raw.snd_success
-            SoundCue.Add -> R.raw.snd_add
-            SoundCue.Payment -> R.raw.snd_payment
-            SoundCue.Delete -> R.raw.snd_delete
-            SoundCue.Error -> R.raw.snd_error
-            SoundCue.Warning -> R.raw.snd_warning
-            SoundCue.Notify -> R.raw.snd_notify
-            SoundCue.Welcome -> R.raw.snd_welcome
-            SoundCue.Logout -> R.raw.snd_logout
-        }
     }
 }
