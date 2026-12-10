@@ -2,4 +2,6 @@
 <paths>
     <!-- ملف APK المنزَّل للتحديث -->
     <cache-path name="updates" path="updates/" />
+    <!-- صور الوصولات المُرسلة عبر واتساب -->
+    <cache-path name="receipts" path="receipts/" />
 </paths>

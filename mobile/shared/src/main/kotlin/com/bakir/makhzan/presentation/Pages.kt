@@ -8,6 +8,7 @@ import java.math.BigDecimal
 data class Kpi(val label: String, val value: String, val hint: String, val accent: String, val sign: Int)
 data class AlertItem(val name: String, val color: String, val availableText: String, val status: StockStatus) {
     val statusText: String get() = Display.statusText(status)
+    val iconKey: String? get() = ProductCatalog.iconKey(name)
 }
 data class BarItem(val name: String, val color: String, val valueText: String, val ratio: Float)
 

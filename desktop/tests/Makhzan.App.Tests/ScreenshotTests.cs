@@ -187,6 +187,34 @@ public class ScreenshotTests
         AssertDrawn(await h.ShotAsync("win-customer-editor"));
     }
 
+    [AvaloniaFact]
+    public async Task Statement_dialog_previews_the_receipt_image_and_exports_a_png()
+    {
+        using var h = await Harness.OpenAsync();
+        await h.GoAsync(PageId.Customers);
+        var page = (CustomersViewModel)h.Main.Shell!.CurrentPage!;
+        page.OpenById("c-rafidain");
+        await h.SettleAsync();
+        var detail = Assert.IsType<CustomerDetailViewModel>(page.Detail);
+        detail.StatementCommand.Execute(null);
+        await h.SettleAsync();
+        var rv = Assert.IsType<ReceiptViewModel>(h.Main.Dialogs.Current);
+        Assert.NotNull(rv.Card);
+        AssertDrawn(await h.ShotAsync("win-receipt-statement"));
+
+        // الإرسال: نسخ الصورة ثم فتح واتساب
+        await rv.SaveCommand.ExecuteAsync(null);
+        Assert.Single(h.Launcher.Images);
+        Assert.Single(h.Launcher.Urls);
+
+        var dir = Environment.GetEnvironmentVariable("MAKHZAN_SHOTS") ?? Path.Combine(AppContext.BaseDirectory, "screenshots");
+        Directory.CreateDirectory(dir);
+        var path = Makhzan.App.Services.ReceiptImageRenderer.SavePng(rv.Card!, "win-receipt-image");
+        var bytes = File.ReadAllBytes(path);
+        Assert.True(bytes.Length > 8_000 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G', "ملف PNG صالح");
+        File.Copy(path, Path.Combine(dir, "win-receipt-image.png"), true);
+    }
+
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]

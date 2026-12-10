@@ -37,7 +37,7 @@ supabase/tests/run_local.sh      # الباكند: الهجرات مرتين + 1
 supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql بعد أي تعديل على migrations/
 ```
 متطلبات: .NET 10 SDK، JDK 17+، Android SDK (`ANDROID_HOME`، منصة 36 وbuild-tools 35)، node.
-الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.7.4؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
+الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.7.5؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
 
 ## الإصدار والنشر (ليظهر «تحديث التطبيق» في التطبيقين)
 1. ارفع الرقم في مكانيه (ملف `desktop/Directory.Build.props` و`mobile/app/build.gradle.kts`) وحدّث `RELEASE_NOTES.md` (نص الإصدار الذي يظهر على GitHub) وشغّل `./scripts/test-all.sh`.
@@ -118,6 +118,15 @@ supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql ب
 - **الإشعارات (0.7.4)**: تظهر **في كل الحالات**: أندرويد إشعار نظام دائماً (حتى والتطبيق مفتوح) + رسالة داخلية إن كان ظاهراً؛ ويندوز النافذة المنبثقة دائماً (حتى والنافذة نشطة). **من فعلها يظهر في العنوان** («باكر: بيع جديد») عبر إشارة الوقت الفعلي (صالحة 60ث؛ السحب الدوري بلا اسم).
 - **الإشعارات**: `ChangeNotice.Target`/`NoticeTarget` (customer:id، truck:id، transactions، inventory، customers، trucks؛ فارغ = الرئيسية) متطابق في اللغتين. أندرويد: قناة `changes_v4` بصوت `snd_notification` (صوت القناة يتثبّت عند إنشائها: عند اعتماد صوت إشعار جديد ابنِ قناة بمعرّف جديد واحذف القديمة)، مجموعة + ملخص (`GROUP_ALERT_CHILDREN` فالصوت للأبناء فقط)، النقر يفتح الصفحة (`EXTRA_TARGET` ← `vm.openTarget`)، وتُمسح عند فتح التطبيق.
   ويندوز: `PopupNotifier` بالنقر يستدعي `ShellViewModel.OpenNotice(key)`.
+
+## وصل الصورة والمنتجات الجاهزة والإشعارات الخلفية (0.7.5)
+- **وصل الصورة**: `ReceiptCard` (Kotlin `presentation/ReceiptCard.kt` ≡ C# `ReceiptCard.cs`) = محتوى بيع/قبض/تذكير/كشف (`ReceiptCards.sale/payment/reminder/statement`) يضعه `Messaging` في `ComposedMessage.card`؛ الاسم الظاهر `ReceiptBrand` (اسم المحل من الخادم، وإن كان «المخزن» الافتراضي فـ«مخزن آفا»)؛ رمز الحساب في الكشف = أول 6 خانات من معرّف الزبون (لا حقل كود في النموذج). النص المرافق للكشف قصير (الجدول في الصورة).
+  أندرويد يرسمها بـ`ReceiptImage` (Canvas + StaticLayout + خط IBM Plex، عرض 1080) ويشاركها `Launch.whatsappImage`: `ACTION_SEND` image/png + `EXTRA_TEXT` + `jid=<رقم>@s.whatsapp.net` + حزمة `com.whatsapp` ثم `com.whatsapp.w4b` (مسار FileProvider `receipts` و`<queries>` في المانيفست)؛ إن لم يكن واتساب مثبّتاً رجع لرابط wa.me بالنص. **لم تُجرَّب على جهاز حقيقي** (إرفاق `jid` سلوك غير موثّق رسمياً لواتساب).
+  ويندوز يرسمها بـ`ReceiptCardView.axaml` + `ReceiptImageRenderer` (نافذة مخفية خارج الشاشة + `LayoutTransformControl` ×2 + `RenderTargetBitmap`، ألوان ثابتة عمداً) وتُنسخ إلى الحافظة (`ILauncher.CopyImageAsync`) مع فتح المحادثة؛ لا إرفاق تلقائي في واتساب ويندوز.
+- **المنتجات الجاهزة**: `ProductCatalog` (Kotlin وC#) = 11 اقتراحاً من كتل إكسل العميل تظهر كأزرار في «منتج جديد» (الأسماء غير الموجودة فقط)، و`iconKey(name)` يشتق أيقونة (water-bottle، water-bottle-large، glass-cup، local-drink) من الاسم (لا حقل في الخادم). الأيقونات من Material Symbols (Apache-2.0) في `design/product-icons/` يحوّلها `build-assets.py` إلى شبكة 256 ضمن `Ph`/`PhIconData`.
+- **أندرويد: صوت النقر** `tapSounds()` يتجاهل «الرفع» المُصطنع الناتج عن إلغاء اللمس بإيماءة النظام (حدث بلا `motionEvent` حقيقي).
+- **أندرويد: الإشعارات خارج التطبيق** (`BackgroundGuard.kt`): بلا FCM في المشروع، فالاعتماد على الخدمة الأمامية + `KeepAliveReceiver` (منبّه `setAndAllowWhileIdle` كل ~4 دقائق) + `PullJobService` (JobScheduler دورية 15 دقيقة، `setPersisted`) + `onTaskRemoved`/`MY_PACKAGE_REPLACED` لإعادة التشغيل + طلب استثناء توفير البطارية بعد الدخول (مرة) وحالته في «المزيد» + زر «التشغيل التلقائي» لشاشات الشركات المصنِّعة. الحد المعروف: بعض الأجهزة تقتل كل ذلك دون إذن المستخدم؛ الحل الكامل الوحيد دفع FCM (يحتاج مشروع Firebase وتعديل الباكند) ولم يُنفَّذ. **لم يُجرَّب على جهاز حقيقي.**
+- «خصم» أُزيل زراً من ملف الزبون في التطبيقين (نوع الدفعة `Discount` يبقى في البيانات والحسابات والكشف).
 
 ## قواعد البيانات
 - لا يُخزَّن أي رقم مشتق (المتوفر، الأرباح...): يُحسب من الحركات.

@@ -248,7 +248,6 @@ class CustomerDetailActions(
     val onBack: () -> Unit,
     val onEdit: () -> Unit,
     val onPay: () -> Unit,
-    val onDiscount: () -> Unit,
     val onCharge: () -> Unit,
     val onSell: () -> Unit,
     val onRemind: () -> Unit,
@@ -286,7 +285,6 @@ fun CustomerDetailScreen(state: AppState, customerId: String, actions: CustomerD
                 }
                 if (acc.canCreatePayments) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ActionTile("خصم", Ph.Percent, c.inkSoft, c.surfaceAlt, actions.onDiscount, Modifier.weight(1f))
                         ActionTile("زيادة على الدين", Ph.PlusCircle, c.inkSoft, c.surfaceAlt, actions.onCharge, Modifier.weight(1f))
                     }
                 }

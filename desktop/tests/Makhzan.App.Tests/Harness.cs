@@ -68,9 +68,17 @@ internal sealed class FakeLauncher : ILauncher
 
     public List<string> Copied { get; } = [];
 
+    public List<ReceiptCard> Images { get; } = [];
+
     public Task<bool> OpenUrlAsync(string url)
     {
         Urls.Add(url);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> CopyImageAsync(ReceiptCard card)
+    {
+        Images.Add(card);
         return Task.FromResult(true);
     }
 

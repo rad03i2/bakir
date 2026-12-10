@@ -315,9 +315,6 @@ public sealed partial class CustomerDetailViewModel : PageViewModel
     private Task PayAsync() => Model is { } c ? _flows.NewPaymentAsync(c, PaymentKind.Payment) : Task.CompletedTask;
 
     [RelayCommand]
-    private Task DiscountAsync() => Model is { } c ? _flows.NewPaymentAsync(c, PaymentKind.Discount) : Task.CompletedTask;
-
-    [RelayCommand]
     private Task ChargeAsync() => Model is { } c ? _flows.NewPaymentAsync(c, PaymentKind.Charge) : Task.CompletedTask;
 
     [RelayCommand]

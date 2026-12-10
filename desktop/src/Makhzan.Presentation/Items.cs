@@ -28,6 +28,9 @@ public sealed class InventoryRowItem(InventoryRow row)
     public string BalanceKind => Display.SignKind(Row.Balance);
     public string ProfitKind => Display.SignKind(Row.Profit);
     public string Initial => Display.Initial(Row.Product.Name);
+    public string? IconKey => ProductCatalog.IconKey(Row.Product.Name);
+    public bool HasIcon => IconKey is not null;
+    public bool NoIcon => IconKey is null;
 
     /// <summary>سطر الأسعار تحت الاسم: «شراء 833 · بيع 930».</summary>
     public string PriceLine => $"شراء {AvgBuy}  ·  بيع {AvgSell}";

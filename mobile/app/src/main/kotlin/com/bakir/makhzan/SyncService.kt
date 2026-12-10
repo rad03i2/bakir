@@ -24,6 +24,12 @@ class SyncService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
+    /** مسح التطبيق من «الأخيرة»: بعض الأجهزة تقتل الخدمة معه، فنطلب من المنبّه إعادة تشغيلها بعد لحظات. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        BackgroundGuard.scheduleAlarm(applicationContext, 2_000L)
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {

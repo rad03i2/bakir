@@ -13,6 +13,9 @@ public sealed record AlertItem(string Name, string Color, string AvailableText, 
 {
     public string Kind => Display.StatusKind(Status);
     public string Initial => Display.Initial(Name);
+    public string? IconKey => ProductCatalog.IconKey(Name);
+    public bool HasIcon => IconKey is not null;
+    public bool NoIcon => IconKey is null;
 }
 
 public sealed record BarItem(string Name, string Color, string ValueText, double Ratio);

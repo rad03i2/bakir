@@ -1,5 +1,6 @@
 package com.bakir.makhzan.ui.components
 
+import android.view.MotionEvent
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
@@ -74,7 +75,9 @@ fun Modifier.tapSounds(): Modifier {
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 if (event.changes.size > 1 || (change.position - down.position).getDistance() > slop) moved = true
                 if (change.changedToUpIgnoreConsumed()) {
-                    if (!moved && change.isConsumed) cue.take()?.let { sounds.play(it) }
+                    // إيماءات النظام (الرجوع/الرئيسية من الحافة) تُلغي اللمس (ACTION_CANCEL) فيُرسل Compose حدث «رفع» مُصطنعاً بلا MotionEvent حقيقي: لا صوت له
+                    val cancelled = event.motionEvent == null || event.motionEvent?.actionMasked == MotionEvent.ACTION_CANCEL
+                    if (!moved && !cancelled && change.isConsumed) cue.take()?.let { sounds.play(it) }
                     break
                 }
                 if (!change.pressed) break

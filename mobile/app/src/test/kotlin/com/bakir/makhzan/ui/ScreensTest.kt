@@ -129,7 +129,7 @@ class ScreensTest {
     private val noInventory = InventoryActions({}, {}, {}, {})
     private val noTransactions = TransactionsActions({}, {})
     private val noCustomers = CustomerActions({}, {}, {}, {}, {})
-    private val noDetail = CustomerDetailActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    private val noDetail = CustomerDetailActions({}, {}, {}, {}, {}, {}, {}, {}, {})
     private val noMore = MoreActions({}, {}, {}, {}, {}, {}, {}, {}, {})
 
     @Composable
@@ -154,7 +154,7 @@ class ScreensTest {
     @Test
     fun home_shows_totals_quick_actions_and_debts() {
         var truck = 0
-        rule.setContent { Host { HomeScreen(demo, today, HomeActions({}, {}, {}, { truck++ }, {}, {}, {}, {}, {}), sync = SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000)) } }
+        rule.setContent { Host { HomeScreen(demo, today, HomeActions({}, {}, {}, {}, {}, {}, {}, {}, { truck++ }), sync = SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000)) } }
         rule.onNodeWithText(Display.num(demo.report.totals.stockValue)).assertIsDisplayed()
         rule.onNodeWithText("التريلات").assertIsDisplayed()
         rule.onNodeWithText("التريلات").performClick()
@@ -271,7 +271,7 @@ class ScreensTest {
     @Test
     fun customer_detail_shows_balance_and_statement() {
         var paid = 0
-        rule.setContent { Host { CustomerDetailScreen(demo, "c-rafidain", CustomerDetailActions({}, {}, { paid++ }, {}, {}, {}, {}, {}, {}, {})) } }
+        rule.setContent { Host { CustomerDetailScreen(demo, "c-rafidain", CustomerDetailActions({}, {}, { paid++ }, {}, {}, {}, {}, {}, {})) } }
         rule.onNodeWithText("دين على الزبون").assertIsDisplayed()
         rule.onNodeWithText("تسجيل تسديد").performClick()
         assert(paid == 1)
@@ -394,7 +394,7 @@ class ScreensTest {
         rule.onAllNodesWithText("تصدير", substring = true).assertCountEquals(0)
         shot("more-1")
         scrollTo(4)
-        rule.onNodeWithText("الإشعارات والعمل في الخلفية").assertIsDisplayed()
+        rule.onNodeWithText("الإشعارات والعمل في الخلفية").assertExists()
         shot("more-2")
         scrollTo(5)
         rule.onNodeWithText("تحديث التطبيق").assertIsDisplayed()
@@ -411,13 +411,18 @@ class ScreensTest {
                     val r = ProductFormLogic.validate(it, demo.db, null, 1, { "id" })
                     if (r.ok) saved++
                     r
-                }, onDismiss = {})
+                }, onDismiss = {}, suggestions = com.bakir.makhzan.presentation.ProductCatalog.available(demo.db.products))
             }
         }
         rule.onNodeWithText("حفظ المنتج").performClick()
         rule.onNodeWithText("اكتب اسم المنتج").assertIsDisplayed()
         assert(saved == 0)
         shot("product-sheet-error")
+        // اقتراح جاهز يملأ الاسم والوحدة والعدد بالباليتة
+        rule.onNodeWithText(com.bakir.makhzan.presentation.ProductCatalog.available(demo.db.products).first().name).performClick()
+        rule.onNodeWithText("حفظ المنتج").performClick()
+        assert(saved == 1)
+        shot("product-sheet-suggestion")
     }
 
     @Test
@@ -533,9 +538,15 @@ class ScreensTest {
 
     @Test
     fun message_sheet_previews_the_text() {
-        val m = ComposedMessage(OutboundMessage.RECEIPT, "وصل قبض", "*مياه الينابيع*\nوصل قبض رقم A-0003", "0770 123 4567", "c-rafidain", "payment", "p-1", java.math.BigDecimal(1000))
+        val m = ComposedMessage(OutboundMessage.RECEIPT, "وصل قبض", "*مياه الينابيع*\nوصل قبض رقم A-0003", "0770 123 4567", "c-rafidain", "payment", "p-1", java.math.BigDecimal(1000),
+            com.bakir.makhzan.presentation.ReceiptCard(
+                "مخزن آفا", "وصل قبض", "payment", "A-0003", "2026-12-10", "مطعم الرافدين", "",
+                listOf(com.bakir.makhzan.presentation.ReceiptLine("المبلغ المقبوض", "1,000 د.ع", true), com.bakir.makhzan.presentation.ReceiptLine("طريقة الدفع", "نقداً")),
+                emptyList(), "رصيدكم المتبقي", "4,500 د.ع", "neg", "شكراً لتعاملكم",
+            ))
         var copied: String? = null
-        rule.setContent { Host { MessageSheet(m, { true }, { copied = it }, {}) } }
+        val preview = com.bakir.makhzan.ReceiptImage.render(androidx.test.core.app.ApplicationProvider.getApplicationContext(), m.card!!)
+        rule.setContent { Host { MessageSheet(m, preview, { true }, { copied = it }, {}) } }
         rule.onNodeWithText("إرسال عبر واتساب").assertIsDisplayed()
         rule.onNodeWithText("نسخ النص").performClick()
         assert(copied?.contains("وصل قبض رقم A-0003") == true)

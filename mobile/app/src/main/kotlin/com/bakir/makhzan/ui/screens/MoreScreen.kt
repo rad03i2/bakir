@@ -60,6 +60,9 @@ class MoreActions(
     val onOpenUsers: () -> Unit,
     val onOpenReminders: () -> Unit,
     val onBackgroundSettings: () -> Unit,
+    val onAutostartSettings: () -> Unit = {},
+    /** هل التطبيق مستثنى من توفير البطارية (شرط وصول الإشعارات والشاشة مغلقة)؟ */
+    val batteryExempt: Boolean = true,
 )
 
 private val HPad = 18.dp
@@ -129,8 +132,13 @@ fun MoreScreen(
                             Text("تصلك إشعارات فورية بكل إضافة أو تعديل من المدراء والمشرفين والأجهزة الأخرى.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
                         }
                     }
-                    Text("لتصل الإشعارات والشاشة مغلقة: اسمح بالإشعارات، وأوقف توفير البطارية لهذا التطبيق.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
-                    OutlinedSheetButton("ضبط الإشعارات والبطارية", Ph.GearSix, actions.onBackgroundSettings)
+                    if (actions.batteryExempt) {
+                        Text("الحالة: مسموح بالعمل في الخلفية. إن تأخرت الإشعارات على جهازك فاسمح أيضاً بالتشغيل التلقائي من الزر الثاني.", style = MaterialTheme.typography.bodySmall, color = c.sale)
+                    } else {
+                        Text("الحالة: توفير البطارية قد يؤخر الإشعارات أو يمنعها والتطبيق مغلق. اضغط «السماح بالعمل في الخلفية» ثم «السماح».", style = MaterialTheme.typography.bodySmall, color = c.neg)
+                    }
+                    OutlinedSheetButton(if (actions.batteryExempt) "ضبط الإشعارات والبطارية" else "السماح بالعمل في الخلفية", Ph.GearSix, actions.onBackgroundSettings)
+                    OutlinedSheetButton("التشغيل التلقائي (شاومي، سامسونج، هواوي...)", Ph.Lightning, actions.onAutostartSettings)
                 }
             }
         }

@@ -74,7 +74,10 @@
                                 <Grid ColumnDefinitions="2.3*,1.9*,1.2*,1.2*,1.1*,1.1*,132" ColumnSpacing="12">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                                         <Border Classes="avatar" Background="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}, ConverterParameter=soft}">
-                                            <TextBlock Text="{Binding Initial}" Foreground="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}, ConverterParameter=text}"/>
+                                            <Panel>
+                                                <TextBlock Text="{Binding Initial}" IsVisible="{Binding NoIcon}" Foreground="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}, ConverterParameter=text}"/>
+                                                <c:PhIcon Kind="{Binding IconKey}" Size="26" IsVisible="{Binding HasIcon}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}, ConverterParameter=text}"/>
+                                            </Panel>
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Classes="sub" Text="{Binding Name}" FontSize="15" TextTrimming="CharacterEllipsis"/>

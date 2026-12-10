@@ -88,6 +88,63 @@ def icon_path(weight, name):
     return ' '.join(paths)
 
 
+TOKEN_RE = re.compile(r'[MmLlHhVvCcSsQqTtAaZz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?')
+ARGS = {'M': 2, 'L': 2, 'H': 1, 'V': 1, 'C': 6, 'S': 4, 'Q': 4, 'T': 2, 'A': 7, 'Z': 0}
+
+
+def rescale_path(d, size=960.0, y0=-960.0, to=256.0):
+    """مسار Material (viewBox 0 -960 960 960) ← شبكة 256×256: تحجيم منتظم وإزاحة y للأوامر المطلقة فقط."""
+    k = to / size
+    toks = TOKEN_RE.findall(d)
+    out, i, cmd = [], 0, None
+
+    def f(v):
+        return ('%.2f' % v).rstrip('0').rstrip('.') or '0'
+
+    while i < len(toks):
+        if toks[i].isalpha():
+            cmd = toks[i]
+            i += 1
+            out.append(cmd)
+            if cmd in 'Zz':
+                continue
+        n = ARGS[cmd.upper()]
+        a = [float(t) for t in toks[i:i + n]]
+        i += n
+        rel = cmd.islower()
+        c = cmd.upper()
+        if c == 'A':
+            vals = [a[0] * k, a[1] * k, a[2], a[3], a[4], a[5] * k, a[6] * k]
+            if not rel:
+                vals[5] = a[5] * k
+                vals[6] = (a[6] - y0) * k
+        elif c == 'H':
+            vals = [a[0] * k]
+        elif c == 'V':
+            vals = [a[0] * k] if rel else [(a[0] - y0) * k]
+        else:
+            vals = [(v - y0) * k if (j % 2 == 1 and not rel) else v * k for j, v in enumerate(a)]
+        out.append(' '.join(f(v) for v in vals))
+        if c in 'M':  # أزواج لاحقة بعد M تُعامل كـ L بنفس النسبية: لا تغيير في الصيغة
+            cmd = 'l' if rel else 'L'
+    return ' '.join(out)
+
+
+def product_icon_paths():
+    """أيقونات المنتجات من design/product-icons (Material Symbols): {اسم: مسار} بنسختين عادي/ممتلئ."""
+    res = {}
+    folder = os.path.join(D, 'product-icons')
+    for fn in sorted(os.listdir(folder)):
+        if not fn.endswith('.svg'):
+            continue
+        base = fn[:-4]
+        fill = base.endswith('-fill')
+        name = base[:-5] if fill else base
+        paths = PATH_RE.findall(open(os.path.join(folder, fn), encoding='utf-8').read())
+        res[(name.replace('_', '-'), fill)] = ' '.join(rescale_path(p) for p in paths)
+    return res
+
+
 def ident(name):  # arrows-left-right -> ArrowsLeftRight
     return ''.join(p.capitalize() for p in name.split('-'))
 
@@ -108,6 +165,16 @@ def build_icons():
             open(os.path.join(ANDROID_RES, 'drawable', res + '.xml'), 'w', encoding='utf-8').write(xml)
             kt.append(f'    val {ident(n)}{"Fill" if suffix else ""} = R.drawable.{res}')
             cs.append(f'        ["{n}{"-fill" if suffix else ""}"] = "{d}",')
+    for (n, fill), d in product_icon_paths().items():
+        suffix = '_fill' if fill else ''
+        res = 'ph_' + n.replace('-', '_') + suffix
+        xml = ('<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+               '    android:width="24dp"\n    android:height="24dp"\n'
+               '    android:viewportWidth="256"\n    android:viewportHeight="256">\n'
+               f'    <path\n        android:fillColor="#FF000000"\n        android:pathData="{d}" />\n</vector>\n')
+        open(os.path.join(ANDROID_RES, 'drawable', res + '.xml'), 'w', encoding='utf-8').write(xml)
+        kt.append(f'    val {ident(n)}{"Fill" if fill else ""} = R.drawable.{res}')
+        cs.append(f'        ["{n}{"-fill" if fill else ""}"] = "{d}",')
     os.makedirs(os.path.dirname(ANDROID_KT), exist_ok=True)
     open(ANDROID_KT, 'w', encoding='utf-8').write(
         '// مُولَّد بـ design/build-assets.py — لا تعدّله يدوياً.\n'

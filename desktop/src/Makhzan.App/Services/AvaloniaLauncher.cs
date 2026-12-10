@@ -1,3 +1,4 @@
+using Makhzan.Presentation;
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
@@ -23,6 +24,25 @@ public sealed class AvaloniaLauncher(Func<TopLevel?> top) : ILauncher
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException)
         {
             return Task.FromResult(false);
+        }
+    }
+
+    public async Task<bool> CopyImageAsync(ReceiptCard card)
+    {
+        try
+        {
+            if (top()?.Clipboard is not { } clipboard)
+            {
+                return false;
+            }
+
+            using var bmp = ReceiptImageRenderer.Render(card);
+            await clipboard.SetBitmapAsync(bmp).ConfigureAwait(true);
+            return true;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.ExternalException or IOException)
+        {
+            return false;
         }
     }
 

@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bakir.makhzan.presentation.ProductCatalog
 import com.bakir.makhzan.presentation.AlertItem
 import com.bakir.makhzan.presentation.AppState
 import com.bakir.makhzan.presentation.ArabicDates
@@ -211,7 +212,7 @@ private fun QuickActions(state: AppState, actions: HomeActions, modifier: Modifi
     val a = state.access
     // التريلات أولاً (الأكثر استعمالاً)، ثم بيع وشراء وتسديد؛ بحسب الصلاحيات (الباقي من زر «+»)
     val items = buildList {
-        if (a.canCreateTrucks) add(Triple("التريلات", Ph.TruckTrailer, actions.onNewTruck) to (c.purchase to c.purchaseSoft))
+        if (a.canViewTrucks) add(Triple("التريلات", Ph.TruckTrailer, actions.onSeeTrucks) to (c.purchase to c.purchaseSoft))
         if (a.canSell) add(Triple("بيع", Ph.HandCoins, actions.onSell) to (c.sale to c.saleSoft))
         if (a.canBuy) add(Triple("شراء", Ph.ShoppingCart, actions.onBuy) to (c.purchase to c.purchaseSoft))
         if (a.canCreatePayments && a.canViewCustomers) add(Triple("تسديد", Ph.Receipt, actions.onPayment) to (c.brand to c.brandSoft))
@@ -339,7 +340,7 @@ private fun AlertCard(a: AlertItem) {
     SurfaceCard(Modifier.width(236.dp), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ProductAvatar(Display.initial(a.name), a.color, size = 44.dp)
+                ProductAvatar(Display.initial(a.name), a.color, size = 44.dp, icon = a.iconKey)
                 Column(Modifier.weight(1f)) {
                     Text(a.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(a.availableText, style = MaterialTheme.typography.bodySmall, color = c.inkSoft, maxLines = 1)

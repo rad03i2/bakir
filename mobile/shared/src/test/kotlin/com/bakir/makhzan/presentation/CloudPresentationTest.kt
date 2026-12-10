@@ -190,6 +190,14 @@ class MessagingTest {
         val t = messaging(db).statement(db.customers.first { it.id == "c-rafidain" }, TODAY)
         assertTrue(t.text.contains("كشف حساب: مطعم الرافدين"))
         assertTrue(t.text.contains("الرصيد الحالي"))
+        val card = t.card!!
+        assertEquals("كشف حساب", card.title)
+        assertEquals("مطعم الرافدين", card.customer)
+        assertEquals(ReceiptCards.customerCode("c-rafidain"), card.code)
+        assertTrue(card.entries.isNotEmpty() && card.hasHighlight)
+        assertEquals("محل الماء", card.brand) // اسم محل الخادم يظهر كما هو
+        assertEquals("مخزن آفا", ReceiptBrand.name("المخزن")) // والاسم الافتراضي العام يُستبدل بعلامة العميل
+        assertEquals("مخزن آفا", ReceiptBrand.name("  "))
     }
 
     @Test

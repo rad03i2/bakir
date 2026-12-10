@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:pres="using:Makhzan.Presentation"
+             x:Class="Makhzan.App.Views.ReceiptCardView"
+             x:DataType="pres:ReceiptCard"
+             FlowDirection="RightToLeft" Width="540"
+             FontFamily="{DynamicResource Plex}">
+    <UserControl.Styles>
+        <Style Selector="Border.hl"><Setter Property="Background" Value="#FFE4EA"/></Style>
+        <Style Selector="Border.hl.pos"><Setter Property="Background" Value="#DCF7EB"/></Style>
+        <Style Selector="TextBlock.hlText"><Setter Property="Foreground" Value="#E11D48"/></Style>
+        <Style Selector="Border.hl.pos TextBlock.hlText"><Setter Property="Foreground" Value="#059669"/></Style>
+        <Style Selector="TextBlock.credit"><Setter Property="Foreground" Value="#059669"/></Style>
+        <Style Selector="TextBlock.strong"><Setter Property="FontWeight" Value="Bold"/><Setter Property="FontSize" Value="22"/></Style>
+        <Style Selector="Border.entry:nth-child(odd)"><Setter Property="Background" Value="#F6F9F8"/></Style>
+    </UserControl.Styles>
+    <!-- صورة الوصل (تُرسم إلى PNG): ألوان ثابتة عمداً (الصورة ثابتة المظهر ولا تتبع السمة)؛ تطابق ReceiptImage.kt في أندرويد -->
+    <ThemeVariantScope RequestedThemeVariant="Light">
+    <Border Background="#EAF1EF" Padding="27">
+        <Border Background="White" CornerRadius="22" ClipToBounds="True" BoxShadow="0 4 16 0 #1A0F766E">
+            <StackPanel>
+                <Border Padding="28,26,28,26" ClipToBounds="True">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                            <GradientStop Color="#0A5651" Offset="0"/>
+                            <GradientStop Color="#16988D" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" RowSpacing="14">
+                        <Border Width="62" Height="62" CornerRadius="31" Background="White" VerticalAlignment="Top">
+                            <c:PhIcon Kind="drop-fill" Size="38" Foreground="#0F766E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Brand}" FontSize="33" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="توزيع المياه والمشروبات" FontSize="15" Foreground="#E0FFFFFF"/>
+                        </StackPanel>
+                        <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*">
+                            <Border CornerRadius="20" Padding="22,6" Background="#2EFFFFFF">
+                                <TextBlock Text="{Binding Title}" FontSize="19" FontWeight="Bold" Foreground="White"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center" FlowDirection="LeftToRight">
+                                <TextBlock Text="{Binding Number, StringFormat='رقم {0}'}" FontSize="15" Foreground="#EBFFFFFF" HorizontalAlignment="Right" FlowDirection="RightToLeft"
+                                           IsVisible="{Binding Number, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <TextBlock Text="{Binding Date}" FontSize="15" Foreground="#EBFFFFFF" HorizontalAlignment="Right"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <StackPanel Margin="28,24,28,22" Spacing="10">
+                    <TextBlock Text="الزبون" FontSize="15" Foreground="#64748B"/>
+                    <TextBlock Text="{Binding Customer}" FontSize="27" FontWeight="Bold" Foreground="#0F172A" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Code, StringFormat='رمز الحساب: {0}'}" FontSize="16" Foreground="#64748B"
+                               IsVisible="{Binding Code, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <Border Height="1.5" Background="#E2E8F0" Margin="0,8"/>
+
+                    <ItemsControl ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="pres:ReceiptLine">
+                                <Grid ColumnDefinitions="Auto,*" Margin="0,7">
+                                    <TextBlock Text="{Binding Label}" FontSize="17" Foreground="#64748B" VerticalAlignment="Center" Width="150"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="19" FontWeight="Medium" Foreground="#0F172A" HorizontalAlignment="Left" TextWrapping="Wrap"
+                                               Classes.strong="{Binding Strong}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel IsVisible="{Binding Entries.Count}">
+                        <Grid ColumnDefinitions="*,*,*" Margin="0,0,0,6">
+                            <TextBlock Text="التاريخ" FontSize="14" Foreground="#64748B"/>
+                            <TextBlock Grid.Column="1" Text="النوع" FontSize="14" Foreground="#64748B" HorizontalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="المبلغ" FontSize="14" Foreground="#64748B" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <Border Height="1.5" Background="#E2E8F0"/>
+                        <ItemsControl ItemsSource="{Binding Entries}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="pres:ReceiptEntry">
+                                    <Border Padding="0,8" Classes="entry">
+                                        <Grid ColumnDefinitions="*,*,*">
+                                            <TextBlock Text="{Binding Date}" FontSize="16" Foreground="#0F172A" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="16" FontWeight="Medium" Foreground="#0F172A" HorizontalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Amount}" FontSize="17" FontWeight="Bold" FlowDirection="LeftToRight" HorizontalAlignment="Right"
+                                                       Foreground="#E11D48" Classes.credit="{Binding Credit}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <Border CornerRadius="17" Padding="20,16" Margin="0,10,0,0" Classes="hl" Classes.pos="{Binding IsPositive}"
+                            IsVisible="{Binding HasHighlight}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{Binding HighlightLabel}" FontSize="17" FontWeight="Medium" HorizontalAlignment="Center" Classes="hlText"/>
+                            <TextBlock Text="{Binding HighlightValue}" FontSize="39" FontWeight="Bold" HorizontalAlignment="Center" Classes="hlText"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Height="1.5" Background="#E2E8F0" Margin="0,12,0,4"/>
+                    <TextBlock Text="{Binding Footer}" FontSize="16" FontWeight="Medium" Foreground="#64748B" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Brand}" FontSize="14" FontWeight="Bold" Foreground="#0F766E" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Border>
+    </ThemeVariantScope>
+</UserControl>

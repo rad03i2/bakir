@@ -22,6 +22,9 @@ public interface ILauncher
     Task<bool> OpenUrlAsync(string url);
 
     Task CopyTextAsync(string text);
+
+    /// <summary>يرسم صورة الوصل وينسخها إلى الحافظة (للصقها في المحادثة بـ Ctrl+V). يُرجع false إن تعذّر.</summary>
+    Task<bool> CopyImageAsync(ReceiptCard card);
 }
 
 /// <summary>

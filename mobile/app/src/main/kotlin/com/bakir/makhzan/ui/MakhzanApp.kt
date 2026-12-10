@@ -29,6 +29,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.bakir.makhzan.ReceiptImage
+import com.bakir.makhzan.BackgroundGuard
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +51,7 @@ import com.bakir.makhzan.MakhzanViewModel
 import com.bakir.makhzan.Session
 import com.bakir.makhzan.UiSounds
 import com.bakir.makhzan.presentation.NoticeTarget
+import com.bakir.makhzan.presentation.ProductCatalog
 import com.bakir.makhzan.presentation.SoundCue
 import com.bakir.makhzan.ui.components.LocalSounds
 import com.bakir.makhzan.ui.components.LocalTapCue
@@ -232,6 +238,21 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
     val tab = tabs.firstOrNull { it.name == tabName } ?: Tab.Home
     val pages = remember { mutableStateListOf<Page>() }
     var overlay by remember { mutableStateOf<Overlay?>(null) }
+
+    // الإشعارات خارج التطبيق تحتاج استثناء توفير البطارية: نطلبه مرة بعد الدخول (ويبقى الزر والحالة في «المزيد»)
+    var batteryExempt by remember { mutableStateOf(BackgroundGuard.isExempt(context)) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { batteryExempt = BackgroundGuard.isExempt(context) }
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE)
+        val key = "asked_battery_exempt"
+        if (!batteryExempt && !prefs.getBoolean(key, false)) {
+            prefs.edit().putBoolean(key, true).apply()
+            overlay = Overlay.Confirm(
+                "لتصلك إشعارات المحل فوراً حتى والتطبيق مغلق أو الشاشة مطفأة، اسمح للمخزن بالعمل في الخلفية (إيقاف توفير البطارية له). اضغط «السماح» ثم «السماح» في نافذة النظام.",
+                "السماح", false,
+            ) { Launch.backgroundSettings(context) }
+        }
+    }
 
     val homeList = rememberLazyListState()
     val inventoryList = rememberLazyListState()
@@ -427,6 +448,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                             onOpenUsers = { pages.add(Page.Users); if (!usersUi.loaded) vm.loadUsers() },
                             onOpenReminders = { pages.add(Page.Reminders) },
                             onBackgroundSettings = { Launch.backgroundSettings(context) },
+                            onAutostartSettings = { Launch.autostartSettings(context) }, batteryExempt = batteryExempt,
                         ),
                         listState = moreList,
                     )
@@ -448,7 +470,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         CustomerDetailActions(
                             onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
                             onEdit = { current.customer(target.id)?.let { if (vm.allow(Perm.CUSTOMERS_EDIT, "تعديل الزبائن")) overlay = Overlay.CustomerEditor(it) } },
-                            onPay = { openPayment(target.id) }, onDiscount = { openPayment(target.id, PaymentKind.Discount) }, onCharge = { openPayment(target.id, PaymentKind.Charge) },
+                            onPay = { openPayment(target.id) }, onCharge = { openPayment(target.id, PaymentKind.Charge) },
                             onSell = { openTransaction(TransactionType.Sell, customerId = target.id) },
                             onRemind = { current.customer(target.id)?.let { showMessage(vm.reminderFor(it)) } },
                             onStatement = { current.customer(target.id)?.let { showMessage(vm.statement(it)) } },
@@ -507,6 +529,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             onDismiss = { overlay = null },
             onDelete = o.editing?.let { p -> { askDeleteProduct(p) } },
             showBuyPrice = acc.canSeeFinance,
+            suggestions = if (o.editing == null) ProductCatalog.available(state.db.products) else emptyList(),
         )
         is Overlay.TransactionEditor -> {
             val truck = o.truckId?.let { state.truck(it) }
@@ -567,19 +590,41 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             onDismiss = { if (overlay is Overlay.TruckEditor) overlay = null },
             onDelete = o.editing?.let { t -> { askDeleteTruck(t) } },
         )
-        is Overlay.Message -> MessageSheet(
-            o.message,
-            onSend = { text ->
-                val link = vm.whatsAppLink(o.message, text)
-                if (link.isNotEmpty() && Launch.openUrl(context, link)) {
-                    vm.recordSent(o.message, text, o.existing)
-                    vm.notify("فُتحت المحادثة في واتساب")
-                    true
-                } else false
-            },
-            onCopy = { Launch.copy(context, it); vm.notify("تم نسخ النص") },
-            onDismiss = { if (overlay is Overlay.Message) overlay = null },
-        )
+        is Overlay.Message -> {
+            val card = o.message.card
+            // صورة الوصل تُرسم خارج الخيط الرئيسي وتُحفظ PNG لمشاركتها
+            val image by produceState<Pair<java.io.File, android.graphics.Bitmap>?>(null, o.message) {
+                value = if (card == null) null else withContext(Dispatchers.Default) {
+                    try {
+                        val f = ReceiptImage.savePng(context, card, "${card.kind}-${card.number}-${System.currentTimeMillis() / 1000}")
+                        f to android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 })
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            }
+            MessageSheet(
+                o.message,
+                preview = image?.second,
+                onSend = { text ->
+                    val file = image?.first
+                    val digits = com.bakir.makhzan.core.logic.Phone.normalize(o.message.phone)
+                    val sent = if (file != null && Launch.whatsappImage(context, file, text, digits)) {
+                        true
+                    } else {
+                        val link = vm.whatsAppLink(o.message, text) // واتساب غير مثبّت أو تعذّرت الصورة: رابط wa.me بالنص
+                        link.isNotEmpty() && Launch.openUrl(context, link)
+                    }
+                    if (sent) {
+                        vm.recordSent(o.message, text, o.existing)
+                        vm.notify("فُتحت المحادثة في واتساب")
+                    }
+                    sent
+                },
+                onCopy = { Launch.copy(context, it); vm.notify("تم نسخ النص") },
+                onDismiss = { if (overlay is Overlay.Message) overlay = null },
+            )
+        }
         is Overlay.UserEditor -> {
             var catalog by remember { mutableStateOf<com.bakir.makhzan.core.cloud.PermissionCatalog?>(null) }
             LaunchedEffect(Unit) { catalog = vm.catalog() ?: run { overlay = null; null } }

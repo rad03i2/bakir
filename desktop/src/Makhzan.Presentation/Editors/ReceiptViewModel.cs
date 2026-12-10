@@ -35,6 +35,17 @@ public sealed partial class ReceiptViewModel : EditorViewModel
 
     public string Phone => _message.Phone;
 
+    /// <summary>محتوى وصل الصورة المرفق (null = نص فقط).</summary>
+    public ReceiptCard? Card => _message.Card;
+
+    public bool HasCard => Card is not null;
+
+    public string Hint => Card is null
+        ? "نص الرسالة (يمكنك تعديله قبل الإرسال)"
+        : "النص المرافق للصورة (يمكنك تعديله قبل الإرسال)";
+
+    public string SendHint => Card is null ? "" : "تُنسخ صورة الوصل إلى الحافظة وتُفتح محادثة الزبون في واتساب: الصق الصورة (Ctrl+V) ثم اضغط إرسال.";
+
     public bool CanSend => Core.Logic.Phone.Normalize(_message.Phone).Length > 0;
 
     public string PhoneText => CanSend ? Display.Ltr(_message.Phone) : "لا يوجد رقم واتساب صالح لهذا الزبون";
@@ -48,6 +59,19 @@ public sealed partial class ReceiptViewModel : EditorViewModel
         _notify.Show("تم نسخ النص");
     }
 
+    [RelayCommand]
+    private async Task CopyImageAsync()
+    {
+        if (Card is { } card && await _launcher.CopyImageAsync(card).ConfigureAwait(true))
+        {
+            _notify.Show("تم نسخ صورة الوصل: الصقها (Ctrl+V) في المحادثة");
+        }
+        else
+        {
+            _notify.Show("تعذّر نسخ الصورة", true);
+        }
+    }
+
     /// <summary>«إرسال عبر واتساب»: يفتح المحادثة بالنص ثم يغلق النافذة.</summary>
     protected override async Task<bool> TrySaveAsync()
     {
@@ -57,10 +81,16 @@ public sealed partial class ReceiptViewModel : EditorViewModel
             return false;
         }
 
+        var imageCopied = Card is { } card && await _launcher.CopyImageAsync(card).ConfigureAwait(true);
         if (!await _messaging.SendWhatsAppAsync(_message, Text, _existing).ConfigureAwait(true))
         {
             Error = "تعذّر فتح واتساب. يمكنك نسخ النص وإرساله يدوياً.";
             return false;
+        }
+
+        if (imageCopied)
+        {
+            _notify.Show("نُسخت صورة الوصل: الصقها (Ctrl+V) في المحادثة ثم اضغط إرسال");
         }
 
         return true;

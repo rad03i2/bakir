@@ -12,6 +12,12 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- رؤية واتساب (Android 11+) لفتح محادثة الزبون بصورة الوصل مباشرة -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
+
     <application
         android:name=".MakhzanApplication"
         android:allowBackup="false"
@@ -21,6 +27,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Makhzan"
         android:usesCleartextTraffic="false">
+
+        <receiver android:name=".KeepAliveReceiver" android:exported="false" />
+        <service
+            android:name=".PullJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service
             android:name=".SyncService"
@@ -32,6 +44,8 @@
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <!-- بعد تحديث التطبيق تتوقف الخدمة والمنبّه: نُعيدهما -->
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 

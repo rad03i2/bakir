@@ -40,6 +40,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.bakir.makhzan.presentation.ProductCatalog
 import com.bakir.makhzan.presentation.AppState
 import com.bakir.makhzan.presentation.Display
 import com.bakir.makhzan.presentation.InventoryItem
@@ -124,7 +125,7 @@ private fun InventoryCard(r: InventoryItem, currency: String, finance: Boolean, 
     SurfaceCard(modifier, onClick = { actions.onEdit(r.productId) }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ProductAvatar(r.initial, r.color, size = 50.dp)
+                ProductAvatar(r.initial, r.color, size = 50.dp, icon = r.iconKey)
                 Column(Modifier.weight(1f)) {
                     Text(r.name, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // نص مختلط (عربي + أرقام): اتجاه افتراضي RTL، لا NumText

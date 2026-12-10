@@ -109,6 +109,7 @@ data class InventoryItem(val row: InventoryRow) {
     val profitSign: Int get() = Display.sign(row.profit)
     val statusText: String get() = Display.statusText(row.status)
     val initial: String get() = Display.initial(row.product.name)
+    val iconKey: String? get() = ProductCatalog.iconKey(row.product.name)
 
     /** نسبة المتوفر من المشترى (0..1) لشريط المستوى. */
     val fill: Float

@@ -135,4 +135,16 @@ class TapSoundsTest {
         rule.onNodeWithTag("list").performTouchInput { swipeUp() }
         assertEquals("التمرير ليس نقرة", emptyList<SoundCue>(), rec.played)
     }
+
+    @Test
+    fun `a touch cancelled by a system gesture plays nothing`() {
+        val rec = Recorder()
+        rule.setContent {
+            CompositionLocalProvider(LocalSounds provides rec) {
+                Box(Modifier.fillMaxSize().tapSounds()) { Box(Modifier.size(100.dp).testTag("btn").clickable { }) }
+            }
+        }
+        rule.onNodeWithTag("btn").performTouchInput { down(center); cancel() }
+        assertEquals("إلغاء اللمس بإيماءة النظام ليس نقرة", emptyList<SoundCue>(), rec.played)
+    }
 }

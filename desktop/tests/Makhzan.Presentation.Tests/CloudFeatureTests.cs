@@ -312,7 +312,12 @@ public class MessagingTests
         await t.Flows.ShowStatementAsync(t.App.FindCustomer("c1")!);
         var rv = (ReceiptViewModel)t.Dialogs.LastEditor!;
         Assert.Contains("كشف حساب: زبون أ", rv.Text);
-        Assert.Contains("دين سابق  +4,000", rv.Text);
+        var card = rv.Card!;
+        Assert.Equal("كشف حساب", card.Title);
+        Assert.Equal("زبون أ", card.Customer);
+        Assert.Equal(ReceiptCards.CustomerCode("c1"), card.Code);
+        Assert.Contains(card.Entries, e => e.Title == "دين سابق" && e.Amount == "+4,000" && !e.Credit);
+        Assert.Equal("4,000 د.ع", card.HighlightValue);
         Assert.Contains("الرصيد الحالي: 4,000 د.ع", rv.Text);
         await rv.CopyCommand.ExecuteAsync(null);
         Assert.Equal(rv.Text, t.Launcher.Copied[0]);

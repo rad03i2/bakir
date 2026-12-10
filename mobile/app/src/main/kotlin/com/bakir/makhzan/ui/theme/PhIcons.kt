@@ -241,4 +241,14 @@ object Ph {
     val SpeakerHighFill = R.drawable.ph_speaker_high_fill
     val SpeakerSlash = R.drawable.ph_speaker_slash
     val SpeakerSlashFill = R.drawable.ph_speaker_slash_fill
+    val Drop = R.drawable.ph_drop
+    val DropFill = R.drawable.ph_drop_fill
+    val GlassCupFill = R.drawable.ph_glass_cup_fill
+    val GlassCup = R.drawable.ph_glass_cup
+    val LocalDrinkFill = R.drawable.ph_local_drink_fill
+    val LocalDrink = R.drawable.ph_local_drink
+    val WaterBottleFill = R.drawable.ph_water_bottle_fill
+    val WaterBottle = R.drawable.ph_water_bottle
+    val WaterBottleLargeFill = R.drawable.ph_water_bottle_large_fill
+    val WaterBottleLarge = R.drawable.ph_water_bottle_large
 }

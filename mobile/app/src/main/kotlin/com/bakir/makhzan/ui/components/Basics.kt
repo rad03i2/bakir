@@ -162,7 +162,7 @@ fun NumText(
 
 // ---------------------------------------------------------------- صورة رمزية للمنتج
 @Composable
-fun ProductAvatar(initial: String, colorHex: String, modifier: Modifier = Modifier, size: Dp = 48.dp) {
+fun ProductAvatar(initial: String, colorHex: String, modifier: Modifier = Modifier, size: Dp = 48.dp, icon: String? = null) {
     val base = hexColor(colorHex)
     val c = Mk.c
     val fg = if (c.dark) lerp(base, Color.White, 0.25f) else lerp(base, Color.Black, 0.32f)
@@ -170,8 +170,19 @@ fun ProductAvatar(initial: String, colorHex: String, modifier: Modifier = Modifi
         modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(base.copy(alpha = if (c.dark) 0.22f else 0.20f)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(initial, color = fg, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold)
+        val res = productIconRes(icon)
+        if (res != null) Ic(res, size = size * 0.58f, tint = fg)
+        else Text(initial, color = fg, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold)
     }
+}
+
+/** أيقونة المنتج من مفتاح [com.bakir.makhzan.presentation.ProductCatalog.iconKey] (null ← الحرف الأول). */
+private fun productIconRes(key: String?): Int? = when (key) {
+    "water-bottle" -> Ph.WaterBottle
+    "water-bottle-large" -> Ph.WaterBottleLarge
+    "glass-cup" -> Ph.GlassCup
+    "local-drink" -> Ph.LocalDrink
+    else -> null
 }
 
 /** "#rrggbb" ← Color (رمادي عند الخطأ). */

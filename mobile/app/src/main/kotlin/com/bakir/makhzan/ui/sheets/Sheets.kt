@@ -50,9 +50,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bakir.makhzan.core.model.Transaction
 import com.bakir.makhzan.core.model.TransactionType
+import com.bakir.makhzan.presentation.ProductCatalog
 import com.bakir.makhzan.presentation.AppState
 import com.bakir.makhzan.presentation.Display
 import com.bakir.makhzan.presentation.ProductForm
+import com.bakir.makhzan.presentation.ProductSuggestion
 import com.bakir.makhzan.presentation.ProductFormResult
 import com.bakir.makhzan.presentation.ProductPalette
 import com.bakir.makhzan.presentation.ProductUnits
@@ -152,6 +154,7 @@ fun ProductSheet(
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
     showBuyPrice: Boolean = true,
+    suggestions: List<ProductSuggestion> = emptyList(),
 ) {
     val c = Mk.c
     var form by remember { mutableStateOf(initial) }
@@ -167,13 +170,23 @@ fun ProductSheet(
         },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            ProductAvatar(com.bakir.makhzan.presentation.Display.initial(form.name.ifBlank { "؟" }), form.color, size = 64.dp)
+            ProductAvatar(com.bakir.makhzan.presentation.Display.initial(form.name.ifBlank { "؟" }), form.color, size = 64.dp, icon = com.bakir.makhzan.presentation.ProductCatalog.iconKey(form.name))
             Column {
                 Text(form.name.ifBlank { "منتج جديد" }, style = MaterialTheme.typography.titleMedium, color = c.ink)
                 Text("هكذا يظهر المنتج في القوائم", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
             }
         }
         MkField(form.name, { form = form.copy(name = it); nameError = null }, "اسم المنتج", error = nameError, leading = Ph.Tag, placeholder = "مثال: بطل 500ml")
+        if (suggestions.isNotEmpty()) {
+            Text("اقتراحات جاهزة (اضغط لتعبئة المنتج)", style = MaterialTheme.typography.labelLarge, color = c.inkSoft)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                suggestions.forEach { s ->
+                    FilterPill(s.name, form.name.trim() == s.name, {
+                        form = form.copy(name = s.name, unit = s.unit, perPallet = s.perPalletText); nameError = null
+                    })
+                }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MkField(form.unit, { form = form.copy(unit = it) }, "الوحدة", Modifier.weight(1f))
             MkField(form.perPallet, { form = form.copy(perPallet = it) }, "قطع بالباليتة", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true)
@@ -279,7 +292,7 @@ fun TransactionSheet(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (product != null) {
-                    ProductAvatar(Display.initial(product.name), product.color, size = 44.dp)
+                    ProductAvatar(Display.initial(product.name), product.color, size = 44.dp, icon = ProductCatalog.iconKey(product.name))
                 } else {
                     IconTile(Ph.Package, c.inkSoft, c.surface, size = 44.dp)
                 }
@@ -296,7 +309,7 @@ fun TransactionSheet(
                 state.activeProducts.forEach { p ->
                     DropdownMenuItem(
                         text = { Text(p.name) },
-                        leadingIcon = { ProductAvatar(Display.initial(p.name), p.color, size = 32.dp) },
+                        leadingIcon = { ProductAvatar(Display.initial(p.name), p.color, size = 32.dp, icon = ProductCatalog.iconKey(p.name)) },
                         onClick = { form = repriced(form.copy(productId = p.id)); errors = errors.copy(product = null); menu = false },
                     )
                 }

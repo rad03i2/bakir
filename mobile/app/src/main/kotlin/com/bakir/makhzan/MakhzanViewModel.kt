@@ -276,6 +276,22 @@ class MakhzanViewModel(private val application: Application) {
         _session.value = Session.SignedIn
         co.start()
         SyncService.start(application) // خدمة أمامية: تبقي القناة اللحظية حيّة والتطبيق في الخلفية
+        BackgroundGuard.schedule(application) // منبّه + مهمة دورية: يسحبان ويُنبّهان حتى لو قُتلت الخدمة أو العملية
+    }
+
+    /**
+     * سحب واحد من الخلفية (للمنبّه والمهمة الدورية): ينتظر قيام المحرك بعد إقلاع بارد، يزامن، ثم يمهل الإشعارات لحظة لتُرسل.
+     * يُنادى من خيط خلفي ويحجبه (مهلة قصوى ~25ث). false إن لم يكن هناك جلسة.
+     */
+    fun backgroundPullBlocking(): Boolean = kotlinx.coroutines.runBlocking {
+        val co = kotlinx.coroutines.withTimeoutOrNull(12_000) {
+            var c = coordinator
+            while (c == null) { kotlinx.coroutines.delay(200); c = coordinator }
+            c
+        } ?: return@runBlocking false
+        kotlinx.coroutines.withTimeoutOrNull(12_000) { co.syncNow(full = false) }
+        kotlinx.coroutines.delay(1_500) // تصل `incoming` إلى المشترك فتُنشأ الإشعارات
+        true
     }
 
     /** وصل تغيير من جهاز/مستخدم آخر: إشعار داخل التطبيق، وإشعار نظام إن كان التطبيق في الخلفية. */
@@ -293,6 +309,7 @@ class MakhzanViewModel(private val application: Application) {
         coordinator?.stop()
         scope.launch(Dispatchers.IO) {
             SyncService.stop(application)
+            BackgroundGuard.cancel(application)
             if (e.kind == CloudErrorKind.AccountDisabled) {
                 cloud.logout()
                 model?.wipe()
@@ -305,6 +322,7 @@ class MakhzanViewModel(private val application: Application) {
         cue(SoundCue.Logout)
         coordinator?.stop()
         SyncService.stop(application)
+        BackgroundGuard.cancel(application)
         scope.launch(Dispatchers.IO) {
             cloud.logout()
             model?.wipe()

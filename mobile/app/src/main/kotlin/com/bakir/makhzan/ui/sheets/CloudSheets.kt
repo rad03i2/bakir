@@ -3,6 +3,8 @@ package com.bakir.makhzan.ui.sheets
 import com.bakir.makhzan.ui.components.LocalTapCue
 import com.bakir.makhzan.presentation.SoundCue
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -241,6 +243,7 @@ fun TruckSheet(
 @Composable
 fun MessageSheet(
     message: ComposedMessage,
+    preview: android.graphics.Bitmap?,
     onSend: (String) -> Boolean,
     onCopy: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -250,7 +253,7 @@ fun MessageSheet(
     var error by remember { mutableStateOf<String?>(null) }
     val canSend = Phone.normalize(message.phone).isNotEmpty()
     EditorSheet(
-        message.title, if (canSend) "تُفتح المحادثة في واتساب بهذا النص" else "لا يوجد رقم واتساب صالح لهذا الزبون", onDismiss,
+        message.title, if (!canSend) "لا يوجد رقم واتساب صالح لهذا الزبون" else if (message.card != null) "تُفتح محادثة الزبون في واتساب والصورة مرفقة، اضغط «إرسال» فقط" else "تُفتح المحادثة في واتساب بهذا النص", onDismiss,
         footer = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PrimaryButton("إرسال عبر واتساب", Ph.PaperPlaneTiltFill, {
@@ -267,9 +270,24 @@ fun MessageSheet(
                 NumText(message.phone, color = c.ink, style = MaterialTheme.typography.bodyMedium)
             }
         }
+        if (message.card != null) {
+            val shot = remember(preview) { preview?.asImageBitmap() }
+            if (shot != null) {
+                androidx.compose.foundation.Image(
+                    shot, "معاينة الوصل",
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).border(1.dp, c.outlineSoft, RoundedCornerShape(18.dp)),
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
+                )
+            } else {
+                Box(Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(18.dp)).background(c.surfaceAlt), contentAlignment = Alignment.Center) {
+                    Text("جارٍ تجهيز صورة الوصل…", color = c.inkSoft, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
         androidx.compose.material3.OutlinedTextField(
-            value = text, onValueChange = { text = it; error = null }, modifier = Modifier.fillMaxWidth().height(260.dp),
-            shape = RoundedCornerShape(18.dp), label = { Text("نص الرسالة (يمكنك تعديله)") },
+            value = text, onValueChange = { text = it; error = null },
+            modifier = Modifier.fillMaxWidth().height(if (message.card != null) 180.dp else 260.dp),
+            shape = RoundedCornerShape(18.dp), label = { Text(if (message.card != null) "النص المرافق للصورة (يمكنك تعديله)" else "نص الرسالة (يمكنك تعديله)") },
         )
         error?.let { Text(it, color = c.neg, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 6.dp)) }
     }

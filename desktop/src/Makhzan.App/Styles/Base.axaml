@@ -123,7 +123,7 @@
         <Setter Property="CornerRadius" Value="13"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
-    <Style Selector="Border.avatar > TextBlock">
+    <Style Selector="Border.avatar TextBlock">
         <Setter Property="FontSize" Value="19"/>
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>

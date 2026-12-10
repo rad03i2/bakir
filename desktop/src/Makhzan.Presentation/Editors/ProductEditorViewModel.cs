@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Makhzan.Core.Logic;
 using Makhzan.Core.Model;
 
@@ -63,6 +64,24 @@ public sealed partial class ProductEditorViewModel : EditorViewModel
     public int SellColumn => ShowBuyPrice ? 1 : 0;
 
     public string Currency => _app.Currency;
+
+    /// <summary>اقتراحات جاهزة (عند إضافة منتج جديد فقط): الأسماء التي ليس لها منتج بعد.</summary>
+    public IReadOnlyList<ProductSuggestion> Suggestions => _editing is null ? ProductCatalog.Available(_app.Db.Products) : [];
+
+    public bool HasSuggestions => Suggestions.Count > 0;
+
+    [RelayCommand]
+    private void ApplySuggestion(ProductSuggestion? s)
+    {
+        if (s is null)
+        {
+            return;
+        }
+
+        Name = s.Name;
+        Unit = s.Unit;
+        PerPalletText = s.PerPalletText;
+    }
 
     private static string Opt(decimal v) => v == 0 ? "" : Numbers.Plain(v);
 

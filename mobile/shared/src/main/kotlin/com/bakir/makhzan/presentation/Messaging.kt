@@ -26,12 +26,16 @@ data class ComposedMessage(
     val refType: String?,
     val refId: String?,
     val balance: BigDecimal?,
+    /** محتوى وصل الصورة المرفق بالرسالة (null = نص فقط). */
+    val card: ReceiptCard? = null,
 )
 
 /** يبني نصوص الوصولات والتذكيرات من البيانات وإعدادات المحل. مطابق لـ Makhzan.Presentation.Messaging. */
 class Messaging(private val appState: () -> AppState, private val newId: () -> String = { java.util.UUID.randomUUID().toString() }) {
     private val state get() = appState()
     private val receiptCfg get() = state.me?.receipt ?: com.bakir.makhzan.core.cloud.ReceiptSettings()
+
+    private val brand get() = ReceiptBrand.name(state.shopName)
 
     private fun bestPhone(c: Customer?): String = if (c == null) "" else if (Phone.normalize(c.phone).isNotEmpty()) c.phone else c.phone2
 
@@ -44,7 +48,8 @@ class Messaging(private val appState: () -> AppState, private val newId: () -> S
             s.shopName, tx.receiptNo, Display.date(tx.date), c?.name ?: tx.party, product?.name ?: "؟", product?.unit ?: "",
             tx.qty, tx.price, tx.roundedTotal, tx.paid, balance, receiptCfg.footer, Money.SYMBOL,
         )
-        return ComposedMessage(OutboundMessage.RECEIPT, "وصل بيع", Receipts.saleText(r), bestPhone(c), c?.id, "transaction", tx.id, balance)
+        val card = ReceiptCards.sale(brand, tx, c?.name ?: tx.party, product?.name ?: "؟", product?.unit ?: "", balance, receiptCfg.footer)
+        return ComposedMessage(OutboundMessage.RECEIPT, "وصل بيع", Receipts.saleText(r), bestPhone(c), c?.id, "transaction", tx.id, balance, card)
     }
 
     fun paymentReceipt(p: Payment): ComposedMessage? {
@@ -53,7 +58,8 @@ class Messaging(private val appState: () -> AppState, private val newId: () -> S
         val balance = if (receiptCfg.showBalance) s.accountOf(c.id).balance else null
         val r = PaymentReceipt(s.shopName, p.receiptNo, Display.date(p.date), c.name, p.kind, p.method, p.amount, p.note, balance, receiptCfg.footer, Money.SYMBOL)
         val title = when (p.kind) { PaymentKind.Discount -> "وصل خصم"; PaymentKind.Charge -> "إشعار زيادة"; else -> "وصل قبض" }
-        return ComposedMessage(OutboundMessage.RECEIPT, title, Receipts.paymentText(r), bestPhone(c), c.id, "payment", p.id, balance)
+        val card = ReceiptCards.payment(brand, p, c.name, balance, receiptCfg.footer)
+        return ComposedMessage(OutboundMessage.RECEIPT, title, Receipts.paymentText(r), bestPhone(c), c.id, "payment", p.id, balance, card)
     }
 
     /** تذكير بالدين الحالي بقالب المحل. */
@@ -62,23 +68,17 @@ class Messaging(private val appState: () -> AppState, private val newId: () -> S
         val a = s.accountOf(c.id)
         val tpl = s.me?.reminders?.template?.takeIf { it.isNotEmpty() } ?: DEFAULT_TEMPLATE
         val text = Receipts.renderTemplate(tpl, c.name, Receipts.money(a.balance), Money.SYMBOL, s.shopName, a.overdueDays)
-        return ComposedMessage(OutboundMessage.REMINDER, "تذكير بالدين", text, bestPhone(c), c.id, null, null, a.balance)
+        val card = ReceiptCards.reminder(brand, c, a.balance, a.overdueDays, s.today)
+        return ComposedMessage(OutboundMessage.REMINDER, "تذكير بالدين", text, bestPhone(c), c.id, null, null, a.balance, card)
     }
 
-    /** كشف حساب نصي مختصر (آخر 15 حركة). */
+    /** كشف حساب: صورة الجدول (آخر 12 قيداً) + نص قصير بالرصيد الحالي مرافق لها. */
     fun statement(c: Customer, today: java.time.LocalDate): ComposedMessage {
         val s = state
-        val rows = CustomerAccounts.statement(s.db, c)
         val a = s.accountOf(c.id)
-        val lines = mutableListOf("*${s.shopName}*", "كشف حساب: ${c.name}", "التاريخ: ${Display.date(today)}", "━━━━━━━━━━")
-        for (r in rows.takeLast(15)) {
-            val title = when (r.kind) { "opening" -> "دين سابق"; "sale" -> "بيع"; "payment" -> "تسديد"; "discount" -> "خصم"; else -> "زيادة" }
-            val amount = if (r.debit.signum() > 0) "+" + Receipts.money(r.debit) else "−" + Receipts.money(r.credit)
-            lines.add("${Display.date(r.date)}  $title  $amount")
-        }
-        lines.add("━━━━━━━━━━")
-        lines.add("الرصيد الحالي: ${Receipts.money(a.balance)} ${Money.SYMBOL}")
-        return ComposedMessage(OutboundMessage.STATEMENT, "كشف حساب", lines.joinToString("\n"), bestPhone(c), c.id, null, null, a.balance)
+        val lines = listOf("*${s.shopName}*", "كشف حساب: ${c.name}", "التاريخ: ${Display.date(today)}", "الرصيد الحالي: ${Receipts.money(a.balance)} ${Money.SYMBOL}")
+        val card = ReceiptCards.statement(brand, s.db, c, a.balance, today)
+        return ComposedMessage(OutboundMessage.STATEMENT, "كشف حساب", lines.joinToString("\n"), bestPhone(c), c.id, null, null, a.balance, card)
     }
 
     fun canRecord(kind: String): Boolean {

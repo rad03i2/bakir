@@ -132,3 +132,6 @@ gauge
 file-text
 speaker-high
 speaker-slash
+
+# وصل الصورة (0.7.5)
+drop
