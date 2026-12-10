@@ -35,7 +35,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
 
         if (app.ActiveProducts.Count == 0)
         {
-            notify.Show("أضف صنفاً أولاً", isError: true);
+            notify.Show("أضف منتجاً أولاً", isError: true);
             await NewProductAsync().ConfigureAwait(true);
             return;
         }
@@ -99,47 +99,47 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         notify.Show("تم حذف الحركة", cue: SoundCue.Delete);
     }
 
-    // ------------------------------------------------------------------------------------------ الأصناف
+    // ------------------------------------------------------------------------------------------ المنتجات
     public async Task NewProductAsync()
     {
-        if (!Allow(Perm.ProductsCreate, "إضافة الأصناف"))
+        if (!Allow(Perm.ProductsCreate, "إضافة المنتجات"))
         {
             return;
         }
 
         if (await dialogs.ShowEditorAsync(new ProductEditorViewModel(app, editing: null)).ConfigureAwait(true))
         {
-            notify.Show("تمت إضافة الصنف", cue: SoundCue.Add);
+            notify.Show("تمت إضافة المنتج", cue: SoundCue.Add);
         }
     }
 
     public async Task EditProductAsync(Product p)
     {
-        if (!Allow(Perm.ProductsEdit, "تعديل الأصناف"))
+        if (!Allow(Perm.ProductsEdit, "تعديل المنتجات"))
         {
             return;
         }
 
         if (await dialogs.ShowEditorAsync(new ProductEditorViewModel(app, p)).ConfigureAwait(true))
         {
-            notify.Show("تم تحديث الصنف");
+            notify.Show("تم تحديث المنتج");
         }
     }
 
     public async Task DeleteProductAsync(Product p)
     {
-        if (!Allow(Perm.ProductsDelete, "حذف الأصناف"))
+        if (!Allow(Perm.ProductsDelete, "حذف المنتجات"))
         {
             return;
         }
 
         if (app.Db.Transactions.Any(t => !t.Deleted && t.ProductId == p.Id))
         {
-            notify.Show("لا يمكن حذف صنف عليه حركات. احذف حركاته أولاً.", isError: true);
+            notify.Show("لا يمكن حذف منتج عليه حركات. احذف حركاته أولاً.", isError: true);
             return;
         }
 
-        if (!await dialogs.ConfirmAsync($"حذف الصنف «{p.Name}»؟", "حذف", danger: true).ConfigureAwait(true))
+        if (!await dialogs.ConfirmAsync($"حذف المنتج «{p.Name}»؟", "حذف", danger: true).ConfigureAwait(true))
         {
             return;
         }
@@ -148,7 +148,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         {
             Products = [.. db.Products.Select(x => x.Id == p.Id ? x with { Deleted = true, UpdatedAt = app.Now } : x)],
         }).ConfigureAwait(true);
-        notify.Show("تم حذف الصنف", cue: SoundCue.Delete);
+        notify.Show("تم حذف المنتج", cue: SoundCue.Delete);
     }
 
     // ------------------------------------------------------------------------------------------ الزبائن
@@ -272,8 +272,8 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         var editor = new TruckEditorViewModel(app, editing: null);
         if (await dialogs.ShowEditorAsync(editor).ConfigureAwait(true) && editor.Saved is { } t)
         {
-            notify.Show("تمت إضافة التريلة — أضف بنودها الآن", cue: SoundCue.Add);
-            navigator.OpenTruck(t.Id); // تفتح تفاصيلها لإضافة البنود فوراً
+            notify.Show("تمت إضافة التريلة — أضف منتجاتها الآن", cue: SoundCue.Add);
+            navigator.OpenTruck(t.Id); // تفتح تفاصيلها لإضافة المنتجات فوراً
         }
     }
 
@@ -307,7 +307,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         notify.Show(close ? "أُنهيت التريلة" : "أُعيد فتح التريلة");
     }
 
-    /// <summary>تُحذف التريلة بعد حذف بنودها (حتى لا تتأثر كميات المخزون بلا قصد).</summary>
+    /// <summary>تُحذف التريلة بعد حذف منتجاتها (حتى لا تتأثر كميات المخزون بلا قصد).</summary>
     public async Task<bool> DeleteTruckAsync(Truck t)
     {
         if (!Allow(Perm.TrucksDelete, "حذف التريلات"))
@@ -317,7 +317,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
 
         if (TruckTotals.Items(app.Db, t.Id).Any())
         {
-            notify.Show("لا يمكن حذف تريلة لها بنود. احذف بنودها أولاً.", isError: true);
+            notify.Show("لا يمكن حذف تريلة لها منتجات. احذف منتجاتها أولاً.", isError: true);
             return false;
         }
 
@@ -336,21 +336,21 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
 
     public async Task AddTruckItemAsync(Truck t)
     {
-        if (!Allow(Perm.TrucksCreate, "إضافة بنود للتريلة"))
+        if (!Allow(Perm.TrucksCreate, "إضافة منتجات للتريلة"))
         {
             return;
         }
 
         if (app.ActiveProducts.Count == 0)
         {
-            notify.Show("أضف صنفاً أولاً", isError: true);
+            notify.Show("أضف منتجاً أولاً", isError: true);
             await NewProductAsync().ConfigureAwait(true);
             return;
         }
 
         if (await dialogs.ShowEditorAsync(new TransactionEditorViewModel(app, TransactionType.Buy, null, editing: null, truck: t)).ConfigureAwait(true))
         {
-            notify.Show("أُضيف البند وزاد المخزون", cue: SoundCue.Add);
+            notify.Show("أُضيف المنتج وزاد المخزون", cue: SoundCue.Add);
         }
     }
 

@@ -282,7 +282,9 @@ class MakhzanViewModel(private val application: Application) {
     private fun onIncoming(i: IncomingChanges) {
         val st = model?.state?.value ?: return
         for (n in ChangeNotifier.describe(st, i.changes, i.by)) {
-            if (AppForeground.visible) notify(n.oneLine, cue = SoundCue.Notify) else AndroidNotifier.change(application, n.title, n.body, n.target)
+            // الإشعار يظهر في كل الحالات: إشعار نظام (حتى والتطبيق مفتوح) + رسالة داخل التطبيق إن كان ظاهراً
+            AndroidNotifier.change(application, n.title, n.body, n.target)
+            if (AppForeground.visible) notify(n.oneLine, cue = SoundCue.Notify)
         }
     }
 
@@ -349,13 +351,13 @@ class MakhzanViewModel(private val application: Application) {
     private fun newId(): String = UUID.randomUUID().toString()
     fun nextReceiptNo(): String = model?.nextReceiptNo() ?: ""
 
-    // ------------------------------------------------------------ الأصناف
+    // ------------------------------------------------------------ المنتجات
     fun saveProduct(form: ProductForm, editing: Product?): ProductFormResult {
         val m = model ?: return ProductFormResult()
         val r = ProductFormLogic.validate(form, m.db, editing, m.now(), ::newId, showBuyPrice = m.access.canSeeFinance)
         r.product?.let { p ->
             commit { ProductFormLogic.save(it, p) }
-            notify(if (editing == null) "تمت إضافة الصنف" else "تم تحديث الصنف", cue = if (editing == null) SoundCue.Add else null)
+            notify(if (editing == null) "تمت إضافة المنتج" else "تم تحديث المنتج", cue = if (editing == null) SoundCue.Add else null)
         }
         return r
     }
@@ -365,10 +367,10 @@ class MakhzanViewModel(private val application: Application) {
     fun deleteProduct(p: Product) {
         val m = model ?: return
         commit { DeleteRules.deleteProduct(it, p.id, m.now()) }
-        notify("تم حذف الصنف", cue = SoundCue.Delete)
+        notify("تم حذف المنتج", cue = SoundCue.Delete)
     }
 
-    // ------------------------------------------------------------ الحركات (بيع/شراء/بنود التريلات)
+    // ------------------------------------------------------------ الحركات (بيع/شراء/منتجات التريلات)
     /** يُرجع النتيجة، ويُرجع الحركة المحفوظة عبر [onSaved] (لعرض الوصل). */
     fun saveTransaction(form: TransactionForm, editing: Transaction?, onSaved: (Transaction) -> Unit = {}): TransactionFormResult {
         val m = model ?: return TransactionFormResult()
@@ -378,7 +380,7 @@ class MakhzanViewModel(private val application: Application) {
             notify(
                 when {
                     editing != null -> "تم تحديث الحركة"
-                    tx.truckId != null -> "أُضيف البند وزاد المخزون"
+                    tx.truckId != null -> "أُضيف المنتج وزاد المخزون"
                     tx.type == com.bakir.makhzan.core.model.TransactionType.Buy -> "تم تسجيل الشراء"
                     else -> "تم تسجيل البيع"
                 },
@@ -440,7 +442,7 @@ class MakhzanViewModel(private val application: Application) {
         val r = TruckFormLogic.validate(form, editing, m.access.canSeeFinance, m.now(), ::newId)
         r.truck?.let { t ->
             commitThen({ TruckFormLogic.save(it, t) }) { onSaved(t) }
-            notify(if (editing == null) "تمت إضافة التريلة — أضف بنودها الآن" else "تم تحديث التريلة", cue = if (editing == null) SoundCue.Add else null)
+            notify(if (editing == null) "تمت إضافة التريلة — أضف منتجاتها الآن" else "تم تحديث التريلة", cue = if (editing == null) SoundCue.Add else null)
         }
         return r
     }

@@ -7,7 +7,7 @@ namespace Makhzan.Presentation.Editors;
 
 /// <summary>
 /// تريلة: رقمها ولوحتها والسائق والمورد وتواريخها (دخول وشراء وانتهاء اختياري) والإيجار والمصروفات.
-/// بنودها تُضاف من تفاصيل التريلة، وتاريخ بنودها يتبع تاريخ الشراء.
+/// منتجاتها تُضاف من تفاصيل التريلة، وتاريخ منتجاتها يتبع تاريخ الشراء.
 /// </summary>
 public sealed partial class TruckEditorViewModel : EditorViewModel
 {
@@ -162,7 +162,7 @@ public sealed partial class TruckEditorViewModel : EditorViewModel
             Note = Note.Trim(),
             UpdatedAt = _app.Now,
         };
-        // تاريخ بنود التريلة (حركات الشراء) يتبع تاريخ شراء التريلة
+        // تاريخ منتجات التريلة (حركات الشراء) يتبع تاريخ شراء التريلة
         var moveItems = _editing is not null && _editing.PurchaseDate != truck.PurchaseDate;
         var now = _app.Now;
         await _app.CommitAsync(db => db with

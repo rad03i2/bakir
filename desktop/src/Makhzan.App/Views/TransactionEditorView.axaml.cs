@@ -8,7 +8,7 @@ public partial class TransactionEditorView : UserControl
     public TransactionEditorView()
     {
         InitializeComponent();
-        // الصنف غالباً مختار مسبقاً: ابدأ بالكمية مباشرة
+        // المنتج غالباً مختار مسبقاً: ابدأ بالكمية مباشرة
         AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(() => QtyBox.Focus(), DispatcherPriority.Input);
     }
 }

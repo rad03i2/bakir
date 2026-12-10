@@ -10,7 +10,7 @@ using Makhzan.Testing;
 
 namespace Makhzan.Presentation.Tests;
 
-/// <summary>أدوات مشتركة: إضافة صنف وزبون بسرعة.</summary>
+/// <summary>أدوات مشتركة: إضافة منتج وزبون بسرعة.</summary>
 internal static class Seed
 {
     public static async Task<(Product P, Customer C)> ProductAndCustomerAsync(TestApp t, decimal opening = 0, string phone = "0770 123 4567")
@@ -399,7 +399,7 @@ public class TruckFlowTests
         Assert.Equal("25,000", detail.GrandText);
         Assert.Equal("08:30", t.App.Db.Trucks[0].ArrivedTime);
 
-        // بند 1: ماء 100 كرتون × 500
+        // منتج 1: ماء 100 كرتون × 500
         t.Dialogs.Script = e =>
         {
             var it = (TransactionEditorViewModel)e;
@@ -424,17 +424,17 @@ public class TruckFlowTests
         Assert.Equal(2, detail.Items.Count);
         Assert.Equal("60,000", detail.ItemsTotalText);
         Assert.Equal("85,000", detail.GrandText);
-        Assert.Equal("2 بند · 150 وحدة", detail.CountText);
+        Assert.Equal("2 منتجات · 150 وحدة", detail.CountText);
         Assert.All(t.App.Db.Transactions, x => { Assert.Equal(TransactionType.Buy, x.Type); Assert.Equal(t.App.Db.Trucks[0].Id, x.TruckId); Assert.Equal("مصنع الماء", x.Party); });
         Assert.Equal(100, t.App.Report.Find("p1")!.Available); // دخلت المخزون تلقائياً
         Assert.Equal(50, t.App.Report.Find("p2")!.Available);
         Assert.Equal(t.App.Db.Trucks[0].ArrivedOn, t.App.Db.Transactions[0].Date);
 
-        // لا تُحذف تريلة لها بنود
+        // لا تُحذف تريلة لها منتجات
         await detail.DeleteCommand.ExecuteAsync(null);
         Assert.NotNull(page.Detail);
         Assert.True(t.Notes.LastIsError);
-        // بعد حذف البنود تُحذف
+        // بعد حذف المنتجات تُحذف
         foreach (var r in detail.Items.ToList())
         {
             await detail.DeleteItemCommand.ExecuteAsync(r);
@@ -501,11 +501,11 @@ public class ShellAndAccountTests
     public async Task Nav_follows_permissions_and_updates_when_they_change()
     {
         var t = await TestApp.CreateAsync();
-        Assert.Equal(["الرئيسية", "المخزن", "الحركات", "الأصناف", "الزبائن", "التريلات", "المستخدمون", "المزيد"], t.Shell.Items.Select(i => i.Title));
+        Assert.Equal(["الرئيسية", "المخزن", "الحركات", "المنتجات", "الزبائن", "التريلات", "المستخدمون", "المزيد"], t.Shell.Items.Select(i => i.Title));
         Assert.Equal("Ctrl+8", t.Shell.Items[^1].Hint);
 
         var cashier = await TestApp.CreateAsync(me: InMemoryCloud.Supervisor("c@x", "products.view", "sales.view", "sales.create", "customers.view"));
-        Assert.Equal(["الرئيسية", "المخزن", "الحركات", "الأصناف", "الزبائن", "المزيد"], cashier.Shell.Items.Select(i => i.Title));
+        Assert.Equal(["الرئيسية", "المخزن", "الحركات", "المنتجات", "الزبائن", "المزيد"], cashier.Shell.Items.Select(i => i.Title));
         cashier.Shell.GoTo(PageId.Trucks); // غير متاحة: لا تغيّر الصفحة
         Assert.Equal(PageId.Dashboard, cashier.Shell.Selected!.Id);
 

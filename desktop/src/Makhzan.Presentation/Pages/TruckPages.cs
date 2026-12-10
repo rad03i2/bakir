@@ -6,7 +6,7 @@ using Makhzan.Core.Model;
 
 namespace Makhzan.Presentation.Pages;
 
-/// <summary>سجل التريلات: كل تريلة بحسابها المستقل (تواريخها وربحها) وبنودها، وإضافة تريلة جديدة بسهولة.</summary>
+/// <summary>سجل التريلات: كل تريلة بحسابها المستقل (تواريخها وربحها) ومنتجاتها، وإضافة تريلة جديدة بسهولة.</summary>
 public sealed partial class TrucksViewModel : PageViewModel
 {
     private readonly AppModel _app;
@@ -196,7 +196,7 @@ public sealed partial class TruckDetailViewModel : PageViewModel
 
     public ObservableCollection<TruckItemRow> Items { get; } = [];
 
-    /// <summary>أسطر الأصناف بشرائح أسعار البيع والمتوفر والباليتات والربح (كصفوف كتلة إكسل).</summary>
+    /// <summary>أسطر المنتجات بشرائح أسعار البيع والمتوفر والباليتات والربح (كصفوف كتلة إكسل).</summary>
     public ObservableCollection<TrailerLineRow> Lines { get; } = [];
 
     public bool ShowFinance => _app.Access.CanSeeFinance;

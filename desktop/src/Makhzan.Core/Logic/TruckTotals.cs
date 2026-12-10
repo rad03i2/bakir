@@ -4,7 +4,7 @@ namespace Makhzan.Core.Logic;
 
 public sealed record TruckSummary(int ItemCount, decimal TotalQty, decimal ItemsTotal, decimal ExtraCosts, decimal GrandTotal);
 
-/// <summary>إجماليات التريلة: بنودها حركات شراء (<see cref="Transaction.TruckId"/>) وتكاليفها الإضافية (نقل وغيره).</summary>
+/// <summary>إجماليات التريلة: منتجاتها حركات شراء (<see cref="Transaction.TruckId"/>) وتكاليفها الإضافية (نقل وغيره).</summary>
 public static class TruckTotals
 {
     public static IEnumerable<Transaction> Items(Database db, string truckId) =>

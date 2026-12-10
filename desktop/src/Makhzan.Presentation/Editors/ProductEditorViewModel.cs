@@ -54,7 +54,7 @@ public sealed partial class ProductEditorViewModel : EditorViewModel
         }
     }
 
-    public override string Title => _editing is null ? "صنف جديد" : "تعديل صنف";
+    public override string Title => _editing is null ? "منتج جديد" : "تعديل منتج";
 
     /// <summary>سعر الشراء يُدخَل لمن يملك finance.view فقط.</summary>
     public bool ShowBuyPrice => _app.Access.CanSeeFinance;
@@ -73,13 +73,13 @@ public sealed partial class ProductEditorViewModel : EditorViewModel
         var name = Name.Trim();
         if (name.Length == 0)
         {
-            NameError = "اكتب اسم الصنف";
+            NameError = "اكتب اسم المنتج";
             return false;
         }
 
         if (_app.Db.Products.Any(p => !p.Deleted && p.Id != _editing?.Id && p.Name.Trim() == name))
         {
-            NameError = "يوجد صنف بنفس الاسم";
+            NameError = "يوجد منتج بنفس الاسم";
             return false;
         }
 

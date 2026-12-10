@@ -112,8 +112,8 @@ class TrailerPresentationTest {
         assertEquals("0", line.availableText)
         assertTrue(line.isSoldOut)
         assertEquals("0.00", line.palletsText)
-        assertEquals("460", line.profitText) // ربح الصنف قبل الإيجار والمصروفات
-        assertEquals("1,150", dA.grandText) // الإجمالي الكلي كما كان: بنود + إيجار + مصروفات
+        assertEquals("460", line.profitText) // ربح المنتج قبل الإيجار والمصروفات
+        assertEquals("1,150", dA.grandText) // الإجمالي الكلي كما كان: منتجات + إيجار + مصروفات
 
         val bl = assertNotNull(TruckList.detail(s, "B")).lines.single()
         assertEquals("50", bl.availableText)
@@ -156,7 +156,7 @@ class TrailerPresentationTest {
         val db = db()
         val b = db.trucks.first { it.id == "B" }
 
-        // يتبع تاريخ الشراء تاريخ الدخول ما لم يُغيَّر: تأخّر الدخول إلى 12-03 فتأخّر الشراء معه وتبعته البنود
+        // يتبع تاريخ الشراء تاريخ الدخول ما لم يُغيَّر: تأخّر الدخول إلى 12-03 فتأخّر الشراء معه وتبعته المنتجات
         var form = TruckForm.from(b)
         assertEquals(d("2026-12-01"), form.purchaseDate)
         form = form.withEntry(d("2026-12-03"))
@@ -178,7 +178,7 @@ class TrailerPresentationTest {
         assertEquals(d("2026-11-25"), a2.extra.purchasedOn)
         assertEquals(d("2026-12-05"), a2.extra.closedOn)
         assertEquals(d("2026-11-25"), s2.db.transactions.first { it.id == "ba" }.date)
-        assertEquals(d("2026-12-03"), s2.db.transactions.first { it.id == "bb" }.date) // بنود غيرها لا تتأثر
+        assertEquals(d("2026-12-03"), s2.db.transactions.first { it.id == "bb" }.date) // منتجات غيرها لا تتأثر
         val item = TruckList.one(s2.db, "A", true, today)!!
         assertEquals(l("2026-12-05") + " (يدوي)", item.endText)
         assertEquals(l("2026-12-01"), item.quantityEndText) // تاريخ نفاد الكمية يبقى محسوباً

@@ -39,7 +39,7 @@ object DashboardBuilder {
             Kpi("الرصيد", Display.num(t.balance), "المبيعات − الشراء", if (t.balance.signum() >= 0) "#16a34a" else "#dc2626", Display.sign(t.balance)),
             Kpi("الربح الفعلي", Display.num(t.profit), "على ما بِعتَه فقط", if (t.profit.signum() >= 0) "#16a34a" else "#dc2626", Display.sign(t.profit)),
             Kpi("قيمة المخزون", Display.num(t.stockValue), "المتوفر بسعر الشراء", "#8b5cf6", 0),
-            Kpi("الأصناف", Display.num(BigDecimal(t.productCount)), if (attention > 0) "$attention تحتاج انتباه" else "كلها بحالة جيدة", "#64748b", 0),
+            Kpi("المنتجات", Display.num(BigDecimal(t.productCount)), if (attention > 0) "$attention تحتاج انتباه" else "كلها بحالة جيدة", "#64748b", 0),
         )
         val alerts = report.rows.filter { it.status == StockStatus.Low || it.status == StockStatus.Out || it.status == StockStatus.Negative }.map {
             AlertItem(it.product.name, it.product.color, "المتوفر: ${Display.num(it.available)} ${it.product.unit}", it.status)

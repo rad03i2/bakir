@@ -56,10 +56,10 @@ public sealed class CloudHttpTests
         var (cloud, stub, _, _, _) = Make();
         stub.Reply(HttpStatusCode.OK, TokenJson);
         await cloud.LoginAsync("Smoke", "pw");
-        stub.Reply(HttpStatusCode.OK, """{"groups":[{"key":"trucks","label":"الشاحنات","permissions":[{"key":"trucks.view","label":"عرض"}]}],"presets":[{"key":"warehouse","label":"أمين مخزن (أصناف وشراء وشاحنات)","permissions":["trucks.view"]}]}""");
+        stub.Reply(HttpStatusCode.OK, """{"groups":[{"key":"trucks","label":"الشاحنات","permissions":[{"key":"trucks.view","label":"عرض"}]}],"presets":[{"key":"warehouse","label":"أمين مخزن (منتجات وشراء وشاحنات)","permissions":["trucks.view"]}]}""");
         var c = await cloud.CatalogAsync();
         Assert.Equal("التريلات", c.Groups[0].Label);
-        Assert.Equal("أمين مخزن (أصناف وشراء وتريلات)", c.Presets[0].Label);
+        Assert.Equal("أمين مخزن (منتجات وشراء وتريلات)", c.Presets[0].Label);
         Assert.Equal("عرض", c.Groups[0].Permissions[0].Label);
     }
 
@@ -357,7 +357,7 @@ public sealed class CloudHttpTests
         Assert.True(users[0].IsManager);
         Assert.Equal(2, users[0].Devices);
 
-        stub.Reply(HttpStatusCode.OK, """{"groups":[{"key":"products","label":"الأصناف","permissions":[{"key":"products.view","label":"عرض"}]}],"presets":[{"key":"cashier","label":"كاشير","permissions":["sales.create"]}]}""");
+        stub.Reply(HttpStatusCode.OK, """{"groups":[{"key":"products","label":"المنتجات","permissions":[{"key":"products.view","label":"عرض"}]}],"presets":[{"key":"cashier","label":"كاشير","permissions":["sales.create"]}]}""");
         var cat = await cloud.CatalogAsync();
         Assert.Equal("products.view", cat.Groups[0].Permissions[0].Key);
         Assert.Equal(["sales.create"], cat.Presets[0].Permissions);

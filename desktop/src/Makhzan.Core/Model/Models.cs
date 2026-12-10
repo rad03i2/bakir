@@ -38,7 +38,7 @@ public sealed record Settings
     public long UpdatedAt { get; init; }
 }
 
-/// <summary>صنف. الحذف "ناعم" (<see cref="Deleted"/>) كي ينتشر الحذف عند الدمج.</summary>
+/// <summary>منتج. الحذف "ناعم" (<see cref="Deleted"/>) كي ينتشر الحذف عند الدمج.</summary>
 public sealed record Product
 {
     public string Id { get; init; } = "";
@@ -48,14 +48,14 @@ public sealed record Product
     public decimal PerPallet { get; init; }
     public decimal BuyPrice { get; init; }
     public decimal SellPrice { get; init; }
-    /// <summary>حد التنبيه: إذا قلّ المتوفر عنه يظهر الصنف "قارب على النفاد" (0 = بلا تنبيه).</summary>
+    /// <summary>حد التنبيه: إذا قلّ المتوفر عنه يظهر المنتج "قارب على النفاد" (0 = بلا تنبيه).</summary>
     public decimal MinStock { get; init; }
     public string Color { get; init; } = "#0f766e";
     public long UpdatedAt { get; init; }
     public bool Deleted { get; init; }
 }
 
-/// <summary>حركة شراء أو بيع. الأسعار تختلف من حركة لأخرى للصنف الواحد.</summary>
+/// <summary>حركة شراء أو بيع. الأسعار تختلف من حركة لأخرى للمنتج الواحد.</summary>
 public sealed record Transaction
 {
     public string Id { get; init; } = "";
@@ -71,7 +71,7 @@ public sealed record Transaction
     public string? CustomerId { get; init; }
     /// <summary>المبلغ المدفوع عند البيع. null = دُفع كاملاً. الدين = الإجمالي − المدفوع.</summary>
     public decimal? PaidAmount { get; init; }
-    /// <summary>بند ضمن تريلة (شراء فقط).</summary>
+    /// <summary>منتج ضمن تريلة (شراء فقط).</summary>
     public string? TruckId { get; init; }
     public string ReceiptNo { get; init; } = "";
     public string? DeviceId { get; init; }
@@ -142,7 +142,7 @@ public sealed record TruckExtra
 }
 
 /// <summary>
-/// تريلة (شاحنة نقل) = وصول بضاعة. بنودها حركات شراء (<see cref="Transaction.TruckId"/>) فتدخل المخزون تلقائياً.
+/// تريلة (شاحنة نقل) = وصول بضاعة. منتجاتها حركات شراء (<see cref="Transaction.TruckId"/>) فتدخل المخزون تلقائياً.
 /// ولكل تريلة حسابها المستقل: تاريخ دخول وشراء وانتهاء، وإيجار ومصروفات، وربحها (انظر <c>TrailerReports</c>).
 /// </summary>
 public sealed record Truck

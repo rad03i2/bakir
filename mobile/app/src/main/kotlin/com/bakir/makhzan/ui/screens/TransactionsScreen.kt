@@ -91,7 +91,7 @@ fun TransactionsScreen(state: AppState, today: LocalDate, actions: TransactionsA
         }
         item {
             Row(Modifier.padding(horizontal = HPad).padding(bottom = Gap), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SearchField(query, { query = it }, "بحث: صنف، زبون، ملاحظة…", Modifier.weight(1f))
+                SearchField(query, { query = it }, "بحث: منتج، زبون، ملاحظة…", Modifier.weight(1f))
                 ProductFilterButton(state, productId) { productId = it }
             }
         }
@@ -138,11 +138,11 @@ private fun ProductFilterButton(state: AppState, selected: String?, onSelect: (S
         ) {
             com.bakir.makhzan.ui.components.Ic(
                 if (selected != null) Ph.FunnelFill else Ph.Funnel, size = 22.dp,
-                tint = if (selected != null) androidx.compose.ui.graphics.Color.White else c.inkSoft, description = "تصفية بالصنف",
+                tint = if (selected != null) androidx.compose.ui.graphics.Color.White else c.inkSoft, description = "تصفية بالمنتج",
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("كل الأصناف") }, onClick = { onSelect(null); open = false })
+            DropdownMenuItem(text = { Text("كل المنتجات") }, onClick = { onSelect(null); open = false })
             state.activeProducts.forEach { p -> DropdownMenuItem(text = { Text(p.name) }, onClick = { onSelect(p.id); open = false }) }
         }
     }

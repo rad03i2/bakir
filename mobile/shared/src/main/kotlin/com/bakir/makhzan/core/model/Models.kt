@@ -59,7 +59,7 @@ data class Settings(
     @Serializable(with = LenientLongSerializer::class) val updatedAt: Long = 0,
 )
 
-/** صنف. الحذف "ناعم" ([deleted]) كي ينتشر الحذف عند الدمج. */
+/** منتج. الحذف "ناعم" ([deleted]) كي ينتشر الحذف عند الدمج. */
 @Serializable
 data class Product(
     val id: String = "",
@@ -69,14 +69,14 @@ data class Product(
     @Serializable(with = DecimalSerializer::class) val perPallet: BigDecimal = BigDecimal.ZERO,
     @Serializable(with = DecimalSerializer::class) val buyPrice: BigDecimal = BigDecimal.ZERO,
     @Serializable(with = DecimalSerializer::class) val sellPrice: BigDecimal = BigDecimal.ZERO,
-    /** حد التنبيه: إذا قلّ المتوفر عنه يظهر الصنف "قارب على النفاد" (0 = بلا تنبيه). */
+    /** حد التنبيه: إذا قلّ المتوفر عنه يظهر المنتج "قارب على النفاد" (0 = بلا تنبيه). */
     @Serializable(with = DecimalSerializer::class) val minStock: BigDecimal = BigDecimal.ZERO,
     val color: String = "#0f766e",
     @Serializable(with = LenientLongSerializer::class) val updatedAt: Long = 0,
     val deleted: Boolean = false,
 )
 
-/** حركة شراء أو بيع. الأسعار تختلف من حركة لأخرى للصنف الواحد. */
+/** حركة شراء أو بيع. الأسعار تختلف من حركة لأخرى للمنتج الواحد. */
 @Serializable
 data class Transaction(
     val id: String = "",
@@ -92,7 +92,7 @@ data class Transaction(
     val customerId: String? = null,
     /** المبلغ المدفوع عند البيع. null = دُفع كاملاً. الدين = الإجمالي − المدفوع. */
     @Serializable(with = DecimalSerializer::class) val paidAmount: BigDecimal? = null,
-    /** بند ضمن تريلة (شراء فقط). */
+    /** منتج ضمن تريلة (شراء فقط). */
     val truckId: String? = null,
     val receiptNo: String = "",
     val deviceId: String? = null,
@@ -162,7 +162,7 @@ data class TruckExtra(
 )
 
 /**
- * تريلة (شاحنة نقل) = وصول بضاعة. بنودها حركات شراء ([Transaction.truckId]) فتدخل المخزون تلقائياً.
+ * تريلة (شاحنة نقل) = وصول بضاعة. منتجاتها حركات شراء ([Transaction.truckId]) فتدخل المخزون تلقائياً.
  * ولكل تريلة حسابها المستقل: تاريخ دخول وشراء وانتهاء، وإيجار ومصروفات، وربحها (انظر `TrailerReports`).
  */
 @Serializable

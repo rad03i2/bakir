@@ -123,7 +123,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         (PageId.Dashboard, "الرئيسية", "house"),
         (PageId.Inventory, "المخزن", "package"),
         (PageId.Transactions, "الحركات", "arrows-left-right"),
-        (PageId.Products, "الأصناف", "tag"),
+        (PageId.Products, "المنتجات", "tag"),
         (PageId.Customers, "الزبائن", "users"),
         (PageId.Trucks, "التريلات", "truck-trailer"),
         (PageId.Users, "المستخدمون", "user-gear"),

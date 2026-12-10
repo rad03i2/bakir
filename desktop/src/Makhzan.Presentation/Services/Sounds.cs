@@ -37,7 +37,7 @@ public sealed record SoundCue(string Id, int Priority, int DurationMs, float Vol
     /// <summary>نجاح عملية (حفظ، تحديث، تغيير).</summary>
     public static readonly SoundCue Success = new("success", 3, 970);
 
-    /// <summary>إضافة سجل جديد (صنف، زبون، حركة، تريلة).</summary>
+    /// <summary>إضافة سجل جديد (منتج، زبون، حركة، تريلة).</summary>
     public static readonly SoundCue Add = new("add", 3, 850);
 
     /// <summary>تسجيل تسديد من زبون.</summary>

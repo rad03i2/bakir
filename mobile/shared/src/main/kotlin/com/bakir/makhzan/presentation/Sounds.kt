@@ -36,7 +36,7 @@ enum class SoundCue(val id: String, val priority: Int, val durationMs: Int, val 
     /** نجاح عملية (حفظ، تحديث، تغيير). */
     Success("success", 3, 970),
 
-    /** إضافة سجل جديد (صنف، زبون، حركة، تريلة). */
+    /** إضافة سجل جديد (منتج، زبون، حركة، تريلة). */
     Add("add", 3, 850),
 
     /** تسجيل تسديد من زبون. */

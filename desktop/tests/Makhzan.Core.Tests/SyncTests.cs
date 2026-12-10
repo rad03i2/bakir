@@ -247,7 +247,7 @@ public class SyncTests
         var server = NewServer();
         for (var i = 0; i < 550; i++)
         {
-            server.Seed(Tables.Products, $"p{i:D4}", new Product { Id = $"p{i:D4}", Name = $"صنف {i}", UpdatedAt = i + 1 });
+            server.Seed(Tables.Products, $"p{i:D4}", new Product { Id = $"p{i:D4}", Name = $"منتج {i}", UpdatedAt = i + 1 });
         }
 
         for (var i = 0; i < 230; i++)

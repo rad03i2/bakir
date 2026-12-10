@@ -71,7 +71,7 @@
                     </StackPanel>
                 </Grid>
                 <TextBlock Classes="caption" TextWrapping="Wrap" LineHeight="20" Margin="0,-8,0,0"
-                           Text="يبقى تاريخ الانتهاء فارغاً لتنتهي التريلة تلقائياً يوم نفاد كل كمياتها. وتاريخ بنود التريلة يتبع تاريخ الشراء."/>
+                           Text="يبقى تاريخ الانتهاء فارغاً لتنتهي التريلة تلقائياً يوم نفاد كل كمياتها. وتاريخ منتجات التريلة يتبع تاريخ الشراء."/>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14" IsVisible="{Binding ShowFinance}">
                     <StackPanel>
                         <TextBlock Classes="label" Text="الإيجار"/>

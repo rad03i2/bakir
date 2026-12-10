@@ -9,7 +9,7 @@ import java.math.BigDecimal
 object Ledger {
     private fun signed(t: Transaction): BigDecimal = if (t.type == TransactionType.Buy) t.qty else t.qty.negate()
 
-    /** المتوفر لصنف مع استثناء حركة (عند تعديلها). */
+    /** المتوفر لمنتج مع استثناء حركة (عند تعديلها). */
     fun availableFor(db: Database, productId: String, excludeTransactionId: String? = null): BigDecimal =
         Numbers.r2(
             db.transactions
@@ -17,7 +17,7 @@ object Ledger {
                 .fold(BigDecimal.ZERO) { s, t -> s + signed(t) },
         )
 
-    /** آخر سعر استُعمل لصنف ونوع حركة (الأحدث تعديلاً)، أو null. */
+    /** آخر سعر استُعمل لمنتج ونوع حركة (الأحدث تعديلاً)، أو null. */
     fun lastPrice(db: Database, productId: String, type: TransactionType): BigDecimal? {
         var best: Transaction? = null
         for (t in db.transactions) {
@@ -28,10 +28,10 @@ object Ledger {
     }
 
     /**
-     * هل تجعل هذه الحركة (بعد إضافتها/تعديلها/حذفها) متوفر أي صنف سالباً؟
-     * يُرجع معرّف أول صنف يصبح سالباً، أو null إن كان كل شيء سليماً.
+     * هل تجعل هذه الحركة (بعد إضافتها/تعديلها/حذفها) متوفر أي منتج سالباً؟
+     * يُرجع معرّف أول منتج يصبح سالباً، أو null إن كان كل شيء سليماً.
      * @param candidate النسخة الجديدة للحركة (deleted=true لحالة الحذف)
-     * @param oldProductId صنف الحركة قبل التعديل إن تغيّر الصنف
+     * @param oldProductId منتج الحركة قبل التعديل إن تغيّر المنتج
      */
     fun productGoingNegative(db: Database, candidate: Transaction, oldProductId: String? = null): String? {
         val list = db.transactions.filter { !it.deleted && it.id != candidate.id }.toMutableList()

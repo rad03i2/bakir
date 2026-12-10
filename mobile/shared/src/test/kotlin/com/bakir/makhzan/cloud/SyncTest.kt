@@ -209,7 +209,7 @@ class SyncTest {
     @Test
     fun `paging pulls everything in chunks`() = runTest {
         val server = InMemoryCloud()
-        for (i in 0 until 550) server.seed(Tables.PRODUCTS, "p%04d".format(i), Product(id = "p%04d".format(i), name = "صنف $i", updatedAt = i + 1L))
+        for (i in 0 until 550) server.seed(Tables.PRODUCTS, "p%04d".format(i), Product(id = "p%04d".format(i), name = "منتج $i", updatedAt = i + 1L))
         for (i in 0 until 230) server.seed(Tables.CUSTOMERS, "c%04d".format(i), Customer(id = "c%04d".format(i), name = "زبون $i", updatedAt = i + 1L))
         val d = Device(server, InMemoryCloud.manager(), pageSize = 100)
         val r = d.sync()

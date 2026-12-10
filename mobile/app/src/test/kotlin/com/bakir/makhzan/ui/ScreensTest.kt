@@ -156,8 +156,8 @@ class ScreensTest {
         var truck = 0
         rule.setContent { Host { HomeScreen(demo, today, HomeActions({}, {}, {}, { truck++ }, {}, {}, {}, {}, {}), sync = SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000)) } }
         rule.onNodeWithText(Display.num(demo.report.totals.stockValue)).assertIsDisplayed()
-        rule.onNodeWithText("تريلة وصلت").assertIsDisplayed()
-        rule.onNodeWithText("تريلة وصلت").performClick()
+        rule.onNodeWithText("التريلات").assertIsDisplayed()
+        rule.onNodeWithText("التريلات").performClick()
         assert(truck == 1)
         shot("home-1")
         scrollTo(3)
@@ -182,14 +182,14 @@ class ScreensTest {
     fun home_for_a_supervisor_hides_finance() {
         rule.setContent { Host { HomeScreen(limited, today, noHome) } }
         rule.onAllNodesWithText("قيمة المخزون الحالية").assertCountEquals(0)
-        rule.onNodeWithText("تريلة وصلت").assertIsDisplayed()
+        rule.onNodeWithText("التريلات").assertIsDisplayed()
         shot("home-supervisor")
     }
 
     @Test
     fun home_when_empty_offers_onboarding() {
         rule.setContent { Host { HomeScreen(AppState.of(Database.empty("t"), Access(manager)), today, noHome) } }
-        rule.onNodeWithText("ابدأ بإضافة أصنافك").assertIsDisplayed()
+        rule.onNodeWithText("ابدأ بإضافة منتجاتك").assertIsDisplayed()
         rule.onAllNodesWithText("تحميل بيانات تجريبية").assertCountEquals(0) // لا عرض تجريبي في الإصدار الجديد
         shot("home-empty")
     }
@@ -217,8 +217,8 @@ class ScreensTest {
     fun inventory_search_and_quick_buttons() {
         var bought: String? = null
         rule.setContent { Host { InventoryScreen(demo, InventoryActions({ bought = it }, {}, {}, {})) } }
-        rule.onNodeWithText("ابحث عن صنف…").performTextInput("كولا")
-        rule.onAllNodesWithText("كولا").assertCountEquals(2) // حقل البحث + بطاقة الصنف
+        rule.onNodeWithText("ابحث عن منتج…").performTextInput("كولا")
+        rule.onAllNodesWithText("كولا").assertCountEquals(2) // حقل البحث + بطاقة المنتج
         rule.onAllNodesWithText("بطل 420ml").assertCountEquals(0)
         rule.onNodeWithText("شراء").performClick()
         assert(bought == demo.db.products.single { it.name == "كولا" }.id)
@@ -334,7 +334,7 @@ class ScreensTest {
         assert(closed)
         shot("truck-detail")
         scrollTo(3)
-        rule.onNodeWithText("أصناف التريلة").assertExists()
+        rule.onNodeWithText("منتجات التريلة").assertExists()
         shot("truck-detail-lines")
     }
 
@@ -352,7 +352,7 @@ class ScreensTest {
         rule.onAllNodesWithText("الربح").assertCountEquals(0)
         rule.onAllNodesWithText("الإيجار").assertCountEquals(0)
         rule.onNodeWithText("تاريخ الدخول").assertIsDisplayed()
-        rule.onNodeWithText("بنود الشراء", substring = true).assertExists()
+        rule.onNodeWithText("منتجات الشراء", substring = true).assertExists()
         shot("truck-detail-supervisor-dark")
     }
 
@@ -407,15 +407,15 @@ class ScreensTest {
         var saved = 0
         rule.setContent {
             Host {
-                ProductSheet("صنف جديد", ProductForm.empty(demo.db), "د.ع", onSave = {
+                ProductSheet("منتج جديد", ProductForm.empty(demo.db), "د.ع", onSave = {
                     val r = ProductFormLogic.validate(it, demo.db, null, 1, { "id" })
                     if (r.ok) saved++
                     r
                 }, onDismiss = {})
             }
         }
-        rule.onNodeWithText("حفظ الصنف").performClick()
-        rule.onNodeWithText("اكتب اسم الصنف").assertIsDisplayed()
+        rule.onNodeWithText("حفظ المنتج").performClick()
+        rule.onNodeWithText("اكتب اسم المنتج").assertIsDisplayed()
         assert(saved == 0)
         shot("product-sheet-error")
     }
@@ -475,7 +475,7 @@ class ScreensTest {
         rule.setContent {
             Host {
                 TransactionSheet(
-                    "إضافة بند للتريلة", limited, null,
+                    "إضافة منتج للتريلة", limited, null,
                     TransactionFormLogic.newForm(limited, TransactionType.Buy, p.id, today, truck = truck).copy(qty = "120"),
                     onSave = { f, _ -> TransactionFormLogic.validate(limited, f, null, 1, { "id" }) }, onDismiss = {},
                 )
@@ -545,19 +545,19 @@ class ScreensTest {
     @Test
     fun user_sheet_lists_permission_groups() {
         val catalog = PermissionCatalog(
-            listOf(PermissionGroup("p", "الأصناف", listOf(PermissionItem("products.view", "عرض الأصناف"), PermissionItem("products.create", "إضافة الأصناف")))),
+            listOf(PermissionGroup("p", "المنتجات", listOf(PermissionItem("products.view", "عرض المنتجات"), PermissionItem("products.create", "إضافة المنتجات")))),
             listOf(PermissionPreset("cashier", "كاشير", listOf("products.view"))),
         )
         rule.setContent { Host { UserSheet(null, catalog, { null to null }, {}) } }
         rule.onNodeWithText("مستخدم جديد").assertIsDisplayed()
-        rule.onNodeWithText("عرض الأصناف").assertIsDisplayed()
+        rule.onNodeWithText("عرض المنتجات").assertIsDisplayed()
         shot("user-sheet")
     }
 
     @Test
     fun quick_add_sheet_lists_the_allowed_actions() {
         rule.setContent { Host { QuickAddSheet(demo, {}, {}, {}, {}, {}, {}, {}) } }
-        rule.onNodeWithText("تريلة وصلت").assertIsDisplayed()
+        rule.onNodeWithText("تريلة جديدة").assertIsDisplayed()
         rule.onNodeWithText("تسجيل بيع").assertIsDisplayed()
         rule.onNodeWithText("تسجيل شراء").assertIsDisplayed()
         shot("quick-add")
@@ -567,7 +567,7 @@ class ScreensTest {
     fun quick_add_for_a_supervisor_has_no_purchase() {
         rule.setContent { Host { QuickAddSheet(limited, {}, {}, {}, {}, {}, {}, {}) } }
         rule.onAllNodesWithText("تسجيل شراء").assertCountEquals(0)
-        rule.onNodeWithText("تريلة وصلت").assertIsDisplayed()
+        rule.onNodeWithText("تريلة جديدة").assertIsDisplayed()
         shot("quick-add-supervisor")
     }
 

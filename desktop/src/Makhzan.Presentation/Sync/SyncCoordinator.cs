@@ -329,7 +329,7 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
                 string? by;
                 lock (_gate)
                 {
-                    by = Environment.TickCount64 - _lastByAt < 15_000 ? _lastBy : null;
+                    by = Environment.TickCount64 - _lastByAt < 60_000 ? _lastBy : null;
                 }
 
                 Post(() => ChangesReceived?.Invoke(report.Incoming, by));

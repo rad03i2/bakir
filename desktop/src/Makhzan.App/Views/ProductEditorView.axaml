@@ -23,7 +23,7 @@
                 <ScrollViewer Classes="page" MaxHeight="540" VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="18" Margin="0,0,0,2">
                 <StackPanel>
-                    <TextBlock Classes="label" Text="اسم الصنف"/>
+                    <TextBlock Classes="label" Text="اسم المنتج"/>
                     <TextBox x:Name="NameBox" Classes="field" Classes.error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding Name}" Watermark="مثال: بطل 500ml"/>
                     <TextBlock Classes="error" Text="{Binding NameError}" IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 </StackPanel>

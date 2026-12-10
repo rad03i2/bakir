@@ -4,7 +4,7 @@ using Makhzan.Core.Model;
 namespace Makhzan.Testing;
 
 /// <summary>
-/// بيانات عيّنة للاختبار (أصناف ومبيعات واقعية) — لا تُستعمل في التطبيق.
+/// بيانات عيّنة للاختبار (منتجات ومبيعات واقعية) — لا تُستعمل في التطبيق.
 /// التواريخ تجريبية.
 /// </summary>
 public static class SampleData

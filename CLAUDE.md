@@ -37,7 +37,7 @@ supabase/tests/run_local.sh      # الباكند: الهجرات مرتين + 1
 supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql بعد أي تعديل على migrations/
 ```
 متطلبات: .NET 10 SDK، JDK 17+، Android SDK (`ANDROID_HOME`، منصة 36 وbuild-tools 35)، node.
-الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.7.3؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
+الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.7.4؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
 
 ## الإصدار والنشر (ليظهر «تحديث التطبيق» في التطبيقين)
 1. ارفع الرقم في مكانيه (ملف `desktop/Directory.Build.props` و`mobile/app/build.gradle.kts`) وحدّث `RELEASE_NOTES.md` (نص الإصدار الذي يظهر على GitHub) وشغّل `./scripts/test-all.sh`.
@@ -74,6 +74,7 @@ supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql ب
 - القوائم الطويلة: `ItemsControl` بقالب يحوي `ScrollViewer` و`VirtualizingStackPanel`؛ أوامر الصفوف عبر `$parent[ItemsControl].((vm:Type)DataContext).Command`.
 
 ## قواعد التصميم (واجهة)
+- **المصطلحات (طلب العميل)**: «منتج/منتجات» لا «صنف/أصناف»، ولا كلمة «بند» أبداً (بند التريلة = «منتج»)، و«تريلة» لا «شاحنة». أسماء الشيفرة (`Product`...) لا تتغير، وصلاحيات الخادم نصوصها من الخادم.
 - الهوية واحدة في التطبيقين: الخط IBM Plex Sans Arabic، أيقونات Phosphor (عادي + `-fill` للمحدد)، اللون الأساسي teal `#0F766E`،
   أخضر للبيع `#059669`، نيلي للشراء `#4F46E5`، أحمر للسالب `#E11D48`، برتقالي للتنبيه `#D97706`، وسمة داكنة كاملة.
 - المكوّنات: بطاقات مدوّرة بظل ناعم، شارات ملونة، أقراص أيقونات، شريط مستوى للمخزون، حوارات كطبقات داخل النافذة، إشعارات منبثقة، حركة ظهور قصيرة.
@@ -114,6 +115,7 @@ supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql ب
   المصدر الوحيد للربط `SoundCue.file` (Kotlin) و`SoundCue.File` (C#)؛ ملفات العيّنات في `design/sounds` + نسخها `mobile/app/src/main/res/raw/snd_<file>.wav` و`desktop/src/Makhzan.App/Assets/Sounds/<file>.wav` (يفحصها اختبار). مفتاح بلا عيّنة صامت. البنية: `SoundCue` وSoundGate وUiSounds/WinSoundPlayer (الأصوات تُحمَّل مسبقاً). ويندوز 0.7.3: `WinSoundPlayer` يبقي جهاز الصوت مفتوحاً (NAudio `WaveOutEvent` + `MixingSampleProvider`) فيبدأ الصوت فوراً بعد النقرة؛ `PlaySound` كان يفتح الجهاز عند كل صوت (تأخر محسوس) وبقي احتياطاً. النقرة المؤجَّلة (لمعرفة هل فُتحت نافذة) بأولوية `Send` لا `Background` (كانت تنتظر الرسم)..
   قواعد العميل: **أندرويد** زر «+» صوته الانبثاق وحده (`tapCue.mute()`)، وبقية النوافذ (تريلة/بيع/شراء/تسديد) بلا صوت فتح فتبقى النقرة الجديدة وحدها (فتح/إغلاق `overlay` يُصدر صوتاً لورقة `QuickAdd` فقط). **ويندوز** الزر الذي يفتح نافذة يُصدر صوت الانبثاق وحده (النقرة تُؤجَّل وتُلغى إن فُتحت نافذة: `DialogHost.LastOpenedMs`)، والأصوات تُحمَّل مسبقاً عند الإقلاع.
   خطّافات النقر (أندرويد `Modifier.tapSounds()` + `TapCue`، وويندوز `Button.ClickEvent`) باقية كما وُصفت: `tapSounds` يراقب الرفع «المستهلَك» بلا تحريك أكثر من حد اللمس؛ الصوت الأدق عبر `LocalTapCue.current.next(SoundCue.X)`؛ النتائج عبر `vm.notify(text, isError, cue)` وويندوز `INotificationService.Show(msg, isError, cue)`.
+- **الإشعارات (0.7.4)**: تظهر **في كل الحالات**: أندرويد إشعار نظام دائماً (حتى والتطبيق مفتوح) + رسالة داخلية إن كان ظاهراً؛ ويندوز النافذة المنبثقة دائماً (حتى والنافذة نشطة). **من فعلها يظهر في العنوان** («باكر: بيع جديد») عبر إشارة الوقت الفعلي (صالحة 60ث؛ السحب الدوري بلا اسم).
 - **الإشعارات**: `ChangeNotice.Target`/`NoticeTarget` (customer:id، truck:id، transactions، inventory، customers، trucks؛ فارغ = الرئيسية) متطابق في اللغتين. أندرويد: قناة `changes_v4` بصوت `snd_notification` (صوت القناة يتثبّت عند إنشائها: عند اعتماد صوت إشعار جديد ابنِ قناة بمعرّف جديد واحذف القديمة)، مجموعة + ملخص (`GROUP_ALERT_CHILDREN` فالصوت للأبناء فقط)، النقر يفتح الصفحة (`EXTRA_TARGET` ← `vm.openTarget`)، وتُمسح عند فتح التطبيق.
   ويندوز: `PopupNotifier` بالنقر يستدعي `ShellViewModel.OpenNotice(key)`.
 

@@ -141,7 +141,7 @@ internal fun DangerLink(text: String, onClick: () -> Unit) {
     }
 }
 
-// ================================================================== نموذج الصنف
+// ================================================================== نموذج المنتج
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProductSheet(
@@ -158,9 +158,9 @@ fun ProductSheet(
     var nameError by remember { mutableStateOf<String?>(null) }
 
     EditorSheet(
-        title, "اسم الصنف وأسعاره الافتراضية ولونه", onDismiss,
+        title, "اسم المنتج وأسعاره الافتراضية ولونه", onDismiss,
         footer = {
-            PrimaryButton("حفظ الصنف", Ph.CheckCircleFill, {
+            PrimaryButton("حفظ المنتج", Ph.CheckCircleFill, {
                 val r = onSave(form)
                 if (r.ok) onDismiss() else nameError = r.nameError
             })
@@ -169,11 +169,11 @@ fun ProductSheet(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             ProductAvatar(com.bakir.makhzan.presentation.Display.initial(form.name.ifBlank { "؟" }), form.color, size = 64.dp)
             Column {
-                Text(form.name.ifBlank { "صنف جديد" }, style = MaterialTheme.typography.titleMedium, color = c.ink)
-                Text("هكذا يظهر الصنف في القوائم", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                Text(form.name.ifBlank { "منتج جديد" }, style = MaterialTheme.typography.titleMedium, color = c.ink)
+                Text("هكذا يظهر المنتج في القوائم", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
             }
         }
-        MkField(form.name, { form = form.copy(name = it); nameError = null }, "اسم الصنف", error = nameError, leading = Ph.Tag, placeholder = "مثال: بطل 500ml")
+        MkField(form.name, { form = form.copy(name = it); nameError = null }, "اسم المنتج", error = nameError, leading = Ph.Tag, placeholder = "مثال: بطل 500ml")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MkField(form.unit, { form = form.copy(unit = it) }, "الوحدة", Modifier.weight(1f))
             MkField(form.perPallet, { form = form.copy(perPallet = it) }, "قطع بالباليتة", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true)
@@ -187,7 +187,7 @@ fun ProductSheet(
         }
         MkField(form.minStock, { form = form.copy(minStock = it) }, "حد التنبيه (اختياري)", keyboard = DecimalKeyboard, numeric = true, leading = Ph.Bell)
 
-        Text("لون الصنف", style = MaterialTheme.typography.labelLarge, color = c.inkSoft)
+        Text("لون المنتج", style = MaterialTheme.typography.labelLarge, color = c.inkSoft)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ProductPalette.forEach { hex ->
                 val selected = hex == form.color
@@ -200,7 +200,7 @@ fun ProductSheet(
         }
         if (onDelete != null) {
             Spacer(Modifier.height(4.dp))
-            DangerLink("حذف الصنف", onDelete)
+            DangerLink("حذف المنتج", onDelete)
         }
     }
 }
@@ -242,7 +242,7 @@ fun TransactionSheet(
     EditorSheet(
         title,
         when {
-            truck != null -> "بند من تريلة ${truck.truckNo.ifEmpty { Display.date(truck.arrivedOn) }} — يدخل المخزن تلقائياً"
+            truck != null -> "منتج من تريلة ${truck.truckNo.ifEmpty { Display.date(truck.arrivedOn) }} — يدخل المخزن تلقائياً"
             isBuy -> "تسجيل شراء بضاعة جديدة"
             else -> "تسجيل عملية بيع"
         },
@@ -269,7 +269,7 @@ fun TransactionSheet(
             )
         }
 
-        // اختيار الصنف
+        // اختيار المنتج
         var menu by remember { mutableStateOf(false) }
         Box {
             Row(
@@ -284,8 +284,8 @@ fun TransactionSheet(
                     IconTile(Ph.Package, c.inkSoft, c.surface, size = 44.dp)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("الصنف", style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
-                    Text(product?.name ?: "اختر الصنف", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                    Text("المنتج", style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
+                    Text(product?.name ?: "اختر المنتج", style = MaterialTheme.typography.titleSmall, color = c.ink)
                 }
                 if (available != null && product != null) {
                     Pill("المتوفر ${Display.num(available)}", if (overdraw) c.neg else c.sale, if (overdraw) c.negSoft else c.saleSoft)
@@ -469,12 +469,12 @@ fun QuickAddSheet(state: AppState, onTruck: () -> Unit, onBuy: () -> Unit, onSel
     val c = Mk.c
     val a = state.access
     EditorSheet("إضافة سريعة", "ماذا تريد أن تسجّل الآن؟", onDismiss, footer = {}) {
-        if (a.canCreateTrucks) QuickRow("تريلة وصلت", "سجّل التريلة ثم أضف بنودها", Ph.TruckTrailer, c.purchase, c.purchaseSoft, onTruck)
+        if (a.canCreateTrucks) QuickRow("تريلة جديدة", "سجّل التريلة ثم أضف منتجاتها", Ph.TruckTrailer, c.purchase, c.purchaseSoft, onTruck)
         if (a.canSell) QuickRow("تسجيل بيع", "عملية بيع لزبون نقدي أو بالآجل", Ph.HandCoins, c.sale, c.saleSoft, onSell)
         if (a.canBuy) QuickRow("تسجيل شراء", "بضاعة جديدة دخلت المخزن", Ph.ShoppingCart, c.purchase, c.purchaseSoft, onBuy)
         if (a.canCreatePayments && a.canViewCustomers) QuickRow("تسديد من زبون", "سجّل مبلغاً قبضته من دين زبون", Ph.Receipt, c.brand, c.brandSoft, onPayment)
         if (a.canCreateCustomers) QuickRow("زبون جديد", "اسمه وهاتفه ودينه السابق", Ph.UserPlus, c.brand, c.brandSoft, onCustomer)
-        if (a.canCreateProducts) QuickRow("صنف جديد", "أضف منتجاً إلى قائمة الأصناف", Ph.Package, c.warn, c.warnSoft, onProduct)
+        if (a.canCreateProducts) QuickRow("منتج جديد", "أضف منتجاً إلى قائمة المنتجات", Ph.Package, c.warn, c.warnSoft, onProduct)
         Spacer(Modifier.height(8.dp))
     }
 }

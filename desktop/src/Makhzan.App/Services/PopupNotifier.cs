@@ -16,9 +16,6 @@ public sealed class PopupNotifier(Func<Window?> mainWindow, Action activate, Act
 {
     private readonly List<Window> _open = [];
 
-    /// <summary>لاختبارات الواجهة: إظهار النافذة حتى لو كان البرنامج نشطاً.</summary>
-    public bool AlwaysShow { get; set; }
-
     public void Notify(string title, string body, string target = "")
     {
         if (Dispatcher.UIThread.CheckAccess())
@@ -33,11 +30,6 @@ public sealed class PopupNotifier(Func<Window?> mainWindow, Action activate, Act
 
     private void Show(string title, string body, string target)
     {
-        if (!AlwaysShow && mainWindow() is { IsVisible: true, IsActive: true, WindowState: not WindowState.Minimized })
-        {
-            return;
-        }
-
         var card = BuildCard(title, body);
         var window = new Window
         {
@@ -47,7 +39,7 @@ public sealed class PopupNotifier(Func<Window?> mainWindow, Action activate, Act
             ShowActivated = false,
             CanResize = false,
             SizeToContent = SizeToContent.Height,
-            Width = 380,
+            Width = 400,
             Background = Brushes.Transparent,
             TransparencyLevelHint = [WindowTransparencyLevel.Transparent],
             FlowDirection = FlowDirection.RightToLeft,
@@ -117,9 +109,11 @@ public sealed class PopupNotifier(Func<Window?> mainWindow, Action activate, Act
 
         var dot = new Border
         {
-            Width = 40, Height = 40, CornerRadius = new CornerRadius(13), Background = Brush("BrandSoft", Colors.LightGray), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "م", FontSize = 20, FontWeight = FontWeight.Bold, Foreground = Brush("Brand", Colors.Teal), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Width = 44, Height = 44, CornerRadius = new CornerRadius(14), Background = Brush("Brand", Colors.Teal), VerticalAlignment = VerticalAlignment.Center,
+            Child = new Makhzan.App.Controls.PhIcon { Kind = "bell-ringing-fill", Size = 24, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
+        // سطر صغير فوق العنوان: اسم التطبيق والوقت
+        text.Children.Insert(0, new TextBlock { Text = "المخزن · " + DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), FontSize = 11.5, Foreground = Brush("InkFaint", Colors.Gray) });
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 12 };
         row.Children.Add(dot);
         Grid.SetColumn(text, 1);
@@ -128,11 +122,11 @@ public sealed class PopupNotifier(Func<Window?> mainWindow, Action activate, Act
         {
             Margin = new Thickness(6),
             Padding = new Thickness(16, 14),
-            CornerRadius = new CornerRadius(18),
+            CornerRadius = new CornerRadius(20),
             Background = Brush("Surface", Colors.White),
             BorderBrush = Brush("OutlineSoft", Colors.LightGray),
             BorderThickness = new Thickness(1),
-            BoxShadow = BoxShadows.Parse("0 8 24 0 #33000000"),
+            BoxShadow = BoxShadows.Parse("0 12 32 0 #40000000"),
             Cursor = new Cursor(StandardCursorType.Hand),
             Child = row,
         };

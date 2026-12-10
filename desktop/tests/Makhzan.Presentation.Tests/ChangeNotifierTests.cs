@@ -21,11 +21,10 @@ public sealed class ChangeNotifierTests
     {
         var t = await AppAsync();
         var n = Assert.Single(ChangeNotifier.Describe(t.App, [New(Tables.Transactions, "s-1")], "علي"));
-        Assert.Equal("بيع جديد", n.Title);
+        Assert.Equal("علي: بيع جديد", n.Title); // من فعلها يظهر في العنوان
         Assert.Contains("بطل 500ml × 30", n.Body);
         Assert.Contains("مطعم الرافدين", n.Body);
-        Assert.EndsWith("— علي", n.Body);
-        Assert.StartsWith("بيع جديد: ", n.OneLine);
+        Assert.StartsWith("علي: بيع جديد: ", n.OneLine);
     }
 
     [Fact]
@@ -73,7 +72,7 @@ public sealed class ChangeNotifierTests
     {
         var t = await AppAsync();
         var d = ChangeNotifier.Describe(t.App, [New(Tables.Transactions, "ti-1")], null).Single();
-        Assert.Equal("بند تريلة جديد", d.Title);
+        Assert.Equal("منتج تريلة جديد", d.Title);
         Assert.Contains("تريلة 12", d.Body);
         var pay = ChangeNotifier.Describe(t.App, [New(Tables.Payments, "p-1")], null).Single();
         Assert.Equal("تسديد جديد", pay.Title);
@@ -82,8 +81,8 @@ public sealed class ChangeNotifierTests
         Assert.Equal("زبون جديد", ChangeNotifier.Describe(t.App, [New(Tables.Customers, "c-noor")], null).Single().Title);
         Assert.Equal("تريلة جديدة", ChangeNotifier.Describe(t.App, [New(Tables.Trucks, "t-2")], null).Single().Title);
         var prod = t.App.Db.Products[0];
-        Assert.Equal("صنف جديد", ChangeNotifier.Describe(t.App, [New(Tables.Products, prod.Id)], null).Single().Title);
-        Assert.Equal("تعديل صنف", ChangeNotifier.Describe(t.App, [new RecordChange(Tables.Products, prod.Id, false, false)], null).Single().Title);
+        Assert.Equal("منتج جديد", ChangeNotifier.Describe(t.App, [New(Tables.Products, prod.Id)], null).Single().Title);
+        Assert.Equal("تعديل منتج", ChangeNotifier.Describe(t.App, [new RecordChange(Tables.Products, prod.Id, false, false)], null).Single().Title);
         Assert.Equal("حذف زبون", ChangeNotifier.Describe(t.App, [new RecordChange(Tables.Customers, "c-noor", false, true)], null).Single().Title);
     }
 

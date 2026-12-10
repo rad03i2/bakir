@@ -65,7 +65,7 @@ data class StockSlice(val name: String, val color: String, val value: BigDecimal
 object DistributionBuilder {
     private const val OTHERS_COLOR = "#94a3b8"
 
-    /** أكبر [top] أصناف بقيمة المخزون، والباقي مجمّع في «أخرى». المجموع = 1. */
+    /** أكبر [top] منتجات بقيمة المخزون، والباقي مجمّع في «أخرى». المجموع = 1. */
     fun slices(report: InventoryReport, top: Int = 5): List<StockSlice> {
         val rows = report.rows.filter { it.stockValue.signum() > 0 }.sortedByDescending { it.stockValue }
         val total = rows.fold(BigDecimal.ZERO) { s, r -> s + r.stockValue }

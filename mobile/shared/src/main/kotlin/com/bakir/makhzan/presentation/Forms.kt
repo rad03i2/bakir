@@ -10,7 +10,7 @@ import com.bakir.makhzan.core.model.TransactionType
 import java.math.BigDecimal
 import java.time.LocalDate
 
-/** ألوان الأصناف المتاحة (نفس لوحة تطبيق ويندوز). */
+/** ألوان المنتجات المتاحة (نفس لوحة تطبيق ويندوز). */
 val ProductPalette = listOf(
     "#38bdf8", "#3b82f6", "#8b5cf6", "#ec4899", "#ef4444", "#fb923c",
     "#facc15", "#86efac", "#22c55e", "#14b8a6", "#94a3b8", "#78716c",
@@ -20,9 +20,9 @@ val ProductUnits = listOf("قطعة", "كرتون", "باليتة", "كغم", "�
 
 private fun opt(v: BigDecimal): String = if (v.signum() == 0) "" else Numbers.plain(v)
 
-// ------------------------------------------------------------------ الصنف
+// ------------------------------------------------------------------ المنتج
 
-/** حقول نموذج الصنف كنصوص كما يكتبها المستخدم (تقبل الأرقام العربية). */
+/** حقول نموذج المنتج كنصوص كما يكتبها المستخدم (تقبل الأرقام العربية). */
 data class ProductForm(
     val name: String = "",
     val unit: String = "قطعة",
@@ -45,12 +45,12 @@ data class ProductFormResult(val product: Product? = null, val nameError: String
 }
 
 object ProductFormLogic {
-    /** يتحقق من النموذج ويبني الصنف (جديداً أو معدّلاً). لا يحفظ شيئاً. */
+    /** يتحقق من النموذج ويبني المنتج (جديداً أو معدّلاً). لا يحفظ شيئاً. */
     fun validate(form: ProductForm, db: Database, editing: Product?, now: Long, newId: () -> String, showBuyPrice: Boolean = true): ProductFormResult {
         val name = form.name.trim()
-        if (name.isEmpty()) return ProductFormResult(nameError = "اكتب اسم الصنف")
+        if (name.isEmpty()) return ProductFormResult(nameError = "اكتب اسم المنتج")
         if (db.products.any { !it.deleted && it.id != editing?.id && it.name.trim() == name }) {
-            return ProductFormResult(nameError = "يوجد صنف بنفس الاسم")
+            return ProductFormResult(nameError = "يوجد منتج بنفس الاسم")
         }
         val base = editing ?: Product(id = newId())
         return ProductFormResult(
@@ -79,7 +79,7 @@ data class CustomerChoice(val id: String?, val name: String)
 
 /**
  * نموذج الشراء/البيع. في البيع يمكن اختيار زبون مسجَّل ودفع جزء من الإجمالي (الباقي دين عليه): [paid] فارغ = دفع كامل.
- * في وضع «بند تريلة» ([truckId]) يُسجَّل شراءً مرتبطاً بالتريلة (تاريخه ومورده منها) فيدخل المخزون تلقائياً.
+ * في وضع «منتج تريلة» ([truckId]) يُسجَّل شراءً مرتبطاً بالتريلة (تاريخه ومورده منها) فيدخل المخزون تلقائياً.
  */
 data class TransactionForm(
     val type: TransactionType = TransactionType.Buy,
@@ -103,7 +103,7 @@ data class TransactionFormResult(val transaction: Transaction? = null, val error
 }
 
 object TransactionFormLogic {
-    /** نموذج جديد على صنف (أو أول صنف) بسعره الافتراضي. */
+    /** نموذج جديد على منتج (أو أول منتج) بسعره الافتراضي. */
     fun newForm(state: AppState, type: TransactionType, productId: String?, today: LocalDate, customerId: String? = null, truck: Truck? = null): TransactionForm {
         val p = state.activeProducts.firstOrNull { it.id == productId } ?: state.activeProducts.firstOrNull()
         val t = if (truck != null) TransactionType.Buy else type
@@ -121,7 +121,7 @@ object TransactionFormLogic {
     /** سعر الشراء يُدخَل لمن يملك finance.view فقط (غيره يسجّل الكمية بسعر صفر). */
     fun showPrice(state: AppState, form: TransactionForm): Boolean = form.type == TransactionType.Sell || state.access.canSeeFinance
 
-    /** آخر سعر استُعمل لهذا الصنف/النوع، وإلا السعر الافتراضي للصنف (بلا سعر شراء لمن لا يرى المالية). */
+    /** آخر سعر استُعمل لهذا المنتج/النوع، وإلا السعر الافتراضي للمنتج (بلا سعر شراء لمن لا يرى المالية). */
     fun defaultPrice(state: AppState, p: Product, type: TransactionType): String =
         if (type == TransactionType.Buy && !state.access.canSeeFinance) ""
         else opt(Ledger.lastPrice(state.db, p.id, type) ?: if (type == TransactionType.Buy) p.buyPrice else p.sellPrice)
@@ -164,7 +164,7 @@ object TransactionFormLogic {
         newReceiptNo: () -> String = { "" },
     ): TransactionFormResult {
         val db = state.db
-        val product = form.productId?.let { state.product(it) } ?: return TransactionFormResult(errors = TransactionFormErrors(product = "اختر الصنف"))
+        val product = form.productId?.let { state.product(it) } ?: return TransactionFormResult(errors = TransactionFormErrors(product = "اختر المنتج"))
         val qty = Numbers.parse(form.qty)
         val showPrice = showPrice(state, form)
         val price = if (showPrice) Numbers.parse(form.price) else BigDecimal.ZERO
@@ -226,7 +226,7 @@ object DeleteRules {
         db.copy(transactions = db.transactions.map { if (it.id == id) it.copy(deleted = true, updatedAt = now) else it })
 
     fun checkProduct(db: Database, productId: String): DeleteCheck =
-        if (db.transactions.any { !it.deleted && it.productId == productId }) DeleteCheck("لا يمكن حذف صنف عليه حركات. احذف حركاته أولاً.") else DeleteCheck()
+        if (db.transactions.any { !it.deleted && it.productId == productId }) DeleteCheck("لا يمكن حذف منتج عليه حركات. احذف حركاته أولاً.") else DeleteCheck()
 
     fun deleteProduct(db: Database, id: String, now: Long): Database =
         db.copy(products = db.products.map { if (it.id == id) it.copy(deleted = true, updatedAt = now) else it })

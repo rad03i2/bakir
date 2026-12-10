@@ -105,7 +105,7 @@ public sealed partial class InventoryViewModel : PageViewModel
         Counts = InventoryList.Counts(report);
         HasRows = report.Rows.Count > 0;
         HasResults = Rows.Count > 0;
-        Subtitle = $"{Display.Num(report.Rows.Count)} صنف · قيمة المخزون {Display.Num(t.StockValue)} {App.Currency}";
+        Subtitle = $"{Display.Num(report.Rows.Count)} منتج · قيمة المخزون {Display.Num(t.StockValue)} {App.Currency}";
         OnPropertyChanged(nameof(Currency));
     }
 }

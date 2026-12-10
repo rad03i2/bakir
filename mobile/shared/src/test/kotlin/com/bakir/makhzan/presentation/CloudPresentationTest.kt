@@ -318,7 +318,7 @@ class CloudFormsTest {
 
     @Test
     fun `product form keeps the buy price for non finance users`() {
-        val p = Product(id = "p", name = "صنف", buyPrice = BigDecimal(700), sellPrice = BigDecimal(900))
+        val p = Product(id = "p", name = "منتج", buyPrice = BigDecimal(700), sellPrice = BigDecimal(900))
         val db = Database.empty().copy(products = listOf(p))
         val r = ProductFormLogic.validate(ProductForm.from(p).copy(buyPrice = "5"), db, p, 5, ::id, showBuyPrice = false)
         assertEquals(BigDecimal(700), r.product!!.buyPrice)
@@ -394,18 +394,17 @@ class ChangeNotifierTest {
     fun `a new credit sale names the product, quantity, customer and the author`() {
         val s = state(sample())
         val notice = ChangeNotifier.describe(s, listOf(n("transactions", "s-1")), "علي").single()
-        assertEquals("بيع جديد", notice.title)
+        assertEquals("علي: بيع جديد", notice.title) // من فعلها يظهر في العنوان
         assertTrue(notice.body.contains("بطل 500ml × 30"))
         assertTrue(notice.body.contains("مطعم الرافدين"))
-        assertTrue(notice.body.endsWith("— علي"))
-        assertTrue(notice.oneLine.startsWith("بيع جديد: "))
+        assertTrue(notice.oneLine.startsWith("علي: بيع جديد: "))
     }
 
     @Test
     fun `truck items, payments, customers, trucks and products have their own wording`() {
         val s = state(sample())
         val d = ChangeNotifier.describe(s, listOf(n("transactions", "ti-1")), null).single()
-        assertEquals("بند تريلة جديد", d.title)
+        assertEquals("منتج تريلة جديد", d.title)
         assertTrue(d.body.contains("تريلة 12"))
         val pay = ChangeNotifier.describe(s, listOf(n("payments", "p-1")), null).single()
         assertEquals("تسديد جديد", pay.title)
@@ -413,8 +412,8 @@ class ChangeNotifierTest {
         assertEquals("زبون جديد", ChangeNotifier.describe(s, listOf(n("customers", "c-noor")), null).single().title)
         assertEquals("تريلة جديدة", ChangeNotifier.describe(s, listOf(n("trucks", "t-2")), null).single().title)
         val prod = s.db.products.first()
-        assertEquals("صنف جديد", ChangeNotifier.describe(s, listOf(n("products", prod.id)), null).single().title)
-        assertEquals("تعديل صنف", ChangeNotifier.describe(s, listOf(n("products", prod.id, isNew = false)), null).single().title)
+        assertEquals("منتج جديد", ChangeNotifier.describe(s, listOf(n("products", prod.id)), null).single().title)
+        assertEquals("تعديل منتج", ChangeNotifier.describe(s, listOf(n("products", prod.id, isNew = false)), null).single().title)
         assertEquals("حذف زبون", ChangeNotifier.describe(s, listOf(n("customers", "c-noor", isNew = false, deleted = true)), null).single().title)
     }
 

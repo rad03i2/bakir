@@ -83,7 +83,7 @@ fun TrucksScreen(state: AppState, actions: TruckActions, modifier: Modifier = Mo
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
                     EmptyState(
                         Ph.TruckTrailerFill, "لا توجد تريلات بعد",
-                        "عند وصول تريلة سجّلها هنا ثم أضف بنودها (الأصناف والكميات)؛ تدخل كلها المخزن تلقائياً، ويُحسب لكل تريلة ربحها وتواريخها وإيجارها ومصروفاتها بشكل مستقل.",
+                        "عند وصول تريلة سجّلها هنا ثم أضف منتجاتها (المنتجات والكميات)؛ تدخل كلها المخزن تلقائياً، ويُحسب لكل تريلة ربحها وتواريخها وإيجارها ومصروفاتها بشكل مستقل.",
                     ) {
                         if (state.access.canCreateTrucks) PrimaryButton("تريلة جديدة", Ph.TruckTrailerFill, actions.onNew, color = c.purchase)
                     }
@@ -238,9 +238,9 @@ fun TruckDetailScreen(state: AppState, truckId: String, actions: TruckDetailActi
                 }
             }
         }
-        // ---- أصناف التريلة (كصفوف كتلة إكسل)
+        // ---- منتجات التريلة (كصفوف كتلة إكسل)
         if (d.lines.isNotEmpty()) {
-            item { SectionHeader("أصناف التريلة", Modifier.padding(horizontal = HPad), count = d.lines.size) }
+            item { SectionHeader("منتجات التريلة", Modifier.padding(horizontal = HPad), count = d.lines.size) }
             item {
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
                     d.lines.forEachIndexed { i, r ->
@@ -250,15 +250,15 @@ fun TruckDetailScreen(state: AppState, truckId: String, actions: TruckDetailActi
                 }
             }
         }
-        // ---- بنود الشراء
+        // ---- منتجات الشراء
         item {
-            SectionHeader("بنود الشراء", Modifier.padding(horizontal = HPad), count = d.items.size.takeIf { n -> n > 0 }, action = if (state.access.canCreateTrucks) "إضافة بند" else null, onAction = actions.onAddItem)
+            SectionHeader("منتجات الشراء", Modifier.padding(horizontal = HPad), count = d.items.size.takeIf { n -> n > 0 }, action = if (state.access.canCreateTrucks) "إضافة منتج" else null, onAction = actions.onAddItem)
         }
         if (d.items.isEmpty()) {
             item {
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                    EmptyState(Ph.Package, "لم تُضف بنود لهذه التريلة بعد", "أضف الأصناف والكميات التي وصلت؛ تزيد المخزن تلقائياً.") {
-                        if (state.access.canCreateTrucks) PrimaryButton("إضافة أول بند", Ph.Plus, actions.onAddItem, color = c.purchase)
+                    EmptyState(Ph.Package, "لم تُضف منتجات لهذه التريلة بعد", "أضف المنتجات والكميات التي وصلت؛ تزيد المخزن تلقائياً.") {
+                        if (state.access.canCreateTrucks) PrimaryButton("إضافة أول منتج", Ph.Plus, actions.onAddItem, color = c.purchase)
                     }
                 }
             }
@@ -273,7 +273,7 @@ fun TruckDetailScreen(state: AppState, truckId: String, actions: TruckDetailActi
             }
         }
         if (state.access.canCreateTrucks && d.items.isNotEmpty()) item {
-            Box(Modifier.padding(horizontal = HPad)) { PrimaryButton("إضافة بند", Ph.Plus, actions.onAddItem, color = c.purchase) }
+            Box(Modifier.padding(horizontal = HPad)) { PrimaryButton("إضافة منتج", Ph.Plus, actions.onAddItem, color = c.purchase) }
         }
     }
 }
@@ -286,7 +286,7 @@ private fun DateCell(label: String, value: String, modifier: Modifier) {
     }
 }
 
-/** صنف داخل التريلة: المشترى والمباع والمتوفر (بالباليتات) وشرائح أسعار البيع والربح. */
+/** منتج داخل التريلة: المشترى والمباع والمتوفر (بالباليتات) وشرائح أسعار البيع والربح. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LineBlock(r: TrailerLineRow) {
@@ -362,6 +362,6 @@ private fun ItemRow(r: TruckItemRow, onClick: () -> Unit) {
             }
         }
         if (r.totalText.isNotEmpty()) NumText(r.totalText, color = c.ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Right)
-        RoundIconButton(Ph.PencilSimple, "تعديل البند", onClick)
+        RoundIconButton(Ph.PencilSimple, "تعديل المنتج", onClick)
     }
 }

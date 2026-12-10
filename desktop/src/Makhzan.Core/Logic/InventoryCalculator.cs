@@ -15,7 +15,7 @@ public enum StockStatus
     Negative,
 }
 
-/// <summary>سطر المخزن لصنف واحد (يقابل صفاً في جدول الإكسل).</summary>
+/// <summary>سطر المخزن لمنتج واحد (يقابل صفاً في جدول الإكسل).</summary>
 public sealed record InventoryRow(
     Product Product,
     decimal BoughtQty,

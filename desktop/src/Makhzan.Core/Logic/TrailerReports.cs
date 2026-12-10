@@ -2,10 +2,10 @@ using Makhzan.Core.Model;
 
 namespace Makhzan.Core.Logic;
 
-/// <summary>شريحة سعر بيع داخل سطر الصنف (مثل «194 × 875» في إكسل العميل).</summary>
+/// <summary>شريحة سعر بيع داخل سطر المنتج (مثل «194 × 875» في إكسل العميل).</summary>
 public sealed record TrailerTier(decimal Price, decimal Qty, decimal Total);
 
-/// <summary>سطر صنف داخل تقرير التريلة.</summary>
+/// <summary>سطر منتج داخل تقرير التريلة.</summary>
 /// <param name="Balance">المبيعات − الشراء (يقابل عمود «الربح» في الإكسل: سالب حتى تُسترجع التكلفة).</param>
 /// <param name="Profit">الربح الفعلي للمباع فقط: المبيعات − تكلفة ما بيع.</param>
 public sealed record TrailerLine(
@@ -23,7 +23,7 @@ public sealed record TrailerTotals(
     decimal Purchases, decimal Sales, decimal SoldCost, decimal Rent, decimal Expenses, decimal Cost,
     decimal Balance, decimal Profit, decimal AvailableCost);
 
-/// <summary>تقرير تريلة واحدة: تواريخها وأسطر أصنافها وإجمالياتها.</summary>
+/// <summary>تقرير تريلة واحدة: تواريخها وأسطر منتجاتها وإجمالياتها.</summary>
 /// <param name="EntryDate">تاريخ الدخول (وصول التريلة).</param>
 /// <param name="PurchaseDate">تاريخ الشراء (قد يسبق الدخول).</param>
 /// <param name="ClosedOn">تاريخ الإغلاق اليدوي إن وُجد.</param>
@@ -39,8 +39,8 @@ public sealed record TrailerReport(
 /// <summary>
 /// تقرير التريلات: كل تريلة (شاحنة نقل) بحسابها المستقل كما في كتل إكسل العميل («تاريخ التريلة من … لغاية …»).
 /// <list type="bullet">
-/// <item>دفعات الشراء لكل صنف مرتّبة من الأقدم: تاريخ دخول التريلة (أو تاريخ الحركة إن لم تكن من تريلة) ثم وقت دخولها ثم تاريخ الحركة ثم المعرّف.</item>
-/// <item>المبيعات لكل صنف مرتّبة بالتاريخ ثم المعرّف وتستهلك الدفعات الأقدم أولاً (FIFO)؛ وما زاد على المتوفر يُهمَل.</item>
+/// <item>دفعات الشراء لكل منتج مرتّبة من الأقدم: تاريخ دخول التريلة (أو تاريخ الحركة إن لم تكن من تريلة) ثم وقت دخولها ثم تاريخ الحركة ثم المعرّف.</item>
+/// <item>المبيعات لكل منتج مرتّبة بالتاريخ ثم المعرّف وتستهلك الدفعات الأقدم أولاً (FIFO)؛ وما زاد على المتوفر يُهمَل.</item>
 /// <item>تاريخ انتهاء الكمية = تاريخ آخر بيع استنفد كل دفعات التريلة؛ والإغلاق اليدوي (<see cref="TruckExtra.ClosedOn"/>) يغلبه.</item>
 /// </list>
 /// مطابق لـ <c>trailerReports</c> في المنطق المرجعي (legacy/web/js/core.js) ولنسخة Kotlin.

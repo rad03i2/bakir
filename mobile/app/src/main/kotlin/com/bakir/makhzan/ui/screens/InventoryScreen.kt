@@ -84,21 +84,21 @@ fun InventoryScreen(state: AppState, actions: InventoryActions, modifier: Modifi
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             ScreenHeader(
-                "المخزن", "${Display.num(BigDecimal(counts.all))} صنف" + if (finance) " · قيمة المخزون ${Display.num(t.stockValue)} ${state.currency}" else "",
+                "المخزن", "${Display.num(BigDecimal(counts.all))} منتج" + if (finance) " · قيمة المخزون ${Display.num(t.stockValue)} ${state.currency}" else "",
                 Modifier.statusBarsPadding(),
             ) {
-                if (state.access.canCreateProducts) RoundIconButton(Ph.Plus, "صنف جديد", actions.onNewProduct, tint = Color.White, bg = Mk.c.brand)
+                if (state.access.canCreateProducts) RoundIconButton(Ph.Plus, "منتج جديد", actions.onNewProduct, tint = Color.White, bg = Mk.c.brand)
             }
         }
         if (state.report.rows.isEmpty()) {
             item {
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                    EmptyState(Ph.PackageFill, "لا توجد أصناف", "أضف صنفاً أولاً ثم سجّل عمليات الشراء والبيع.")
+                    EmptyState(Ph.PackageFill, "لا توجد منتجات", "أضف منتجاً أولاً ثم سجّل عمليات الشراء والبيع.")
                 }
             }
             return@LazyColumn
         }
-        item { SearchField(query, { query = it }, "ابحث عن صنف…", Modifier.padding(horizontal = HPad)) }
+        item { SearchField(query, { query = it }, "ابحث عن منتج…", Modifier.padding(horizontal = HPad)) }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = HPad), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterPill("الكل", filter == StockFilter.All, { filter = StockFilter.All }, count = counts.all)

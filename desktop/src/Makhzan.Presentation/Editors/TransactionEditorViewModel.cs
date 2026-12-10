@@ -10,7 +10,7 @@ public sealed record CustomerChoice(string? Id, string Name);
 
 /// <summary>
 /// شراء أو بيع. في البيع يمكن اختيار زبون مسجَّل ودفع جزء من الإجمالي (الباقي دين عليه).
-/// في وضع «بند تريلة» يُسجَّل شراءً مرتبطاً بالتريلة (تاريخه ومورده منها) فيدخل المخزون تلقائياً.
+/// في وضع «منتج تريلة» يُسجَّل شراءً مرتبطاً بالتريلة (تاريخه ومورده منها) فيدخل المخزون تلقائياً.
 /// </summary>
 public sealed partial class TransactionEditorViewModel : EditorViewModel
 {
@@ -125,7 +125,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     public bool IsTruckItem => _truck is not null;
 
     public override string Title => _truck is not null
-        ? (_editing is null ? "إضافة بند للتريلة" : "تعديل بند")
+        ? (_editing is null ? "إضافة منتج للتريلة" : "تعديل منتج")
         : _editing is null ? "حركة جديدة" : "تعديل حركة";
 
     public string Currency => _app.Currency;
@@ -193,7 +193,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
         }
     }
 
-    /// <summary>عند تغيير الصنف أو النوع: آخر سعر استُعمل لهذا الصنف/النوع، وإلا السعر الافتراضي للصنف.</summary>
+    /// <summary>عند تغيير المنتج أو النوع: آخر سعر استُعمل لهذا المنتج/النوع، وإلا السعر الافتراضي للمنتج.</summary>
     private void ApplyDefaultPrice()
     {
         if (SelectedProduct is null || (_initializing && _editing is not null))
@@ -264,7 +264,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
         ProductError = QtyError = PriceError = PaidError = null;
         if (SelectedProduct is null)
         {
-            ProductError = "اختر الصنف";
+            ProductError = "اختر المنتج";
             return false;
         }
 

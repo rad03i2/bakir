@@ -101,10 +101,10 @@ fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier
         if (!data.hasProducts) {
             item {
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                    EmptyState(Ph.PackageFill, "ابدأ بإضافة أصنافك", "أضف الأصناف التي تتاجر بها ثم سجّل التريلات الواصلة وعمليات البيع، وسيحسب التطبيق المتوفر والديون والأرباح تلقائياً.") {
+                    EmptyState(Ph.PackageFill, "ابدأ بإضافة منتجاتك", "أضف المنتجات التي تتاجر بها ثم سجّل التريلات الواصلة وعمليات البيع، وسيحسب التطبيق المتوفر والديون والأرباح تلقائياً.") {
                         if (state.access.canCreateProducts) {
                             Button(onClick = actions.onNewProduct, shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
-                                Ic(Ph.Plus, size = 18.dp, tint = Color.White); Spacer(Modifier.width(8.dp)); Text("إضافة صنف", fontWeight = FontWeight.SemiBold)
+                                Ic(Ph.Plus, size = 18.dp, tint = Color.White); Spacer(Modifier.width(8.dp)); Text("إضافة منتج", fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -209,13 +209,13 @@ private fun HeroStat(label: String, value: BigDecimal, @DrawableRes icon: Int, m
 private fun QuickActions(state: AppState, actions: HomeActions, modifier: Modifier = Modifier) {
     val c = Mk.c
     val a = state.access
-    // تريلة وصلت أولاً (الأكثر استعمالاً)، ثم بيع وشراء وتسديد؛ بحسب الصلاحيات (الباقي من زر «+»)
+    // التريلات أولاً (الأكثر استعمالاً)، ثم بيع وشراء وتسديد؛ بحسب الصلاحيات (الباقي من زر «+»)
     val items = buildList {
-        if (a.canCreateTrucks) add(Triple("تريلة وصلت", Ph.TruckTrailer, actions.onNewTruck) to (c.purchase to c.purchaseSoft))
+        if (a.canCreateTrucks) add(Triple("التريلات", Ph.TruckTrailer, actions.onNewTruck) to (c.purchase to c.purchaseSoft))
         if (a.canSell) add(Triple("بيع", Ph.HandCoins, actions.onSell) to (c.sale to c.saleSoft))
         if (a.canBuy) add(Triple("شراء", Ph.ShoppingCart, actions.onBuy) to (c.purchase to c.purchaseSoft))
         if (a.canCreatePayments && a.canViewCustomers) add(Triple("تسديد", Ph.Receipt, actions.onPayment) to (c.brand to c.brandSoft))
-        if (a.canCreateProducts) add(Triple("صنف جديد", Ph.Package, actions.onNewProduct) to (c.warn to c.warnSoft))
+        if (a.canCreateProducts) add(Triple("منتج جديد", Ph.Package, actions.onNewProduct) to (c.warn to c.warnSoft))
     }.take(4)
     if (items.isEmpty()) return
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -319,8 +319,8 @@ private fun AlertsSection(alerts: List<AlertItem>) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     IconTile(Ph.SealCheckFill, c.sale, c.saleSoft, size = 46.dp)
                     Column {
-                        Text("كل أصنافك بحالة جيدة", style = MaterialTheme.typography.titleSmall, color = c.ink)
-                        Text("لا توجد أصناف قاربت على النفاد.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                        Text("كل منتجاتك بحالة جيدة", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                        Text("لا توجد منتجات قاربت على النفاد.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
                     }
                 }
             }
@@ -359,13 +359,13 @@ private fun DistributionCard(data: DashboardData, state: AppState, modifier: Mod
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column {
                 Text("توزيع قيمة المخزون", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                Text("حسب الصنف", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                Text("حسب المنتج", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 DonutChart(data.slices, size = 128.dp, stroke = 17.dp) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         NumText(Display.num(BigDecimal(state.report.totals.productCount)), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, color = c.ink)
-                        Text("أصناف", style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
+                        Text("منتجات", style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {

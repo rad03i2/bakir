@@ -14,7 +14,7 @@
             <Grid RowDefinitions="Auto,*">
                 <Border Padding="22,14" Background="{DynamicResource SurfaceAlt}">
                     <Grid ColumnDefinitions="2.4*,1.2*,1.2*,1.2*,1.2*,1.6*,100" ColumnSpacing="12">
-                        <TextBlock Classes="th" Text="الصنف"/>
+                        <TextBlock Classes="th" Text="المنتج"/>
                         <TextBlock Grid.Column="1" Classes="th" Text="سعر الشراء"/>
                         <TextBlock Grid.Column="2" Classes="th" Text="سعر البيع"/>
                         <TextBlock Grid.Column="3" Classes="th" Text="في الباليتة"/>
@@ -78,10 +78,10 @@
                 <Border Width="84" Height="84" CornerRadius="28" Background="{DynamicResource BrandSoft}" HorizontalAlignment="Center">
                     <c:PhIcon Kind="tag-fill" Size="42" Foreground="{DynamicResource Brand}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
-                <TextBlock Classes="h2" Text="لا توجد أصناف" HorizontalAlignment="Center"/>
-                <TextBlock Classes="soft" Text="أضف أصنافك مع أسعارها الافتراضية ليسهل تسجيل الحركات." HorizontalAlignment="Center"/>
+                <TextBlock Classes="h2" Text="لا توجد منتجات" HorizontalAlignment="Center"/>
+                <TextBlock Classes="soft" Text="أضف منتجاتك مع أسعارها الافتراضية ليسهل تسجيل الحركات." HorizontalAlignment="Center"/>
                 <Button Classes="mk primary" Command="{Binding NewCommand}" HorizontalAlignment="Center" Margin="0,8,0,0">
-                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="صنف جديد"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="منتج جديد"/></StackPanel>
                 </Button>
             </StackPanel>
         </Border>

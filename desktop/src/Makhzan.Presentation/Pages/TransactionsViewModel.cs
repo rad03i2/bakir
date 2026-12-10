@@ -5,7 +5,7 @@ using Makhzan.Core.Model;
 
 namespace Makhzan.Presentation.Pages;
 
-/// <summary>عنصر قائمة الأصناف في المرشّح (الأول «كل الأصناف»).</summary>
+/// <summary>عنصر قائمة المنتجات في المرشّح (الأول «كل المنتجات»).</summary>
 public sealed record ProductFilterItem(string? Id, string Name);
 
 public sealed partial class TransactionsViewModel : PageViewModel
@@ -104,7 +104,7 @@ public sealed partial class TransactionsViewModel : PageViewModel
         {
             var selectedId = Product?.Id;
             ProductFilters.Clear();
-            ProductFilters.Add(new ProductFilterItem(null, "كل الأصناف"));
+            ProductFilters.Add(new ProductFilterItem(null, "كل المنتجات"));
             foreach (var p in _app.ActiveProducts)
             {
                 ProductFilters.Add(new ProductFilterItem(p.Id, p.Name));

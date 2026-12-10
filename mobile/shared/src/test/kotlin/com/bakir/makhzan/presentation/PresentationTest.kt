@@ -143,7 +143,7 @@ class TransactionFormTest {
         val form = TransactionFormLogic.newForm(m.state.value, TransactionType.Buy, "a", LocalDate.of(2026, 12, 2))
         assertEquals("اكتب كمية أكبر من صفر", submit(m, form).errors.qty)
         assertEquals("اكتب السعر", submit(m, form.copy(qty = "1", price = "")).errors.price)
-        assertEquals("اختر الصنف", submit(m, form.copy(productId = null)).errors.product)
+        assertEquals("اختر المنتج", submit(m, form.copy(productId = null)).errors.product)
         assertEquals("المورد (اختياري)", TransactionFormLogic.partyLabel(TransactionType.Buy))
         assertEquals("الزبون (اختياري)", TransactionFormLogic.partyLabel(TransactionType.Sell))
         assertEquals("833,000", Display.num(TransactionFormLogic.total(form.copy(qty = "1,000", price = "833"))))
@@ -172,7 +172,7 @@ class DeleteAndProductTest {
         val m = model(demo = true)
         assertFalse(DeleteRules.checkProduct(m.db, m.db.products[0].id).allowed)
 
-        val r = ProductFormLogic.validate(ProductForm(name = "صنف مؤقت"), m.db, null, m.now(), ::id)
+        val r = ProductFormLogic.validate(ProductForm(name = "منتج مؤقت"), m.db, null, m.now(), ::id)
         m.commit { ProductFormLogic.save(it, r.product!!) }
         assertTrue(DeleteRules.checkProduct(m.db, r.product!!.id).allowed)
         m.commit { DeleteRules.deleteProduct(it, r.product!!.id, m.now()) }
@@ -198,9 +198,9 @@ class DeleteAndProductTest {
     fun `product form validates name and duplicates`() {
         val m = model(demo = true)
         fun v(f: ProductForm) = ProductFormLogic.validate(f, m.db, null, m.now(), ::id)
-        assertEquals("اكتب اسم الصنف", v(ProductForm()).nameError)
-        assertEquals("يوجد صنف بنفس الاسم", v(ProductForm(name = " كولا ")).nameError)
-        val ok = v(ProductForm(name = "صنف جديد", buyPrice = "١٬٢٥٠"))
+        assertEquals("اكتب اسم المنتج", v(ProductForm()).nameError)
+        assertEquals("يوجد منتج بنفس الاسم", v(ProductForm(name = " كولا ")).nameError)
+        val ok = v(ProductForm(name = "منتج جديد", buyPrice = "١٬٢٥٠"))
         assertEquals(0, d(1250).compareTo(ok.product!!.buyPrice))
     }
 

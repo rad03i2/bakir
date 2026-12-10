@@ -81,7 +81,7 @@ public static class ChangeNotifier
             return [new ChangeNotice(title, author is null ? "تحقق من الصفحات المتأثرة" : $"من {author}")];
         }
 
-        return author is null ? notices : [.. notices.Select(n => n with { Body = n.Body.Length == 0 ? $"من {author}" : $"{n.Body} — {author}" })];
+        return author is null ? notices : [.. notices.Select(n => n with { Title = $"{author}: {n.Title}" })];
     }
 
     private static ChangeNotice? One(AppModel app, RecordChange c)
@@ -96,10 +96,10 @@ public static class ChangeNotifier
                     return null;
                 }
 
-                var product = app.Db.Products.FirstOrDefault(p => p.Id == t.ProductId)?.Name ?? "صنف";
+                var product = app.Db.Products.FirstOrDefault(p => p.Id == t.ProductId)?.Name ?? "منتج";
                 var qty = Display.Num(t.Qty);
                 var truck = t.TruckId is { } tid ? app.Db.Trucks.FirstOrDefault(x => x.Id == tid) : null;
-                var kind = t.Type == TransactionType.Sell ? "بيع" : truck is not null ? "بند تريلة" : "شراء";
+                var kind = t.Type == TransactionType.Sell ? "بيع" : truck is not null ? "منتج تريلة" : "شراء";
                 var what = $"{product} × {qty}";
                 if (t.Type == TransactionType.Sell && t.CustomerId is { } cid && app.FindCustomer(cid) is { } cust)
                 {
@@ -154,7 +154,7 @@ public static class ChangeNotifier
             case Tables.Products:
             {
                 var x = app.Db.Products.FirstOrDefault(y => y.Id == c.Id);
-                return x is null ? null : new ChangeNotice(c.Deleted ? "حذف صنف" : c.IsNew ? "صنف جديد" : "تعديل صنف", x.Name, NoticeTarget.InventoryKind);
+                return x is null ? null : new ChangeNotice(c.Deleted ? "حذف منتج" : c.IsNew ? "منتج جديد" : "تعديل منتج", x.Name, NoticeTarget.InventoryKind);
             }
 
             default:

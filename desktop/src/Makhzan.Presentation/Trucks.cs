@@ -24,7 +24,7 @@ public sealed class TruckItem(Truck truck, TruckSummary summary, TrailerReport r
     public string Driver => Model.DriverName;
     public string Supplier => Model.Supplier;
     public string Sub => string.Join(" · ", new[] { Model.Supplier, Model.DriverName, Model.Plate }.Where(s => s.Length > 0));
-    public string ItemsText => Summary.ItemCount == 0 ? "لا بنود بعد" : $"{Display.Num(Summary.ItemCount)} بند · {Display.Num(Summary.TotalQty)} وحدة";
+    public string ItemsText => Summary.ItemCount == 0 ? "لا منتجات بعد" : $"{Display.Num(Summary.ItemCount)} منتجات · {Display.Num(Summary.TotalQty)} وحدة";
     public bool IsEmpty => Summary.ItemCount == 0;
     public string TotalText => ShowFinance ? Display.Num(Summary.GrandTotal) : "";
     public string Initial => "ت";
@@ -76,13 +76,13 @@ public sealed class TruckItem(Truck truck, TruckSummary summary, TrailerReport r
     public string AvailableCostText => F(Report.Totals.AvailableCost);
 }
 
-/// <summary>سطر صنف في تقرير التريلة (يقابل صفاً في كتلة إكسل: المشترى والمباع بشرائح الأسعار والمتوفر والباليتات والربح).</summary>
+/// <summary>سطر منتج في تقرير التريلة (يقابل صفاً في كتلة إكسل: المشترى والمباع بشرائح الأسعار والمتوفر والباليتات والربح).</summary>
 public sealed class TrailerLineRow(TrailerLine line, Product? product, bool showFinance)
 {
     public TrailerLine Model { get; } = line;
     public bool ShowFinance { get; } = showFinance;
 
-    public string ProductName => product?.Name ?? "(صنف محذوف)";
+    public string ProductName => product?.Name ?? "(منتج محذوف)";
     public string Color => product?.Color ?? "#999999";
     public string Unit => product?.Unit ?? "";
 
@@ -108,12 +108,12 @@ public sealed class TrailerLineRow(TrailerLine line, Product? product, bool show
     public string NetTag => ShowFinance ? Display.SignKind(Model.Balance) : "";
 }
 
-/// <summary>سطر بند في تفاصيل التريلة (حركة شراء).</summary>
+/// <summary>سطر منتج في تفاصيل التريلة (حركة شراء).</summary>
 public sealed class TruckItemRow(Transaction tx, Product? product, bool showFinance)
 {
     private readonly bool _showFinance = showFinance;
     public Transaction Model { get; } = tx;
-    public string ProductName => product?.Name ?? "(صنف محذوف)";
+    public string ProductName => product?.Name ?? "(منتج محذوف)";
     public string Color => product?.Color ?? "#999999";
     public string Unit => product?.Unit ?? "";
     public string QtyText => Display.Num(Model.Qty);
@@ -148,7 +148,7 @@ public static class TruckList
         return [.. TruckTotals.Items(db, truck.Id).OrderBy(t => t.UpdatedAt).Select(t => new TruckItemRow(t, products.GetValueOrDefault(t.ProductId), showFinance))];
     }
 
-    /// <summary>أسطر أصناف التريلة بترتيب الأصناف في قاعدة البيانات (كصفوف كتلة إكسل).</summary>
+    /// <summary>أسطر منتجات التريلة بترتيب المنتجات في قاعدة البيانات (كصفوف كتلة إكسل).</summary>
     public static IReadOnlyList<TrailerLineRow> Lines(Database db, TruckItem item)
     {
         var products = db.Products.ToDictionary(p => p.Id);

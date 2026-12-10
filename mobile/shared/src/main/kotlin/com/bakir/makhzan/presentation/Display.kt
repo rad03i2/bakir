@@ -32,7 +32,7 @@ object Display {
      */
     fun ltr(text: String): String = "\u2066$text\u2069"
 
-    /** أول حرف أو رقم من الاسم (لصورة الصنف الرمزية): «بطل 500ml» → «ب». */
+    /** أول حرف أو رقم من الاسم (لصورة المنتج الرمزية): «بطل 500ml» → «ب». */
     fun initial(name: String): String = name.trim().firstOrNull { it.isLetterOrDigit() }?.toString() ?: "؟"
 
     /** مبلغ مع رمز العملة: «9,000 د.ع». */
@@ -87,7 +87,7 @@ data class TransactionItem(
     companion object {
         fun of(t: Transaction, products: Map<String, Product>): TransactionItem {
             val p = products[t.productId]
-            return TransactionItem(t, p?.name ?: "(صنف محذوف)", p?.color ?: "#999999")
+            return TransactionItem(t, p?.name ?: "(منتج محذوف)", p?.color ?: "#999999")
         }
     }
 }

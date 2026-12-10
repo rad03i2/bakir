@@ -33,7 +33,7 @@ public class DashboardTests
         Assert.Equal("3,236,100", d.Kpis.Single(k => k.Label == "قيمة المخزون").Value);
         Assert.Contains(d.Alerts, a => a.Name == "كولا" && a.Status == StockStatus.Out);
         Assert.Equal(6, d.Recent.Count);
-        Assert.Equal(1.0, d.StockBars[0].Ratio, 6); // أكبر صنف = 100%
+        Assert.Equal(1.0, d.StockBars[0].Ratio, 6); // أكبر منتج = 100%
     }
 }
 
@@ -188,7 +188,7 @@ public class TransactionEditorTests
         t.Dialogs.Script = _ => false;
         await flows.NewTransactionAsync(TransactionType.Buy);
         Assert.IsType<ProductEditorViewModel>(t.Dialogs.LastEditor);
-        Assert.Contains(t.Notes.Messages, m => m.Message == "أضف صنفاً أولاً" && m.IsError);
+        Assert.Contains(t.Notes.Messages, m => m.Message == "أضف منتجاً أولاً" && m.IsError);
     }
 }
 
@@ -210,7 +210,7 @@ public class DeleteAndProductTests
     {
         var t = await TestApp.CreateAsync();
         var flows = t.Flows;
-        t.Dialogs.Script = e => { ((ProductEditorViewModel)e).Name = "صنف مؤقت"; return true; };
+        t.Dialogs.Script = e => { ((ProductEditorViewModel)e).Name = "منتج مؤقت"; return true; };
         await flows.NewProductAsync();
         var p = t.App.Db.Products.Single();
 
@@ -247,14 +247,14 @@ public class DeleteAndProductTests
         var t = await TestApp.CreateAsync(demo: true);
         var ed = new ProductEditorViewModel(t.App, null);
         await ed.SaveCommand.ExecuteAsync(null);
-        Assert.Equal("اكتب اسم الصنف", ed.NameError);
+        Assert.Equal("اكتب اسم المنتج", ed.NameError);
         ed.Name = " كولا ";
         await ed.SaveCommand.ExecuteAsync(null);
-        Assert.Equal("يوجد صنف بنفس الاسم", ed.NameError);
-        ed.Name = "صنف جديد";
+        Assert.Equal("يوجد منتج بنفس الاسم", ed.NameError);
+        ed.Name = "منتج جديد";
         ed.BuyPriceText = "١٬٢٥٠";
         await ed.SaveCommand.ExecuteAsync(null);
-        Assert.Equal(1250m, t.App.Db.Products.Single(p => p.Name == "صنف جديد").BuyPrice);
+        Assert.Equal(1250m, t.App.Db.Products.Single(p => p.Name == "منتج جديد").BuyPrice);
     }
 }
 
@@ -341,8 +341,8 @@ public class MoreAndModelTests
         Assert.Equal(PageId.Dashboard, t.Shell.Selected!.Id);
         t.Shell.GoTo(PageId.Products);
         Assert.IsType<ProductsViewModel>(t.Shell.CurrentPage);
-        Assert.Equal("الأصناف", t.Shell.PageTitle);
-        await t.Shell.NewBuyCommand.ExecuteAsync(null); // لا أصناف: يحوّل لإضافة صنف
+        Assert.Equal("المنتجات", t.Shell.PageTitle);
+        await t.Shell.NewBuyCommand.ExecuteAsync(null); // لا منتجات: يحوّل لإضافة منتج
         Assert.IsType<ProductEditorViewModel>(t.Dialogs.LastEditor);
     }
 }

@@ -40,7 +40,7 @@ public sealed class InventoryRowItem(InventoryRow row)
 public sealed class TransactionItem(Transaction tx, Product? product, string customerName = "", bool showFinance = true)
 {
     public Transaction Model { get; } = tx;
-    public string ProductName => product?.Name ?? "(صنف محذوف)";
+    public string ProductName => product?.Name ?? "(منتج محذوف)";
     public string Color => product?.Color ?? "#999999";
     public bool IsBuy => Model.Type == TransactionType.Buy;
     public string TypeText => Display.TypeText(Model.Type);
@@ -73,7 +73,7 @@ public sealed class TransactionItem(Transaction tx, Product? product, string cus
     public string Sub => string.Join(" · ", new[] { Display.Ltr(DateText), Party, Note }.Where(s => !string.IsNullOrWhiteSpace(s)));
 }
 
-/// <summary>سطر صنف في صفحة الأصناف.</summary>
+/// <summary>سطر منتج في صفحة المنتجات.</summary>
 public sealed class ProductItem(InventoryRow row)
 {
     public Product Model { get; } = row.Product;

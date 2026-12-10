@@ -23,7 +23,7 @@ import com.bakir.makhzan.ui.theme.Ph
 
 /**
  * صف حركة موحّد (الرئيسية وصفحة الحركات): أيقونة اتجاه (شراء نيلي ↙ / بيع أخضر ↗)،
- * الصنف والكمية × السعر، والإجمالي بإشارة (+ للبيع، − للشراء).
+ * المنتج والكمية × السعر، والإجمالي بإشارة (+ للبيع، − للشراء).
  */
 @Composable
 fun TransactionRow(item: TransactionItem, modifier: Modifier = Modifier, showDate: Boolean = false, onClick: (() -> Unit)? = null, showFinance: Boolean = true) {

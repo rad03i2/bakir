@@ -200,7 +200,7 @@ class SyncCoordinator(
             if (report.pushed > 0) realtime?.let { scope.launch { it.broadcast(userName(), report.pushed) } } // أعلِم الأجهزة الأخرى فوراً
             if (!fast) connectRealtime()
             if (report.incoming.isNotEmpty()) {
-                val by = synchronized(lock) { if (System.currentTimeMillis() - lastByAt < 15_000) lastBy else null }
+                val by = synchronized(lock) { if (System.currentTimeMillis() - lastByAt < 60_000) lastBy else null }
                 _incoming.tryEmit(IncomingChanges(report.incoming.toList(), by))
             }
             if (report.rejected.isNotEmpty()) _rejected.tryEmit(report.rejected.size)

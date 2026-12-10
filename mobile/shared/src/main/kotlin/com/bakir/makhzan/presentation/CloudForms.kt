@@ -200,7 +200,7 @@ object TruckFormLogic {
         )
     }
 
-    /** يحفظ التريلة؛ وإن تغيّر تاريخ شرائها تتبعه تواريخ بنودها (حركات الشراء). */
+    /** يحفظ التريلة؛ وإن تغيّر تاريخ شرائها تتبعه تواريخ منتجاتها (حركات الشراء). */
     fun save(db: Database, t: Truck): Database {
         val old = db.trucks.firstOrNull { it.id == t.id }
         val moveItems = old != null && old.purchaseDate != t.purchaseDate
@@ -220,9 +220,9 @@ object TruckFormLogic {
             },
         )
 
-    /** تُحذف التريلة بعد حذف بنودها (حتى لا تتأثر كميات المخزون بلا قصد). */
+    /** تُحذف التريلة بعد حذف منتجاتها (حتى لا تتأثر كميات المخزون بلا قصد). */
     fun checkDelete(db: Database, t: Truck): DeleteCheck =
-        if (TruckTotals.items(db, t.id).isNotEmpty()) DeleteCheck("لا يمكن حذف تريلة لها بنود. احذف بنودها أولاً.") else DeleteCheck()
+        if (TruckTotals.items(db, t.id).isNotEmpty()) DeleteCheck("لا يمكن حذف تريلة لها منتجات. احذف منتجاتها أولاً.") else DeleteCheck()
 
     fun delete(db: Database, id: String, now: Long): Database =
         db.copy(trucks = db.trucks.map { if (it.id == id) it.copy(deleted = true, updatedAt = now) else it })

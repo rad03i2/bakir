@@ -77,7 +77,7 @@ public static class DistributionBuilder
 {
     private const string OthersColor = "#94a3b8";
 
-    /// <summary>أكبر <paramref name="top"/> أصناف بقيمة المخزون، والباقي مجمّع في «أخرى». المجموع = 1.</summary>
+    /// <summary>أكبر <paramref name="top"/> منتجات بقيمة المخزون، والباقي مجمّع في «أخرى». المجموع = 1.</summary>
     public static IReadOnlyList<StockSlice> Slices(InventoryReport report, int top = 5)
     {
         var rows = report.Rows.Where(r => r.StockValue > 0).OrderByDescending(r => r.StockValue).ToList();

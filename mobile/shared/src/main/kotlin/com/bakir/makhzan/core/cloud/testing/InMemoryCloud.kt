@@ -208,7 +208,7 @@ class InMemoryCloud {
         }
 
         override suspend fun catalog() = PermissionCatalog(
-            listOf(PermissionGroup("products", "الأصناف", listOf(PermissionItem("products.view", "عرض"), PermissionItem("products.create", "إضافة")))),
+            listOf(PermissionGroup("products", "المنتجات", listOf(PermissionItem("products.view", "عرض"), PermissionItem("products.create", "إضافة")))),
             listOf(PermissionPreset("cashier", "كاشير", listOf("products.view", "sales.view", "sales.create"))),
         )
 

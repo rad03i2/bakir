@@ -79,8 +79,8 @@
                     <TextBlock Classes="caption" Text="{Binding DateLine}" FontSize="13.5" Margin="0,2,0,0"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <Button Classes="mk tonal" Command="{Binding NewProductCommand}" ToolTip.Tip="صنف جديد (Ctrl+P)" IsVisible="{Binding Access.CanCreateProducts}">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="صنف"/></StackPanel>
+                    <Button Classes="mk tonal" Command="{Binding NewProductCommand}" ToolTip.Tip="منتج جديد (Ctrl+P)" IsVisible="{Binding Access.CanCreateProducts}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="منتج"/></StackPanel>
                     </Button>
                     <Button Classes="mk tonal" Command="{Binding NewCustomerCommand}" ToolTip.Tip="زبون جديد" IsVisible="{Binding Access.CanCreateCustomers}">
                         <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="user-plus" Size="18"/><TextBlock Text="زبون"/></StackPanel>

@@ -20,7 +20,7 @@ enum class StockStatus {
     Negative,
 }
 
-/** سطر المخزن لصنف واحد (يقابل صفاً في جدول الإكسل). */
+/** سطر المخزن لمنتج واحد (يقابل صفاً في جدول الإكسل). */
 data class InventoryRow(
     val product: Product,
     val boughtQty: BigDecimal,

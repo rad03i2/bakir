@@ -194,7 +194,7 @@ fun TruckSheet(
     var timeError by remember { mutableStateOf<String?>(null) }
     var closedError by remember { mutableStateOf<String?>(null) }
     EditorSheet(
-        title, "رقمها والسائق والمورد وتواريخها؛ البنود تُضاف بعد الحفظ", onDismiss,
+        title, "رقمها والسائق والمورد وتواريخها؛ المنتجات تُضاف بعد الحفظ", onDismiss,
         footer = {
             PrimaryButton("حفظ التريلة", Ph.TruckTrailerFill, {
                 val r = onSave(form)
@@ -220,7 +220,7 @@ fun TruckSheet(
             OptionalDateField(form.closedDate, { form = form.copy(closedDate = it); closedError = null }, "تاريخ الانتهاء (اختياري)", Modifier.weight(1f), error = closedError)
         }
         Text(
-            "يبقى تاريخ الانتهاء فارغاً لتنتهي التريلة تلقائياً يوم نفاد كل كمياتها. وتاريخ بنود التريلة يتبع تاريخ الشراء.",
+            "يبقى تاريخ الانتهاء فارغاً لتنتهي التريلة تلقائياً يوم نفاد كل كمياتها. وتاريخ منتجات التريلة يتبع تاريخ الشراء.",
             style = MaterialTheme.typography.labelSmall, color = Mk.c.inkSoft,
         )
         if (showFinance) {

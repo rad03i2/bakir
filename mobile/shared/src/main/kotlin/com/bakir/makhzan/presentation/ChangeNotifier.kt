@@ -66,7 +66,7 @@ object ChangeNotifier {
         if (notices.size > MAX_INDIVIDUAL) {
             return listOf(ChangeNotice("${Display.num(BigDecimal(notices.size))} تغييرات جديدة", if (author == null) "تحقق من الصفحات المتأثرة" else "من $author"))
         }
-        return if (author == null) notices else notices.map { it.copy(body = if (it.body.isEmpty()) "من $author" else "${it.body} — $author") }
+        return if (author == null) notices else notices.map { it.copy(title = "$author: ${it.title}") }
     }
 
     private fun one(state: AppState, c: RecordChange): ChangeNotice? {
@@ -74,9 +74,9 @@ object ChangeNotifier {
         when (c.table) {
             Tables.TRANSACTIONS -> {
                 val t: Transaction = db.transactions.firstOrNull { it.id == c.id } ?: return null
-                val product = db.products.firstOrNull { it.id == t.productId }?.name ?: "صنف"
+                val product = db.products.firstOrNull { it.id == t.productId }?.name ?: "منتج"
                 val truck = t.truckId?.let { id -> db.trucks.firstOrNull { it.id == id } }
-                val kind = if (t.type == TransactionType.Sell) "بيع" else if (truck != null) "بند تريلة" else "شراء"
+                val kind = if (t.type == TransactionType.Sell) "بيع" else if (truck != null) "منتج تريلة" else "شراء"
                 var what = "$product × ${Display.num(t.qty)}"
                 if (t.type == TransactionType.Sell) t.customerId?.let { cid -> state.customer(cid)?.let { what += " — " + it.name } }
                 if (truck != null) what += " — " + truckName(truck)
@@ -112,7 +112,7 @@ object ChangeNotifier {
             }
             Tables.PRODUCTS -> {
                 val x = db.products.firstOrNull { it.id == c.id } ?: return null
-                return ChangeNotice(if (c.deleted) "حذف صنف" else if (c.isNew) "صنف جديد" else "تعديل صنف", x.name, NoticeTarget.INVENTORY)
+                return ChangeNotice(if (c.deleted) "حذف منتج" else if (c.isNew) "منتج جديد" else "تعديل منتج", x.name, NoticeTarget.INVENTORY)
             }
             else -> return null
         }

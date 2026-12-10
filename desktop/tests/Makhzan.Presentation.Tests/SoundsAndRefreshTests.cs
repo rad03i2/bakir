@@ -186,7 +186,7 @@ public sealed class WindowsShellBehaviourTests
         var before = inventory.Rows.Count;
         t.Shell.GoTo(PageId.Dashboard); // المخزن صارت مخفية
 
-        await t.App.CommitAsync(db => db with { Products = [.. db.Products, new Makhzan.Core.Model.Product { Id = "new-p", Name = "صنف جديد", UpdatedAt = t.App.Now }] });
+        await t.App.CommitAsync(db => db with { Products = [.. db.Products, new Makhzan.Core.Model.Product { Id = "new-p", Name = "منتج جديد", UpdatedAt = t.App.Now }] });
         Assert.Equal(before, inventory.Rows.Count); // لم تُبنَ وهي مخفية
 
         t.Shell.GoTo(PageId.Inventory); // تُحدَّث قبل ظهورها
@@ -199,7 +199,7 @@ public sealed class WindowsShellBehaviourTests
         var t = await TestApp.CreateAsync(demo: true);
         var inventory = t.Page<InventoryViewModel>(PageId.Inventory);
         var before = inventory.Rows.Count;
-        await t.App.CommitAsync(db => db with { Products = [.. db.Products, new Makhzan.Core.Model.Product { Id = "new-p", Name = "صنف جديد", UpdatedAt = t.App.Now }] });
+        await t.App.CommitAsync(db => db with { Products = [.. db.Products, new Makhzan.Core.Model.Product { Id = "new-p", Name = "منتج جديد", UpdatedAt = t.App.Now }] });
         Assert.Equal(before + 1, inventory.Rows.Count);
     }
 

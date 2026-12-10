@@ -27,7 +27,7 @@
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <Button Classes="mk purchase" Command="{Binding AddItemCommand}" IsVisible="{Binding Access.CanCreateTrucks}">
-                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="إضافة بند"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="إضافة منتج"/></StackPanel>
                 </Button>
                 <Button Classes="mk tonal" Command="{Binding CloseCommand}" ToolTip.Tip="تحديد تاريخ انتهاء التريلة بيوم اليوم" IsVisible="{Binding CanClose}">
                     <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check-circle" Size="18"/><TextBlock Text="إنهاء التريلة"/></StackPanel>
@@ -65,10 +65,10 @@
                     <Border Grid.Column="5" Classes="card" Padding="18,14" Background="{DynamicResource BrandSoft}" ToolTip.Tip="ربح ما بيع فقط: المبيعات − تكلفة المباع − حصّته من الإيجار والمصروفات"><StackPanel Spacing="4"><TextBlock Text="الربح" Foreground="{DynamicResource OnBrandSoft}" FontSize="12.5"/><TextBlock Classes="num bold" Text="{Binding Trailer.ProfitText}" Tag="{Binding Trailer.ProfitTag}" FontSize="21"/></StackPanel></Border>
                 </Grid>
 
-                <!-- ===== أصناف التريلة (كصفوف كتلة إكسل) ===== -->
+                <!-- ===== منتجات التريلة (كصفوف كتلة إكسل) ===== -->
                 <Border Classes="card" ClipToBounds="True" IsVisible="{Binding HasLines}">
                     <StackPanel>
-                        <Border Padding="22,14,22,6"><TextBlock Classes="sub" Text="أصناف التريلة: المشترى والمباع والمتوفر والربح"/></Border>
+                        <Border Padding="22,14,22,6"><TextBlock Classes="sub" Text="منتجات التريلة: المشترى والمباع والمتوفر والربح"/></Border>
                         <Border Padding="22,10" Background="{DynamicResource SurfaceAlt}">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
@@ -82,7 +82,7 @@
                                     <ColumnDefinition Width="0.9*"/>
                                     <ColumnDefinition Width="{Binding ShowFinance, Converter={x:Static conv:BoolStarConverter.Instance}, ConverterParameter=1.3}"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Classes="th" Text="الصنف"/>
+                                <TextBlock Classes="th" Text="المنتج"/>
                                 <TextBlock Grid.Column="1" Classes="th" Text="المشترى"/>
                                 <TextBlock Grid.Column="2" Classes="th" Text="سعر الشراء" IsVisible="{Binding ShowFinance}"/>
                                 <TextBlock Grid.Column="3" Classes="th" Text="المباع"/>
@@ -136,13 +136,13 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ===== بنود الشراء ===== -->
+                <!-- ===== منتجات الشراء ===== -->
                 <Border Classes="card" ClipToBounds="True">
                     <StackPanel>
-                        <Border Padding="22,14,22,6"><TextBlock Classes="sub" Text="{Binding CountText, StringFormat='بنود الشراء · {0}'}"/></Border>
+                        <Border Padding="22,14,22,6"><TextBlock Classes="sub" Text="{Binding CountText, StringFormat='منتجات الشراء · {0}'}"/></Border>
                         <Border Padding="22,10" Background="{DynamicResource SurfaceAlt}">
                             <Grid ColumnDefinitions="3*,1.4*,1.4*,1.6*,100" ColumnSpacing="12">
-                                <TextBlock Classes="th" Text="الصنف"/>
+                                <TextBlock Classes="th" Text="المنتج"/>
                                 <TextBlock Grid.Column="1" Classes="th" Text="الكمية"/>
                                 <TextBlock Grid.Column="2" Classes="th" Text="سعر الوحدة" IsVisible="{Binding ShowFinance}"/>
                                 <TextBlock Grid.Column="3" Classes="th" Text="الإجمالي" IsVisible="{Binding ShowFinance}"/>
@@ -177,9 +177,9 @@
                         </ItemsControl>
                         <StackPanel Spacing="12" Margin="0,40" HorizontalAlignment="Center" IsVisible="{Binding !HasItems}">
                             <c:PhIcon Kind="package" Size="42" Foreground="{DynamicResource InkFaint}" HorizontalAlignment="Center"/>
-                            <TextBlock Classes="soft" Text="لم تُضف بنود لهذه التريلة بعد." HorizontalAlignment="Center"/>
+                            <TextBlock Classes="soft" Text="لم تُضف منتجات لهذه التريلة بعد." HorizontalAlignment="Center"/>
                             <Button Classes="mk purchase" Command="{Binding AddItemCommand}" HorizontalAlignment="Center" IsVisible="{Binding Access.CanCreateTrucks}">
-                                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="إضافة أول بند"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="إضافة أول منتج"/></StackPanel>
                             </Button>
                         </StackPanel>
                     </StackPanel>

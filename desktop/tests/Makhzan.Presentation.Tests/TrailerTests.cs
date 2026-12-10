@@ -97,8 +97,8 @@ public class TrailerTests
         Assert.Equal("0", l.AvailableText);
         Assert.True(l.IsSoldOut);
         Assert.Equal("0.00", l.PalletsText);
-        Assert.Equal("460", l.ProfitText); // ربح الصنف قبل الإيجار والمصروفات
-        Assert.Equal("1,150", d.GrandText); // الإجمالي الكلي كما كان: بنود + إيجار + مصروفات
+        Assert.Equal("460", l.ProfitText); // ربح المنتج قبل الإيجار والمصروفات
+        Assert.Equal("1,150", d.GrandText); // الإجمالي الكلي كما كان: منتجات + إيجار + مصروفات
 
         // B: لم يُبع منها شيء، 5 باليتات متوفرة
         page.OpenById("B");
@@ -150,7 +150,7 @@ public class TrailerTests
         var page = t.Page<TrucksViewModel>(PageId.Trucks);
         page.OpenById("B");
 
-        // يتبع تاريخ الشراء تاريخ الدخول ما لم يُغيَّر: تأخّر الدخول إلى 12-03 فتأخّر الشراء معه وتبعته البنود
+        // يتبع تاريخ الشراء تاريخ الدخول ما لم يُغيَّر: تأخّر الدخول إلى 12-03 فتأخّر الشراء معه وتبعته المنتجات
         t.Dialogs.Script = e =>
         {
             var ed = (TruckEditorViewModel)e;
@@ -180,7 +180,7 @@ public class TrailerTests
         Assert.Equal(new DateOnly(2026, 11, 25), a.Extra.PurchasedOn);
         Assert.Equal(new DateOnly(2026, 12, 5), a.Extra.ClosedOn);
         Assert.Equal(new DateOnly(2026, 11, 25), t.App.Db.Transactions.Single(x => x.Id == "ba").Date);
-        Assert.Equal(new DateOnly(2026, 12, 3), t.App.Db.Transactions.Single(x => x.Id == "bb").Date); // بنود غيرها لا تتأثر
+        Assert.Equal(new DateOnly(2026, 12, 3), t.App.Db.Transactions.Single(x => x.Id == "bb").Date); // منتجات غيرها لا تتأثر
         var item = page.Detail!.Trailer!;
         Assert.Equal(L("2026-12-05") + " (يدوي)", item.EndText);
         Assert.Equal(L("2026-12-01"), item.QuantityEndText); // تاريخ نفاد الكمية يبقى محسوباً

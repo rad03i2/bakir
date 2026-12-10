@@ -5,7 +5,7 @@ namespace Makhzan.Core.Logic;
 /// <summary>قواعد دفتر الحركات: المتوفر، آخر سعر، ومنع الكميات السالبة.</summary>
 public static class Ledger
 {
-    /// <summary>المتوفر لصنف مع استثناء حركة (عند تعديلها).</summary>
+    /// <summary>المتوفر لمنتج مع استثناء حركة (عند تعديلها).</summary>
     public static decimal AvailableFor(Database db, string productId, string? excludeTransactionId = null)
     {
         decimal q = 0;
@@ -22,7 +22,7 @@ public static class Ledger
         return Numbers.R2(q);
     }
 
-    /// <summary>آخر سعر استُعمل لصنف ونوع حركة (الأحدث تعديلاً)، أو null.</summary>
+    /// <summary>آخر سعر استُعمل لمنتج ونوع حركة (الأحدث تعديلاً)، أو null.</summary>
     public static decimal? LastPrice(Database db, string productId, TransactionType type)
     {
         Transaction? best = null;
@@ -43,11 +43,11 @@ public static class Ledger
     }
 
     /// <summary>
-    /// هل تجعل هذه الحركة (بعد إضافتها/تعديلها/حذفها) متوفر أي صنف سالباً؟
-    /// يُرجع معرّف أول صنف يصبح سالباً، أو null إن كان كل شيء سليماً.
+    /// هل تجعل هذه الحركة (بعد إضافتها/تعديلها/حذفها) متوفر أي منتج سالباً؟
+    /// يُرجع معرّف أول منتج يصبح سالباً، أو null إن كان كل شيء سليماً.
     /// </summary>
     /// <param name="candidate">النسخة الجديدة للحركة (Deleted=true لحالة الحذف).</param>
-    /// <param name="oldProductId">صنف الحركة قبل التعديل إن تغيّر الصنف.</param>
+    /// <param name="oldProductId">منتج الحركة قبل التعديل إن تغيّر المنتج.</param>
     public static string? ProductGoingNegative(Database db, Transaction candidate, string? oldProductId = null)
     {
         var list = db.Transactions.Where(t => !t.Deleted && t.Id != candidate.Id).ToList();

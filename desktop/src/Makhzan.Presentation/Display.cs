@@ -39,7 +39,7 @@ public static class Display
     /// </summary>
     public static string Ltr(string text) => "\u200E" + text + "\u200F";
 
-    /// <summary>أول حرف أو رقم من الاسم (لصورة الصنف الرمزية): «بطل 500ml» ← «ب».</summary>
+    /// <summary>أول حرف أو رقم من الاسم (لصورة المنتج الرمزية): «بطل 500ml» ← «ب».</summary>
     public static string Initial(string name)
     {
         foreach (var c in name.Trim())

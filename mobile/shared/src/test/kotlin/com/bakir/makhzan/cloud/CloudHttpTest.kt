@@ -77,10 +77,10 @@ class CloudHttpTest {
         val r = Rig()
         r.stub.reply(200, tokenJson)
         r.cloud.login("Smoke", "pw")
-        r.stub.reply(200, """{"groups":[{"key":"trucks","label":"الشاحنات","permissions":[{"key":"trucks.view","label":"عرض"}]}],"presets":[{"key":"warehouse","label":"أمين مخزن (أصناف وشراء وشاحنات)","permissions":["trucks.view"]}]}""")
+        r.stub.reply(200, """{"groups":[{"key":"trucks","label":"الشاحنات","permissions":[{"key":"trucks.view","label":"عرض"}]}],"presets":[{"key":"warehouse","label":"أمين مخزن (منتجات وشراء وشاحنات)","permissions":["trucks.view"]}]}""")
         val c = r.cloud.catalog()
         assertEquals("التريلات", c.groups[0].label)
-        assertEquals("أمين مخزن (أصناف وشراء وتريلات)", c.presets[0].label)
+        assertEquals("أمين مخزن (منتجات وشراء وتريلات)", c.presets[0].label)
         assertEquals("عرض", c.groups[0].permissions[0].label)
     }
 
@@ -341,7 +341,7 @@ class CloudHttpTest {
         assertTrue(users[0].isManager)
         assertEquals(2, users[0].devices)
 
-        r.stub.reply(200, """{"groups":[{"key":"products","label":"الأصناف","permissions":[{"key":"products.view","label":"عرض"}]}],"presets":[{"key":"cashier","label":"كاشير","permissions":["sales.create"]}]}""")
+        r.stub.reply(200, """{"groups":[{"key":"products","label":"المنتجات","permissions":[{"key":"products.view","label":"عرض"}]}],"presets":[{"key":"cashier","label":"كاشير","permissions":["sales.create"]}]}""")
         val cat = r.cloud.catalog()
         assertEquals("products.view", cat.groups[0].permissions[0].key)
         assertEquals(listOf("sales.create"), cat.presets[0].permissions)

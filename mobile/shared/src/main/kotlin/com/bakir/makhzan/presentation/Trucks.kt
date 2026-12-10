@@ -29,7 +29,7 @@ class TruckItem(val model: Truck, val summary: TruckSummary, val report: Trailer
     val supplier: String get() = model.supplier
     val sub: String get() = listOf(model.supplier, model.driverName, model.plate).filter { it.isNotEmpty() }.joinToString(" · ")
     val itemsText: String
-        get() = if (summary.itemCount == 0) "لا بنود بعد" else "${Display.num(BigDecimal(summary.itemCount))} بند · ${Display.num(summary.totalQty)} وحدة"
+        get() = if (summary.itemCount == 0) "لا منتجات بعد" else "${Display.num(BigDecimal(summary.itemCount))} منتجات · ${Display.num(summary.totalQty)} وحدة"
     val isEmpty: Boolean get() = summary.itemCount == 0
     val totalText: String get() = if (showFinance) Display.num(summary.grandTotal) else ""
 
@@ -77,9 +77,9 @@ class TruckItem(val model: Truck, val summary: TruckSummary, val report: Trailer
     val availableCostText: String get() = f(report.totals.availableCost)
 }
 
-/** سطر صنف في تقرير التريلة (يقابل صفاً في كتلة إكسل: المشترى والمباع بشرائح الأسعار والمتوفر والباليتات والربح). */
+/** سطر منتج في تقرير التريلة (يقابل صفاً في كتلة إكسل: المشترى والمباع بشرائح الأسعار والمتوفر والباليتات والربح). */
 class TrailerLineRow(val model: TrailerLine, private val product: Product?, val showFinance: Boolean) {
-    val productName: String get() = product?.name ?: "(صنف محذوف)"
+    val productName: String get() = product?.name ?: "(منتج محذوف)"
     val color: String get() = product?.color ?: "#999999"
     val unit: String get() = product?.unit ?: ""
 
@@ -104,9 +104,9 @@ class TrailerLineRow(val model: TrailerLine, private val product: Product?, val 
     val netTag: String get() = if (showFinance) Display.signKind(model.balance) else ""
 }
 
-/** سطر بند في تفاصيل التريلة (حركة شراء). */
+/** سطر منتج في تفاصيل التريلة (حركة شراء). */
 class TruckItemRow(val model: Transaction, private val product: Product?, val showFinance: Boolean) {
-    val productName: String get() = product?.name ?: "(صنف محذوف)"
+    val productName: String get() = product?.name ?: "(منتج محذوف)"
     val color: String get() = product?.color ?: "#999999"
     val unit: String get() = product?.unit ?: ""
     val qtyText: String get() = Display.num(model.qty)
@@ -115,7 +115,7 @@ class TruckItemRow(val model: Transaction, private val product: Product?, val sh
     val note: String get() = model.note
 }
 
-/** تفاصيل تريلة (التواريخ والحساب المستقل + أسطر الأصناف + بنود الشراء). */
+/** تفاصيل تريلة (التواريخ والحساب المستقل + أسطر المنتجات + منتجات الشراء). */
 data class TruckDetailData(
     val item: TruckItem,
     val lines: List<TrailerLineRow>,
@@ -171,7 +171,7 @@ object TruckList {
         return TruckTotals.items(db, truck.id).sortedBy { it.updatedAt }.map { TruckItemRow(it, products[it.productId], showFinance) }
     }
 
-    /** أسطر أصناف التريلة بترتيب الأصناف في قاعدة البيانات (كصفوف كتلة إكسل). */
+    /** أسطر منتجات التريلة بترتيب المنتجات في قاعدة البيانات (كصفوف كتلة إكسل). */
     fun lines(db: Database, item: TruckItem): List<TrailerLineRow> {
         val products = db.products.associateBy { it.id }
         return item.report.lines.map { TrailerLineRow(it, products[it.productId], item.showFinance) }
@@ -186,7 +186,7 @@ object TruckList {
             item = item,
             lines = lines(state.db, item),
             items = items(state.db, t, finance),
-            countText = if (s.itemCount == 0) "لا بنود" else "${Display.num(BigDecimal(s.itemCount))} بند · ${Display.num(s.totalQty)} وحدة",
+            countText = if (s.itemCount == 0) "لا منتجات" else "${Display.num(BigDecimal(s.itemCount))} منتجات · ${Display.num(s.totalQty)} وحدة",
             itemsTotalText = Display.num(s.itemsTotal),
             extraText = Display.num(s.extraCosts),
             grandText = Display.num(s.grandTotal),

@@ -35,7 +35,7 @@
                 </Border>
 
                 <StackPanel>
-                    <TextBlock Classes="label" Text="الصنف"/>
+                    <TextBlock Classes="label" Text="المنتج"/>
                     <ComboBox x:Name="ProductBox" Classes="field" ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="m:Product">

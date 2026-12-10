@@ -167,7 +167,7 @@ public sealed partial class DashboardViewModel : PageViewModel
             Kpis.Add(new Kpi("الربح الفعلي", Display.Num(t.Profit), "على ما بِعتَه فقط", t.Profit >= 0 ? "#16a34a" : "#dc2626", Display.Sign(t.Profit)));
             Kpis.Add(new Kpi("قيمة المخزون", Display.Num(t.StockValue), "المتوفر بسعر الشراء", "#8b5cf6", 0));
             var attention = t.LowCount + t.OutCount;
-            Kpis.Add(new Kpi("الأصناف", Display.Num(t.ProductCount), attention > 0 ? $"{attention} تحتاج انتباه" : "كلها بحالة جيدة", "#64748b", 0));
+            Kpis.Add(new Kpi("المنتجات", Display.Num(t.ProductCount), attention > 0 ? $"{attention} تحتاج انتباه" : "كلها بحالة جيدة", "#64748b", 0));
         }
 
         Alerts.Clear();

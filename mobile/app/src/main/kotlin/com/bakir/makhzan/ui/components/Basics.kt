@@ -160,7 +160,7 @@ fun NumText(
     )
 }
 
-// ---------------------------------------------------------------- صورة رمزية للصنف
+// ---------------------------------------------------------------- صورة رمزية للمنتج
 @Composable
 fun ProductAvatar(initial: String, colorHex: String, modifier: Modifier = Modifier, size: Dp = 48.dp) {
     val base = hexColor(colorHex)
