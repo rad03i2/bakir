@@ -51,11 +51,10 @@ class SoundsTest {
     fun `cue ids are unique and every sound file belongs to a cue`() {
         assertEquals(SoundCue.entries.size, SoundCue.entries.map { it.id }.toSet().size)
         val dir = File(System.getProperty("sounds.dir") ?: error("sounds.dir"))
-        // الأصوات المتاحة حالياً: «open» فقط (البقية صامتة حتى تُضاف ملفاتها)
         val files = dir.listFiles { f -> f.extension == "wav" }!!.map { it.nameWithoutExtension }.toSet()
-        assertEquals(setOf("open"), files)
-        assertTrue(files.all { id -> SoundCue.entries.any { it.id == id } })
-        assertTrue(wavMillis(File(dir, "open.wav")) > 100)
+        // كل عيّنة مستعملة بمفتاح، وكل مفتاح يشير إلى عيّنة موجودة
+        assertEquals(SoundCue.entries.mapNotNull { it.file }.toSet(), files)
+        for (f in files) assertTrue(wavMillis(File(dir, "$f.wav")) > 50, f)
     }
 
     /** مدة ملف WAV بالمللي ثانية من الترويسة (PCM أحادي/ستيريو). */

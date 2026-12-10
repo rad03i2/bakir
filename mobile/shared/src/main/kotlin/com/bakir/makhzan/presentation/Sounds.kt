@@ -7,13 +7,13 @@ package com.bakir.makhzan.presentation
  */
 enum class SoundCue(val id: String, val priority: Int, val durationMs: Int, val volume: Float = 1f) {
     /** نقرة عامة على أي زر أو بطاقة. */
-    Tap("tap", 0, 55, 0.9f),
+    Tap("tap", 0, 55, 0.6f),
 
     /** اختيار من مجموعة (قرص فلترة، مفتاح مقسّم). */
-    Select("select", 0, 70, 0.9f),
+    Select("select", 0, 70, 0.6f),
 
     /** تبديل التبويب السفلي. */
-    Tab("tab", 0, 160, 0.9f),
+    Tab("tab", 0, 160, 0.6f),
 
     /** فتح نافذة أو ورقة سفلية. */
     Open("open", 1, 200, 0.9f),
@@ -22,10 +22,10 @@ enum class SoundCue(val id: String, val priority: Int, val durationMs: Int, val 
     Close("close", 1, 180, 0.9f),
 
     /** تشغيل مفتاح (Switch/Checkbox). */
-    On("on", 1, 140, 0.9f),
+    On("on", 1, 140, 0.6f),
 
     /** إيقاف مفتاح. */
-    Off("off", 1, 140, 0.9f),
+    Off("off", 1, 140, 0.6f),
 
     /** بدء التحديث اليدوي (سحب الشاشة). */
     Refresh("refresh", 1, 220),
@@ -43,10 +43,10 @@ enum class SoundCue(val id: String, val priority: Int, val durationMs: Int, val 
     Payment("payment", 3, 1100),
 
     /** حذف سجل. */
-    Delete("delete", 3, 320),
+    Delete("delete", 3, 320, 0.8f),
 
     /** رفض أو خطأ (لطيف لا مزعج). */
-    Error("error", 4, 450),
+    Error("error", 4, 450, 0.8f),
 
     /** تنبيه قبل إجراء حسّاس (تأكيد حذف أو خروج). */
     Warning("warning", 3, 340),
@@ -60,6 +60,21 @@ enum class SoundCue(val id: String, val priority: Int, val durationMs: Int, val 
     /** تسجيل الخروج. */
     Logout("logout", 3, 1050),
     ;
+
+    /**
+     * اسم ملف العيّنة الصوتية (بلا امتداد) لهذا المفتاح، أو null = صامت. عدة مفاتيح تتشارك عيّنة واحدة؛ العيّنات من تطبيق «taha» + صوت الانبثاق القديم.
+     * أندرويد: res/raw/snd_<file>.wav، وويندوز: Assets/Sounds/<file>.wav.
+     */
+    val file: String?
+        get() = when (this) {
+            Tap, Select, Tab, On, Off -> "touch"
+            Open -> "open"
+            Success, Payment -> "payment_success"
+            Add -> "subscriber_added"
+            Error, Delete -> "payment_failed"
+            Notify -> "notification"
+            else -> null
+        }
 
     companion object {
         /** صوت الرسالة العابرة: الخطأ خطأ، وإلا نجاح ما لم يُحدَّد صوت أدق (إضافة/حذف/تسديد). */

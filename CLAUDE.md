@@ -9,7 +9,7 @@ spec/      المتجهات الذهبية (vectors.json) + generate.js — مص
 desktop/   حل .NET:  Core (منطق) ← Presentation (ViewModels) ← App (Avalonia)  + tests/ (Core, Presentation, App.Tests)
 mobile/    Gradle:  :shared (منطق + عرض بلغة Kotlin نقية) ← :app (Compose)
 supabase/  الباكند السحابي: migrations (SQL) + دوال Edge (Deno) + اختبارات + AGENT_PROMPT.md — عقد الـAPI في supabase/README.md
-design/    أصول التصميم المشتركة: خط IBM Plex Sans Arabic + أيقونات Phosphor — build-assets.py يولّد ملفات التطبيقين؛ sounds/ فيه الصوت الوحيد المعتمد حالياً (open.wav)
+design/    أصول التصميم المشتركة: خط IBM Plex Sans Arabic + أيقونات Phosphor — build-assets.py يولّد ملفات التطبيقين؛ sounds/ فيه العيّنات الصوتية (touch، payment_success، payment_failed، subscriber_added، notification من مستودع taha + open)
 tools/     montage.py — يضمّ لقطات الشاشة جنباً إلى جنب للمراجعة البصرية
 scripts/   test-all.sh و release.sh
 legacy/    النسخة الأولى المختلطة (ويب + Go/WebView) — للمرجع فقط؛ spec/generate.js يستعمل web/js/core.js منها
@@ -37,7 +37,7 @@ supabase/tests/run_local.sh      # الباكند: الهجرات مرتين + 1
 supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql بعد أي تعديل على migrations/
 ```
 متطلبات: .NET 10 SDK، JDK 17+، Android SDK (`ANDROID_HOME`، منصة 36 وbuild-tools 35)، node.
-الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.7.1؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
+الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.7.2؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
 
 ## الإصدار والنشر (ليظهر «تحديث التطبيق» في التطبيقين)
 1. ارفع الرقم في مكانيه (ملف `desktop/Directory.Build.props` و`mobile/app/build.gradle.kts`) وحدّث `RELEASE_NOTES.md` (نص الإصدار الذي يظهر على GitHub) وشغّل `./scripts/test-all.sh`.
@@ -110,11 +110,11 @@ supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql ب
   ← `PageViewModel.IsActive` (المخفية «متّسخة» وتُبنى عند فتحها) و`Dispose()` عند إغلاق التفاصيل واستبدال الإطار؛ `BulkObservableCollection.ReplaceAll` (إشعار Reset واحد بدل إشعار لكل صف)؛ `AppModel.Now` بقفل مستقل؛ `PersistAsync` على `Task.Run` (التسلسل والنسخة اليومية كانتا على خيط الواجهة).
   قياس على 20 ألف حركة: معالجة تعديل واحد 40ms ← 4ms.
 - **التحديث اليدوي** (`RefreshController` + `RefreshResult` في Kotlin وC# بالنصوص نفسها): مزامنة واحدة في كل مرة، المؤشر 0.7s حداً أدنى. أندرويد `PullToRefreshBox` حول محتوى `MainScaffold` كله (يعمل مع كل قائمة)؛ ويندوز زر `RefreshButton` + `F5`/`Ctrl+R` (بلا سحب لمسي: جُرّب `RefreshContainer` لكن لا يمكن اختبار تعارضه مع التمرير اللمسي على لينكس فأُزيل). للضرورة فقط: المزامنة اللحظية تبقى تلقائية.
-- **الأصوات (0.7.1: أُلغيت المولَّدة)**: طلب العميل إلغاء كل الأصوات السابقة واعتماد أصوات من مستودع أندرويد آخر سيرسله (لم يصل بعد)؛ الباقي **صوت `open` فقط** (صوت الانبثاق: `design/sounds/open.wav`، وأندرويد `res/raw/snd_open.wav`، وويندوز `Assets/Sounds/open.wav` نسخة مقصوصة البداية 45ms لتبدو أسرع).
-  البنية باقية: `SoundCue` (Kotlin وC# متطابقان) و`SoundGate` و`UiSounds`/`WinSoundPlayer`؛ **أي مفتاح بلا ملف يبقى صامتاً** (أندرويد `res/raw/snd_<id>.wav` يُحمَّل بالاسم، وويندوز `Assets/Sounds/<id>.wav`). لإضافة صوت: ضع الملف بالاسم المناسب (نقرة = `tap`...) ولا شيء غيره.
+- **الأصوات (0.7.2)**: أُلغيت الأصوات المولَّدة واعتُمدت عيّنات من مستودع العميل `rad03i2/taha` (`www/sounds`): `touch` ← نقرة/اختيار/تبويب/مفتاح، `payment_success` ← نجاح/تسديد، `subscriber_added` ← إضافة، `payment_failed` ← خطأ/حذف، `notification` ← إشعار (وصوت قناة أندرويد `changes_v4`)، ويبقى `open` القديم للانبثاق (ويندوز نسخة مقصوصة البداية 45ms). المفاتيح الباقية (`refresh`، `synced`، `warning`، `close`، `welcome`، `logout`) صامتة.
+  المصدر الوحيد للربط `SoundCue.file` (Kotlin) و`SoundCue.File` (C#)؛ ملفات العيّنات في `design/sounds` + نسخها `mobile/app/src/main/res/raw/snd_<file>.wav` و`desktop/src/Makhzan.App/Assets/Sounds/<file>.wav` (يفحصها اختبار). مفتاح بلا عيّنة صامت. البنية: `SoundCue` وSoundGate وUiSounds/WinSoundPlayer (الأصوات تُحمَّل مسبقاً).
   قواعد العميل: **أندرويد** زر «+» صوته الانبثاق وحده (`tapCue.mute()`)، وبقية النوافذ (تريلة/بيع/شراء/تسديد) بلا صوت فتح فتبقى النقرة الجديدة وحدها (فتح/إغلاق `overlay` يُصدر صوتاً لورقة `QuickAdd` فقط). **ويندوز** الزر الذي يفتح نافذة يُصدر صوت الانبثاق وحده (النقرة تُؤجَّل وتُلغى إن فُتحت نافذة: `DialogHost.LastOpenedMs`)، والأصوات تُحمَّل مسبقاً عند الإقلاع.
   خطّافات النقر (أندرويد `Modifier.tapSounds()` + `TapCue`، وويندوز `Button.ClickEvent`) باقية كما وُصفت: `tapSounds` يراقب الرفع «المستهلَك» بلا تحريك أكثر من حد اللمس؛ الصوت الأدق عبر `LocalTapCue.current.next(SoundCue.X)`؛ النتائج عبر `vm.notify(text, isError, cue)` وويندوز `INotificationService.Show(msg, isError, cue)`.
-- **الإشعارات**: `ChangeNotice.Target`/`NoticeTarget` (customer:id، truck:id، transactions، inventory، customers، trucks؛ فارغ = الرئيسية) متطابق في اللغتين. أندرويد: قناة `changes_v3` بصوت النظام الافتراضي (صوت القناة يتثبّت عند إنشائها: عند اعتماد صوت إشعار جديد ابنِ قناة بمعرّف جديد واحذف القديمة)، مجموعة + ملخص (`GROUP_ALERT_CHILDREN` فالصوت للأبناء فقط)، النقر يفتح الصفحة (`EXTRA_TARGET` ← `vm.openTarget`)، وتُمسح عند فتح التطبيق.
+- **الإشعارات**: `ChangeNotice.Target`/`NoticeTarget` (customer:id، truck:id، transactions، inventory، customers، trucks؛ فارغ = الرئيسية) متطابق في اللغتين. أندرويد: قناة `changes_v4` بصوت `snd_notification` (صوت القناة يتثبّت عند إنشائها: عند اعتماد صوت إشعار جديد ابنِ قناة بمعرّف جديد واحذف القديمة)، مجموعة + ملخص (`GROUP_ALERT_CHILDREN` فالصوت للأبناء فقط)، النقر يفتح الصفحة (`EXTRA_TARGET` ← `vm.openTarget`)، وتُمسح عند فتح التطبيق.
   ويندوز: `PopupNotifier` بالنقر يستدعي `ShellViewModel.OpenNotice(key)`.
 
 ## قواعد البيانات

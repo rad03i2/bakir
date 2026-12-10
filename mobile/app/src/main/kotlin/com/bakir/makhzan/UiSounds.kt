@@ -14,7 +14,7 @@ import java.util.Random
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * أصوات الواجهة عبر SoundPool (زمن استجابة منخفض ويخلط عدة أصوات معاً). تُحمَّل الملفات (res/raw/snd_*.wav) مرة واحدة عند الإقلاع؛ مفتاح بلا ملف يبقى صامتاً (الموجود حالياً: snd_open فقط).
+ * أصوات الواجهة عبر SoundPool (زمن استجابة منخفض ويخلط عدة أصوات معاً). تُحمَّل الملفات (res/raw/snd_*.wav) مرة واحدة عند الإقلاع؛ مفتاح بلا ملف يبقى صامتاً (snd_touch/open/payment_success/payment_failed/subscriber_added/notification).
  * تستعمل خاصية «أصوات النظام» (USAGE_ASSISTANCE_SONIFICATION): تصمت في وضع الصامت/الاهتزاز وتتبع مستوى صوت النظام،
  * ولا تقاطع موسيقى المستخدم. الكتم من داخل التطبيق يُحفظ ويبقى بعد إعادة التشغيل.
  */
@@ -52,11 +52,16 @@ class UiSounds(private val context: Context) : SoundPlayer {
     init {
         pool?.let { p ->
             p.setOnLoadCompleteListener { _, id, status -> if (status == 0) ready.add(id) }
+            // العيّنة تُحمَّل مرة واحدة وتتشاركها المفاتيح (SoundCue.file)؛ مفتاح بلا عيّنة يبقى صامتاً
+            val loaded = HashMap<String, Int>()
             for (cue in SoundCue.entries) {
+                val file = cue.file ?: continue
                 try {
-                    // الملف اختياري: مفتاح بلا ملف (res/raw/snd_<id>.wav) يبقى صامتاً حتى يُضاف صوته
-                    val res = if (cue == SoundCue.Open) R.raw.snd_open else context.resources.getIdentifier("snd_${cue.id}", "raw", context.packageName)
-                    if (res != 0) ids[cue] = p.load(context, res, 1)
+                    val id = loaded.getOrPut(file) {
+                        val res = context.resources.getIdentifier("snd_$file", "raw", context.packageName)
+                        if (res != 0) p.load(context, res, 1) else 0
+                    }
+                    if (id != 0) ids[cue] = id
                 } catch (_: RuntimeException) {
                     // ملف تالف: يصمت هذا الصوت وحده
                 }

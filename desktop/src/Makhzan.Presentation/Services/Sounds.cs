@@ -8,13 +8,13 @@ namespace Makhzan.Presentation.Services;
 public sealed record SoundCue(string Id, int Priority, int DurationMs, float Volume = 1f)
 {
     /// <summary>نقرة عامة على أي زر أو بطاقة.</summary>
-    public static readonly SoundCue Tap = new("tap", 0, 55, 0.9f);
+    public static readonly SoundCue Tap = new("tap", 0, 55, 0.6f);
 
     /// <summary>اختيار من مجموعة (قرص فلترة، مفتاح مقسّم).</summary>
-    public static readonly SoundCue Select = new("select", 0, 70, 0.9f);
+    public static readonly SoundCue Select = new("select", 0, 70, 0.6f);
 
     /// <summary>تبديل الصفحة في القائمة.</summary>
-    public static readonly SoundCue Tab = new("tab", 0, 160, 0.9f);
+    public static readonly SoundCue Tab = new("tab", 0, 160, 0.6f);
 
     /// <summary>فتح نافذة.</summary>
     public static readonly SoundCue Open = new("open", 1, 200, 0.9f);
@@ -23,10 +23,10 @@ public sealed record SoundCue(string Id, int Priority, int DurationMs, float Vol
     public static readonly SoundCue Close = new("close", 1, 180, 0.9f);
 
     /// <summary>تشغيل مفتاح.</summary>
-    public static readonly SoundCue On = new("on", 1, 140, 0.9f);
+    public static readonly SoundCue On = new("on", 1, 140, 0.6f);
 
     /// <summary>إيقاف مفتاح.</summary>
-    public static readonly SoundCue Off = new("off", 1, 140, 0.9f);
+    public static readonly SoundCue Off = new("off", 1, 140, 0.6f);
 
     /// <summary>بدء التحديث اليدوي (F5 أو سحب الشاشة).</summary>
     public static readonly SoundCue Refresh = new("refresh", 1, 220);
@@ -44,10 +44,10 @@ public sealed record SoundCue(string Id, int Priority, int DurationMs, float Vol
     public static readonly SoundCue Payment = new("payment", 3, 1100);
 
     /// <summary>حذف سجل.</summary>
-    public static readonly SoundCue Delete = new("delete", 3, 320);
+    public static readonly SoundCue Delete = new("delete", 3, 320, 0.8f);
 
     /// <summary>رفض أو خطأ (لطيف لا مزعج).</summary>
-    public static readonly SoundCue Error = new("error", 4, 450);
+    public static readonly SoundCue Error = new("error", 4, 450, 0.8f);
 
     /// <summary>تنبيه قبل إجراء حسّاس (تأكيد حذف أو خروج).</summary>
     public static readonly SoundCue Warning = new("warning", 3, 340);
@@ -60,6 +60,21 @@ public sealed record SoundCue(string Id, int Priority, int DurationMs, float Vol
 
     /// <summary>تسجيل الخروج.</summary>
     public static readonly SoundCue Logout = new("logout", 3, 1050);
+
+    /// <summary>
+    /// اسم ملف العيّنة الصوتية (بلا امتداد) أو null = صامت. عدة مفاتيح تتشارك عيّنة واحدة؛ العيّنات من تطبيق «taha» + صوت الانبثاق القديم.
+    /// ويندوز: Assets/Sounds/&lt;file&gt;.wav.
+    /// </summary>
+    public string? File => Id switch
+    {
+        "tap" or "select" or "tab" or "on" or "off" => "touch",
+        "open" => "open",
+        "success" or "payment" => "payment_success",
+        "add" => "subscriber_added",
+        "error" or "delete" => "payment_failed",
+        "notify" => "notification",
+        _ => null,
+    };
 
     /// <summary>كل الأصوات بترتيب Kotlin نفسه.</summary>
     public static IReadOnlyList<SoundCue> All { get; } =

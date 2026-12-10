@@ -57,8 +57,11 @@ public sealed partial class SoundsTests
         Assert.Equal(SoundCue.All.Count, SoundCue.All.Select(c => c.Id).Distinct().Count());
         var dir = Path.Combine(AppContext.BaseDirectory, "sounds");
         var files = Directory.GetFiles(dir, "*.wav").Select(f => Path.GetFileNameWithoutExtension(f)!).Order().ToList();
-        Assert.Equal(["open"], files); // الصوت المتاح حالياً: الانبثاق فقط (البقية صامتة حتى تُضاف ملفاتها)
-        Assert.True(WavMillis(Path.Combine(dir, "open.wav")) > 100);
+        Assert.Equal(SoundCue.All.Select(c => c.File).OfType<string>().Distinct().Order().ToList(), files); // كل عيّنة مستعملة وكل مفتاح بعيّنة موجودة
+        foreach (var f in files)
+        {
+            Assert.True(WavMillis(Path.Combine(dir, f + ".wav")) > 50, f);
+        }
     }
 
     [Fact]

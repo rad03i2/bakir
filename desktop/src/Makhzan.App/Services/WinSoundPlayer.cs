@@ -78,15 +78,22 @@ public sealed class WinSoundPlayer(Action<bool>? onEnabledChanged = null) : ISou
     {
         lock (_lock)
         {
-            if (_memory.TryGetValue(cue.Id, out var existing))
+            // العيّنة تتشاركها عدة مفاتيح (SoundCue.File)؛ مفتاح بلا عيّنة صامت
+            var key = cue.File;
+            if (key is null)
+            {
+                return IntPtr.Zero;
+            }
+
+            if (_memory.TryGetValue(key + "@" + cue.Volume, out var existing))
             {
                 return existing;
             }
 
-            var uri = new Uri($"avares://Makhzan/Assets/Sounds/{cue.Id}.wav");
+            var uri = new Uri($"avares://Makhzan/Assets/Sounds/{key}.wav");
             if (!AssetLoader.Exists(uri))
             {
-                _memory[cue.Id] = IntPtr.Zero; // مفتاح بلا ملف صوت: صامت (المتاح حالياً: open فقط)
+                _memory[key + "@" + cue.Volume] = IntPtr.Zero;
                 return IntPtr.Zero;
             }
 
@@ -97,7 +104,7 @@ public sealed class WinSoundPlayer(Action<bool>? onEnabledChanged = null) : ISou
             ApplyVolume(bytes, cue.Volume);
             var ptr = Marshal.AllocHGlobal(bytes.Length);
             Marshal.Copy(bytes, 0, ptr, bytes.Length);
-            _memory[cue.Id] = ptr;
+            _memory[key + "@" + cue.Volume] = ptr;
             return ptr;
         }
     }

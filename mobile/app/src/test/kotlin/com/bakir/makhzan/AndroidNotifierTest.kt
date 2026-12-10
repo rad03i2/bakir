@@ -33,14 +33,15 @@ class AndroidNotifierTest {
     @Test
     fun `the changes channel replaces the old ones`() {
         nm.createNotificationChannel(NotificationChannel("changes", "قديمة", NotificationManager.IMPORTANCE_HIGH))
-        nm.createNotificationChannel(NotificationChannel("changes_v2", "قديمة", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel("changes_v3", "قديمة", NotificationManager.IMPORTANCE_HIGH))
         AndroidNotifier.ensureChannels(context)
 
         assertNull(nm.getNotificationChannel("changes"))
         val ch = nm.getNotificationChannel(AndroidNotifier.CHANNEL_CHANGES)
         assertNotNull(ch)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, ch.importance)
-        assertNull(nm.getNotificationChannel("changes_v2"))
+        assertNull(nm.getNotificationChannel("changes_v3"))
+        assertTrue("صوت القناة snd_notification", ch.sound.toString().endsWith("/${R.raw.snd_notification}"))
         assertTrue(ch.shouldVibrate())
         assertNotNull(nm.getNotificationChannel(AndroidNotifier.CHANNEL_SYNC))
     }
