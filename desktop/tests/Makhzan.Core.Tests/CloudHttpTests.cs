@@ -89,6 +89,24 @@ public sealed class CloudHttpTests
     }
 
     [Fact]
+    public async Task The_same_account_can_be_signed_in_on_several_devices_at_once()
+    {
+        // كل جهاز له جلسته ورمز تحديثه؛ إنهاء جلسة جهاز محلي فقط ولا يرسل شيئاً للخادم فلا يمسّ الأجهزة الأخرى
+        var (cloudA, stubA, _, _, _) = Make();
+        var (cloudB, stubB, _, _, _) = Make();
+        stubA.Reply(HttpStatusCode.OK, TokenJson);
+        stubB.Reply(HttpStatusCode.OK, TokenJson);
+        await cloudA.LoginAsync("bakir20r@gmail.com", "x");
+        await cloudB.LoginAsync("bakir20r@gmail.com", "x");
+        Assert.True(cloudA.HasSession && cloudB.HasSession);
+        var before = stubA.Calls.Count;
+        await cloudA.LogoutAsync();
+        Assert.Equal(before, stubA.Calls.Count); // لا استدعاء لـ /auth/v1/logout (نطاقه عام ويُنهي كل الأجهزة)
+        Assert.False(cloudA.HasSession);
+        Assert.True(cloudB.HasSession);
+    }
+
+    [Fact]
     public async Task Login_with_email_keeps_it_and_errors_map()
     {
         var (cloud, stub, _, _, _) = Make();

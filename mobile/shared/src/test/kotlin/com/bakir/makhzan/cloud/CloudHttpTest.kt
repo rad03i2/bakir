@@ -104,6 +104,23 @@ class CloudHttpTest {
     }
 
     @Test
+    fun `the same account can be signed in on several devices at once`() = runTest {
+        // كل جهاز له جلسته ورمز تحديثه؛ إنهاء جلسة جهاز محلي فقط ولا يرسل شيئاً للخادم فلا يمسّ الأجهزة الأخرى
+        val a = Rig()
+        val b = Rig()
+        a.stub.reply(200, tokenJson)
+        b.stub.reply(200, tokenJson)
+        a.cloud.login("bakir20r@gmail.com", "x")
+        b.cloud.login("bakir20r@gmail.com", "x")
+        assertTrue(a.cloud.hasSession && b.cloud.hasSession)
+        val before = a.stub.calls.size
+        a.cloud.logout()
+        assertEquals(before, a.stub.calls.size, "الخروج لا يستدعي /auth/v1/logout (نطاقه عام ويُنهي كل الأجهزة)")
+        assertFalse(a.cloud.hasSession)
+        assertTrue(b.cloud.hasSession)
+    }
+
+    @Test
     fun `login with email keeps it and errors map`() = runTest {
         val r = Rig()
         r.stub.reply(400, """{"code":400,"error_code":"invalid_credentials","msg":"Invalid login credentials"}""")
