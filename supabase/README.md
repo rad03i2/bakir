@@ -15,7 +15,7 @@ supabase/
 ├─ functions/         دالتا Edge (Deno): admin-users و send-reminders
 ├─ config.toml        verify_jwt = false للدالتين (تتحققان من الهوية بنفسيهما)
 ├─ maintenance/       delete_smoke_shop.sql (تنظيف الاختبار) و wipe_business_data.sql (تصفير بيانات محل قبل التسليم)
-├─ tests/             verify.sql (117 فحصاً SQL) · smoke.js (اختبار HTTP شامل) · shim/ (محاكي Supabase محلي) · run_local.sh
+├─ tests/             verify.sql (122 فحصاً SQL) · smoke.js (اختبار HTTP شامل) · shim/ (محاكي Supabase محلي) · run_local.sh
 └─ AGENT_PROMPT.md    برومت وكيل المتصفح الذي يُعِدّ مشروع Supabase بالكامل ويتحقق منه
 ```
 
@@ -26,7 +26,7 @@ supabase/
 الخطوات يدوياً (ملخص): تفعيل الإضافتين `pg_cron` و`pg_net` ← تشغيل `setup_all.sql` في محرر SQL ← إغلاق التسجيل العام في Auth ←
 إنشاء حساب المدير من Authentication ثم `select app.bootstrap_first_manager('<email>', '<اسم المحل>', '<اسم المدير>');` ←
 نشر الدالتين مع **إيقاف Verify JWT** ← ضبط `app.app_config.functions_base_url` و`cron_secret` وسرّ `CRON_SECRET` للدالتين ←
-تشغيل `tests/verify.sql` (المتوقع: 117 نجح، 0 فشل) ← `tests/smoke.js` على محل اختبار ثم `maintenance/delete_smoke_shop.sql`.
+تشغيل `tests/verify.sql` (المتوقع: 122 نجح، 0 فشل) ← `tests/smoke.js` على محل اختبار ثم `maintenance/delete_smoke_shop.sql`.
 
 ## التصميم والأمان
 
@@ -41,7 +41,9 @@ supabase/
 
 ## الأدوار والصلاحيات
 
-- **المدير (`manager`)**: كل الصلاحيات، وحده يدير المستخدمين (إنشاء/تعديل/تعطيل/كلمة المرور). يمكن وجود أكثر من مدير؛
+- **المالك (`is_owner`، «باكر»)**: المدير الأساسي الذي أُنشئ بـ `app.bootstrap_first_manager` (`created_by = id`). **وحده** يرى «المستخدمون والصلاحيات» والأجهزة ويستدعي `admin-users`
+  (إنشاء/تعديل/تعطيل/كلمة المرور). `api_me` و`svc_get_profile` يعيدان `is_owner`؛ `api_list_users` و`api_list_devices` ودالة `admin-users` ترفض غيره (403).
+- **المدير (`manager`)**: كل صلاحيات العمل. المدراء الذين ينشئهم المالك لا يديرون المستخدمين (`is_owner = false`). يمكن وجود أكثر من مدير؛
   لا يخفض نفسه ولا يعطّل نفسه، ولا يُترك المحل بلا مدير فعّال. المستخدمون **يُعطَّلون ولا يُحذفون**.
 - **المشرف (`supervisor`)**: صلاحيات يحددها المدير (أو «كلها» = مثل المدير عدا إدارة المستخدمين).
 
@@ -227,7 +229,7 @@ supabase/build_setup.sh       # يعيد توليد setup_all.sql بعد أي ت
 (cd supabase && deno test --import-map=tests/functions/import_map.json --allow-env --allow-read tests/functions/functions_test.ts)   # اختبارات الدالتين بعميل وهمي
 ```
 
-- `tests/verify.sql` يعمل **محلياً وعلى Supabase الحقيقي** ولا يترك أثراً (يتراجع عن كل شيء). النتيجة: الصف 0 هو الملخص «117 نجح، 0 فشل».
+- `tests/verify.sql` يعمل **محلياً وعلى Supabase الحقيقي** ولا يترك أثراً (يتراجع عن كل شيء). النتيجة: الصف 0 هو الملخص «122 نجح، 0 فشل».
 - `tests/smoke.js` اختبار HTTP حقيقي (REST + Auth + Edge) على **محل اختبار منفصل** `SMOKE TEST`، ثم تنظيفه بـ`maintenance/delete_smoke_shop.sql`.
 - المحاكي المحلي `tests/shim/` يقلّد PostgREST وGoTrue ويشغّل كود دالتي Edge الحقيقي؛ هو لتجربة السكربتات فقط وليس بديلاً عن تجربتها على المشروع الحقيقي.
 - `tests/stress.sql` اختبار حمل محلي فقط (20 ألف صف: زمن الرفع والسحب والتعادلات في `server_ts`). `tests/run_maintenance_test.sh` يجرّب سكربتي الصيانة.

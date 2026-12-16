@@ -34,6 +34,8 @@ data class MeInfo(
     /** manager | supervisor. */
     val role: String = "supervisor",
     val preset: String = "",
+    /** المالك («باكر»): وحده يدير المستخدمين. null = خادم قديم بلا الحقل (يُعامَل كل مدير مالكاً). */
+    val isOwner: Boolean? = null,
     val effectivePermissions: List<String> = emptyList(),
     val shopId: String = "",
     val shopName: String = "المخزن",

@@ -53,7 +53,8 @@ class Access(val me: MeInfo?) {
     val canSell get() = can(Perm.SALES_CREATE)
     val canBuy get() = can(Perm.PURCHASES_CREATE)
     val canSendReminders get() = can(Perm.REMINDERS_SEND) || can(Perm.REMINDERS_MANAGE)
-    val canManageUsers get() = isManager
+    /** «المستخدمون والصلاحيات»: المالك وحده (خادم قديم بلا is_owner: كل مدير). */
+    val canManageUsers get() = isManager && (me?.isOwner ?: true)
 
     // أزرار الواجهة: الخادم يفرض الصلاحيات دائماً، وهذه لإخفاء ما لا يحق للمستخدم
     val canCreateProducts get() = can(Perm.PRODUCTS_CREATE)

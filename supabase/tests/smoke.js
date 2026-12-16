@@ -179,6 +179,14 @@ globalThis.SMOKE_PROMISE = (async () => {
         const lb2 = await login(boss.email, boss.pass);
         const mb2 = lb2.token ? await rpc('api_me', {}, lb2.token) : null;
         check('المدير الثاني يدخل ويملك كل الصلاحيات الـ 30', lb2.status === 200 && mb2 && mb2.body.user.role === 'manager' && mb2.body.user.effective_permissions.length === 30, mb2 || lb2);
+        // المالك وحده يدير المستخدمين: المدير الثاني ليس مالكاً (is_owner=false) ولا يستدعي api_list_users ولا admin-users
+        check('api_me للمدير الثاني: is_owner = false', !!mb2 && mb2.body.user.is_owner === false, mb2 && mb2.body.user);
+        if (lb2.token) {
+          const lu2 = await rpc('api_list_users', {}, lb2.token);
+          check('api_list_users للمدير غير المالك مرفوض (403)', lu2.status === 403 && /permission_denied/.test(msgOf(lu2)), lu2);
+          const au2 = await fn('admin-users', { action: 'create', username: 'smoke.deny.' + rand().slice(0, 5), password: 'Passw0rd-xx', full_name: 'x', role: 'supervisor', permissions: [] }, lb2.token);
+          check('admin-users للمدير غير المالك مرفوض (403)', au2.status === 403 && au2.body && au2.body.error && au2.body.error.code === 'forbidden', au2);
+        }
       }
 
       if (supEmail) {

@@ -54,7 +54,6 @@ class MoreActions(
     val onToggleSounds: (Boolean) -> Unit,
     val onCheckUpdate: () -> Unit,
     val onInstallUpdate: () -> Unit,
-    val onLogout: () -> Unit,
     val onOpenTransactions: () -> Unit,
     val onOpenTrucks: () -> Unit,
     val onOpenUsers: () -> Unit,
@@ -69,7 +68,7 @@ private val HPad = 18.dp
 
 /**
  * «المزيد»: الحساب وحالة المزامنة، روابط الصفحات الثانوية (الحركات، التريلات، المستخدمون، التذكيرات)،
- * تحديث التطبيق، وتسجيل الخروج. لا تصدير ولا نسخ يدوي ولا بيانات محل: كل شيء سحابي ومزامَن تلقائياً.
+ * تحديث التطبيق (لا تسجيل خروج). لا تصدير ولا نسخ يدوي ولا بيانات محل: كل شيء سحابي ومزامَن تلقائياً.
  */
 @Composable
 fun MoreScreen(
@@ -183,12 +182,6 @@ fun MoreScreen(
             }
         }
 
-        item {
-            Column(Modifier.padding(horizontal = HPad)) {
-                OutlinedSheetButton("تسجيل الخروج", Ph.SignOut, actions.onLogout)
-                Text("تُمسح بيانات المحل من هذا الجهاز عند الخروج (تبقى محفوظة في السحابة).", Modifier.padding(top = 8.dp, start = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
-            }
-        }
     }
 }
 

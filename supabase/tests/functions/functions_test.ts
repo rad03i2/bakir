@@ -18,16 +18,17 @@ function eq(a: unknown, b: unknown, msg = "") {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`not equal ${msg}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
 }
 
-const MANAGER = { id: "m-1", shop_id: "shop-1", role: "manager", active: true };
+const MANAGER = { id: "m-1", shop_id: "shop-1", role: "manager", active: true, is_owner: true };
 
 function reset(profiles: Record<string, any> = {}) {
   state.calls.length = 0;
   state.tokens.clear();
   state.tokens.set("mgr-token", "m-1");
   state.tokens.set("sup-token", "s-1");
+  state.tokens.set("mgr2-token", "m-2");
   state.createUser = async () => ({ data: { user: { id: "new-user" } }, error: null });
   state.updateUser = async () => ({ error: null });
-  const all: Record<string, any> = { "m-1": MANAGER, "s-1": { id: "s-1", shop_id: "shop-1", role: "supervisor", active: true }, ...profiles };
+  const all: Record<string, any> = { "m-1": MANAGER, "m-2": { id: "m-2", shop_id: "shop-1", role: "manager", active: true, is_owner: false }, "s-1": { id: "s-1", shop_id: "shop-1", role: "supervisor", active: true }, ...profiles };
   state.rpc = async (name, args) => {
     if (name === "svc_get_profile") return { data: all[args.p_user] ?? null, error: null };
     if (name === "svc_create_profile") return { data: { id: args.p_user, role: args.p_role, shop_id: args.p_shop, permissions: args.p_permissions }, error: null };
@@ -63,6 +64,17 @@ Deno.test("admin-users: OPTIONS و GET", async () => {
   eq(o.status, 200);
   assert(o.headers.get("Access-Control-Allow-Origin") === "*", "cors");
   eq((await admin.handler(new Request("http://x", { method: "GET" }))).status, 405);
+});
+
+Deno.test("admin-users: مدير ليس المالك 403 (المالك وحده يدير المستخدمين)", async () => {
+  reset();
+  const r = await run(new Request("http://x", {
+    method: "POST", headers: { Authorization: "Bearer mgr2-token", "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "create", full_name: "علي", password: "12345678", email: "ali@example.com" }),
+  }));
+  eq(r.status, 403);
+  eq(r.body.error.code, "forbidden");
+  assert(!state.calls.some((c) => c.kind === "createUser"), "a non-owner manager must not reach auth");
 });
 
 Deno.test("admin-users: create — التحقق من المدخلات", async () => {

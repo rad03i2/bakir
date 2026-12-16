@@ -188,21 +188,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _sync.AuthLost += OnAuthLost;
         Login = null;
         Shell?.Dispose(); // الإطار السابق (بعد خروج ثم دخول) يتوقف عن متابعة تغييرات البيانات
-        Shell = new ShellViewModel(model, Dialogs, Toasts, host.Info, host.Cloud, _sync, host.Launcher, host.Updates, LogoutAsync, host.SystemNotifier, host.Startup, host.Sounds);
+        Shell = new ShellViewModel(model, Dialogs, Toasts, host.Info, host.Cloud, _sync, host.Launcher, host.Updates, host.SystemNotifier, host.Startup, host.Sounds);
         if (host.AutoSync)
         {
             _sync.Start();
         }
-    }
-
-    /// <summary>تسجيل الخروج: تُمسح بيانات المحل من الجهاز (آمنة في السحابة).</summary>
-    public async Task LogoutAsync()
-    {
-        Sounds.Play(SoundCue.Logout);
-        _sync?.Stop();
-        await _host!.Auth.LogoutAsync();
-        await _model!.WipeAsync();
-        ShowLoginScreen(null);
     }
 
     /// <summary>الجلسة انتهت (نبقي البيانات والتعديلات المعلّقة)، أو عُطِّل الحساب (تُمسح البيانات).</summary>

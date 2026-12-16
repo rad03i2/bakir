@@ -40,9 +40,6 @@
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding SoundsEnabled}" OnContent="" OffContent=""/>
                             </Grid>
-                            <Button Classes="mk dangerSoft" Command="{Binding LogoutCommand}" HorizontalAlignment="Left">
-                                <StackPanel Orientation="Horizontal" Spacing="10"><c:PhIcon Kind="sign-out" Size="19"/><TextBlock Text="تسجيل الخروج"/></StackPanel>
-                            </Button>
                         </StackPanel>
                     </Border>
 

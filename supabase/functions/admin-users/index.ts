@@ -100,12 +100,12 @@ export async function handler(req: Request): Promise<Response> {
   if (whoErr || !who?.user) return fail(401, "unauthenticated", "invalid or expired token");
   const callerId = who.user.id;
 
-  // 2) هل هو مدير فعّال؟
+  // 2) هل هو المالك (المدير الأساسي) وفعّال؟ المدراء الآخرون لا يديرون المستخدمين
   const prof = await admin.rpc("svc_get_profile", { p_user: callerId });
   if (prof.error) return pgFail(prof.error);
   const me = prof.data as Obj | null;
-  if (!me || me.role !== "manager" || me.active !== true) {
-    return fail(403, "forbidden", "managers only");
+  if (!me || me.role !== "manager" || me.active !== true || me.is_owner !== true) {
+    return fail(403, "forbidden", "owner only");
   }
   const shopId = me.shop_id as string;
 

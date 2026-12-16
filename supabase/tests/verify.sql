@@ -53,6 +53,7 @@ declare
   s3 uuid := gen_random_uuid();    -- أمين مخزن بلا finance.view
   o uuid := gen_random_uuid();     -- مدير محل آخر ب
   np uuid := gen_random_uuid();    -- حساب بلا ملف تعريف
+  m2 uuid := gen_random_uuid();    -- مدير ثانٍ ينشئه المالك (ليس مالكاً)
   shop_a uuid;
   shop_b uuid;
   em text; eo text;
@@ -84,7 +85,8 @@ begin
       (s2, 'verify-s2-' || s2 || '@example.invalid', 'authenticated', 'authenticated', now()),
       (s3, 'verify-s3-' || s3 || '@example.invalid', 'authenticated', 'authenticated', now()),
       (o,  eo, 'authenticated', 'authenticated', now()),
-      (np, 'verify-np-' || np || '@example.invalid', 'authenticated', 'authenticated', now());
+      (np, 'verify-np-' || np || '@example.invalid', 'authenticated', 'authenticated', now()),
+      (m2, 'verify-m2-' || m2 || '@example.invalid', 'authenticated', 'authenticated', now());
 
     j := app.bootstrap_first_manager(em, 'محل الاختبار', 'مدير الاختبار');
     shop_a := (j ->> 'shop_id')::uuid;
@@ -202,6 +204,23 @@ begin
       'api_list_devices: المدير يرى الأجهزة', j::text);
     perform pg_temp.login(s1);
     v_res := v_res || pg_temp.r(pg_temp.try('select public.api_list_devices()') = '42501', 'api_list_devices: المشرف مرفوض');
+    perform pg_temp.login(m);
+
+    -- المالك وحده يدير المستخدمين: مدير ثانٍ ينشئه المالك لا يرى المستخدمين ولا الأجهزة
+    j := public.api_me();
+    v_res := v_res || pg_temp.r((j #>> '{user,is_owner}')::boolean, 'api_me: المدير الأساسي is_owner = true', j::text);
+    perform pg_temp.admin();
+    perform public.svc_create_profile(m2, shop_a, 'مدير ثانٍ', 'manager', '{}', '', null, m);
+    j := public.svc_get_profile(m2);
+    v_res := v_res || pg_temp.r(not (j ->> 'is_owner')::boolean and j ->> 'role' = 'manager', 'svc_get_profile: المدير المُنشأ ليس مالكاً', j::text);
+    perform pg_temp.login(m2);
+    j := public.api_me();
+    v_res := v_res || pg_temp.r(not (j #>> '{user,is_owner}')::boolean and jsonb_array_length(j #> '{user,effective_permissions}') = v_all,
+      'api_me: المدير الثاني بكل صلاحيات العمل لكن is_owner = false', j::text);
+    v_res := v_res || pg_temp.r(pg_temp.try('select public.api_list_users()') = '42501', 'api_list_users: المدير غير المالك مرفوض');
+    v_res := v_res || pg_temp.r(pg_temp.try('select public.api_list_devices()') = '42501', 'api_list_devices: المدير غير المالك مرفوض');
+    perform pg_temp.admin();
+    delete from app.profiles where id = m2;
     perform pg_temp.login(m);
 
     -- تعديل المحل

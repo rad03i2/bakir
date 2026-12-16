@@ -28,3 +28,17 @@ class ProductCatalogTest {
         assertEquals("", ProductCatalog.suggestions.single { it.name == "كولا" }.perPalletText)
     }
 }
+
+class OwnerAccessTest {
+    @Test
+    fun `only the owner manages users`() {
+        val owner = com.bakir.makhzan.core.cloud.MeInfo(role = "manager", isOwner = true)
+        val second = com.bakir.makhzan.core.cloud.MeInfo(role = "manager", isOwner = false)
+        val legacy = com.bakir.makhzan.core.cloud.MeInfo(role = "manager") // خادم قديم بلا is_owner
+        val supervisor = com.bakir.makhzan.core.cloud.MeInfo(role = "supervisor", isOwner = true)
+        assertTrue(com.bakir.makhzan.core.cloud.Access(owner).canManageUsers)
+        assertFalse(com.bakir.makhzan.core.cloud.Access(second).canManageUsers)
+        assertTrue(com.bakir.makhzan.core.cloud.Access(legacy).canManageUsers)
+        assertFalse(com.bakir.makhzan.core.cloud.Access(supervisor).canManageUsers)
+    }
+}

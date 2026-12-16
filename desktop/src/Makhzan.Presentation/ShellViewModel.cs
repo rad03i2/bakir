@@ -34,7 +34,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
 
     public ShellViewModel(
         AppModel app, IDialogService dialogs, INotificationService notify, AppInfo info, ICloud cloud, SyncCoordinator sync,
-        ILauncher launcher, IUpdateService updates, Func<Task> logout, ISystemNotifier? systemNotifier = null, IStartupService? startup = null,
+        ILauncher launcher, IUpdateService updates, ISystemNotifier? systemNotifier = null, IStartupService? startup = null,
         ISoundPlayer? sounds = null)
     {
         _app = app;
@@ -65,7 +65,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
             [PageId.Customers] = _customers,
             [PageId.Trucks] = _trucks,
             [PageId.Users] = _users,
-            [PageId.More] = new MoreViewModel(app, sync, Update, dialogs, info, logout, startup, sounds),
+            [PageId.More] = new MoreViewModel(app, sync, Update, dialogs, info, startup, sounds),
         };
         // الصفحات المخفية لا تعيد بناء نفسها مع كل تعديل؛ الحالية فقط (RebuildNav يفعّلها)
         foreach (var page in _pages.Values.OfType<PageViewModel>())

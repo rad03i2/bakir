@@ -59,7 +59,8 @@ public sealed class Access(MeInfo? me)
     public bool CanSell => Can(Perm.SalesCreate);
     public bool CanBuy => Can(Perm.PurchasesCreate);
     public bool CanSendReminders => Can(Perm.RemindersSend) || Can(Perm.RemindersManage);
-    public bool CanManageUsers => IsManager;
+    /// <summary>«المستخدمون والصلاحيات»: المالك وحده (خادم قديم بلا is_owner: كل مدير).</summary>
+    public bool CanManageUsers => IsManager && (Me?.IsOwner ?? true);
 
     // أزرار الواجهة: الخادم يفرض الصلاحيات دائماً، وهذه لإخفاء ما لا يحق للمستخدم
     public bool CanCreateProducts => Can(Perm.ProductsCreate);

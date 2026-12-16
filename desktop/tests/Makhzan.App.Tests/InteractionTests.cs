@@ -239,18 +239,6 @@ public class InteractionTests
     }
 
     [AvaloniaFact]
-    public async Task Logout_wipes_local_data_and_returns_to_login()
-    {
-        using var h = await Harness.OpenAsync();
-        Assert.NotEmpty(h.Main.Model!.Db.Products);
-        await h.Main.LogoutAsync();
-        await h.SettleAsync();
-        Assert.True(h.Main.ShowLogin);
-        Assert.Empty(h.Main.Model.Db.Products);
-        Assert.Empty(h.Main.Model.Db.Customers);
-    }
-
-    [AvaloniaFact]
     public async Task A_credit_sale_to_a_customer_creates_debt_and_offers_the_receipt()
     {
         using var h = await Harness.OpenAsync();

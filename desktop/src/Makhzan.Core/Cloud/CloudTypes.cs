@@ -27,6 +27,8 @@ public sealed record MeInfo
     /// <summary>manager | supervisor.</summary>
     public string Role { get; init; } = "supervisor";
     public string Preset { get; init; } = "";
+    /// <summary>المالك («باكر»): وحده يدير المستخدمين. null = خادم قديم بلا الحقل (يُعامَل كل مدير مالكاً).</summary>
+    public bool? IsOwner { get; init; }
     public IReadOnlyList<string> EffectivePermissions { get; init; } = [];
     public string ShopId { get; init; } = "";
     public string ShopName { get; init; } = "المخزن";

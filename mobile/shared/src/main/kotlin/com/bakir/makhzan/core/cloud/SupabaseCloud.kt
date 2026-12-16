@@ -232,7 +232,8 @@ class SupabaseCloud(
         val rec = st.getValue("receipt").jsonObject
         return MeInfo(
             userId = u.str("id"), email = u.str("email"), fullName = u.str("full_name"), phone = u.str("phone"),
-            role = u.str("role"), preset = u.str("preset"), effectivePermissions = u.strings("effective_permissions"),
+            role = u.str("role"), preset = u.str("preset"), isOwner = (u["is_owner"] as? JsonPrimitive)?.booleanOrNull,
+            effectivePermissions = u.strings("effective_permissions"),
             shopId = s.str("id"), shopName = s.str("name"), shopPhone = s.str("phone"), shopAddress = s.str("address"),
             timezone = s.str("timezone"),
             reminders = ReminderSettings(

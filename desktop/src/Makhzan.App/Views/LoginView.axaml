@@ -10,38 +10,69 @@
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Enter" Command="{Binding SignInCommand}"/>
     </UserControl.KeyBindings>
-    <Border Background="{DynamicResource Bg}">
-        <Border Classes="card" Padding="40" Width="460" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="{DynamicResource FloatShadow}">
-            <StackPanel Spacing="20">
-                <Border Width="76" Height="76" CornerRadius="24" Background="{DynamicResource HeroBrush}" HorizontalAlignment="Center" BoxShadow="{DynamicResource FloatShadow}">
-                    <c:PhIcon Kind="storefront-fill" Size="40" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="h1" Text="المخزن" HorizontalAlignment="Center"/>
-                    <TextBlock Classes="soft" Text="سجّل الدخول للوصول إلى بيانات المحل" HorizontalAlignment="Center"/>
+    <!-- ≡ LoginScreen.kt في أندرويد: لوحة العلامة بتدرّج الهوية («مخزن آفا» وقطرة) + بطاقة دخول بحقلين وعين لإظهار كلمة المرور -->
+    <Grid ColumnDefinitions="5*,6*" Background="{DynamicResource Bg}">
+        <Border Background="{DynamicResource HeroBrush}" ClipToBounds="True">
+            <Grid>
+                <!-- زخرفة: دوائر بيضاء شفافة (مسموحة فوق التدرّج) -->
+                <Ellipse Width="520" Height="520" Fill="#17FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-190,-170,0,0"/>
+                <Ellipse Width="360" Height="360" Fill="#14FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-120,-110"/>
+                <Ellipse Width="170" Height="170" Fill="#0FFFFFFF" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,70,60,0"/>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16">
+                    <Border Width="124" Height="124" CornerRadius="62" Background="White" HorizontalAlignment="Center" BoxShadow="0 14 36 0 #40000000">
+                        <c:PhIcon Kind="drop-fill" Size="68" Foreground="#0F766E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="مخزن آفا" FontSize="46" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                    <TextBlock Text="توزيع المياه والمشروبات" FontSize="19" Foreground="#E0FFFFFF" HorizontalAlignment="Center"/>
                 </StackPanel>
-                <StackPanel>
-                    <TextBlock Classes="label" Text="اسم المستخدم أو البريد الإلكتروني"/>
-                    <TextBox x:Name="LoginBox" Classes="field" Text="{Binding Login}" FlowDirection="LeftToRight"/>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Classes="label" Text="كلمة المرور"/>
-                    <TextBox Classes="field" Text="{Binding Password}" PasswordChar="●" FlowDirection="LeftToRight"/>
-                </StackPanel>
-                <Border Classes="tile" Padding="14,10" IsVisible="{Binding HasError}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <c:PhIcon Kind="warning-circle-fill" Size="20" Foreground="{DynamicResource Neg}" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" MaxWidth="340" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Border>
-                <Button Classes="mk primary" Command="{Binding SignInCommand}" HorizontalAlignment="Stretch" MinHeight="52">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <c:PhIcon Kind="lock-key" Size="20"/>
-                        <TextBlock Text="تسجيل الدخول"/>
-                    </StackPanel>
-                </Button>
-                <TextBlock Classes="caption" TextAlignment="Center" TextWrapping="Wrap" Text="لا يوجد تسجيل ذاتي: الحسابات يُنشئها مدير المحل. للمساعدة اطلب منه إعادة تعيين كلمة المرور."/>
-            </StackPanel>
+            </Grid>
         </Border>
-    </Border>
+
+        <Border Grid.Column="1" Padding="40">
+            <Border Classes="card" Padding="40" Width="460" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="{DynamicResource FloatShadow}">
+                <StackPanel Spacing="18">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="h1" Text="تسجيل الدخول"/>
+                        <TextBlock Classes="soft" Text="أدخل اسم المستخدم وكلمة المرور لفتح بيانات المحل" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="اسم المستخدم"/>
+                        <TextBox x:Name="LoginBox" Classes="field" Text="{Binding Login}" FlowDirection="LeftToRight" Watermark="اسم المستخدم أو البريد الإلكتروني"
+                                >
+                            <TextBox.InnerRightContent>
+                                <c:PhIcon Kind="user" Size="20" Foreground="{DynamicResource InkSoft}" Margin="0,0,12,0"/>
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="كلمة المرور"/>
+                        <TextBox x:Name="PasswordBox" Classes="field" Text="{Binding Password}" PasswordChar="●" FlowDirection="LeftToRight"
+                                 RevealPassword="{Binding #EyeToggle.IsChecked}">
+                            <TextBox.InnerRightContent>
+                                <ToggleButton x:Name="EyeToggle" Classes="mk icon" Width="40" Height="36" Margin="0,0,4,0" ToolTip.Tip="إظهار / إخفاء كلمة المرور">
+                                    <Panel>
+                                        <c:PhIcon Kind="eye" Size="20" IsVisible="{Binding !#EyeToggle.IsChecked}"/>
+                                        <c:PhIcon Kind="eye-slash" Size="20" IsVisible="{Binding #EyeToggle.IsChecked}"/>
+                                    </Panel>
+                                </ToggleButton>
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                    </StackPanel>
+                    <Border Classes="tile" Padding="14,10" IsVisible="{Binding HasError}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <c:PhIcon Kind="warning-circle-fill" Size="20" Foreground="{DynamicResource Neg}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding Error}" TextWrapping="Wrap" MaxWidth="340" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Button Classes="mk primary" Command="{Binding SignInCommand}" HorizontalAlignment="Stretch" MinHeight="54">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <c:PhIcon Kind="lock-key" Size="20"/>
+                            <TextBlock Text="دخول"/>
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Classes="caption" TextAlignment="Center" TextWrapping="Wrap" Text="لا يوجد تسجيل ذاتي: الحسابات يُنشئها مالك المحل. إن نسيت كلمة المرور فاطلب منه إعادة تعيينها."/>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>

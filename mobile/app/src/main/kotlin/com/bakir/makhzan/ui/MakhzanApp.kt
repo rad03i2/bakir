@@ -437,13 +437,6 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         actions = MoreActions(
                             onToggleSounds = { sounds.setEnabled(it) },
                                 onCheckUpdate = vm::checkUpdate, onInstallUpdate = vm::installUpdate,
-                            onLogout = {
-                                val pending = sync.pending
-                                overlay = Overlay.Confirm(
-                                    if (pending > 0) "هناك $pending تعديل لم يُرفع بعد وسيُفقد عند الخروج. هل تريد الخروج؟" else "تسجيل الخروج؟ تُمسح بيانات المحل من هذا الجهاز ويمكنك الدخول مجدداً في أي وقت.",
-                                    "تسجيل الخروج", true,
-                                ) { vm.logout() }
-                            },
                             onOpenTransactions = { pages.add(Page.Transactions) }, onOpenTrucks = { pages.add(Page.Trucks) },
                             onOpenUsers = { pages.add(Page.Users); if (!usersUi.loaded) vm.loadUsers() },
                             onOpenReminders = { pages.add(Page.Reminders) },

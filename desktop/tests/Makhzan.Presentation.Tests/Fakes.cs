@@ -182,7 +182,6 @@ internal sealed class TestApp
     public required InMemoryCloud Server { get; init; }
     public required ICloud Cloud { get; init; }
     public required SyncCoordinator Sync { get; init; }
-    public bool LoggedOut { get; set; }
 
     /// <summary>عمليات مستقلة عن الصفحات (لاختبار الحركات مباشرة).</summary>
     public Workflows Flows => new(App, Dialogs, Notes, new Messaging(App, Launcher), Launcher, Shell);
@@ -202,11 +201,7 @@ internal sealed class TestApp
         var engine = new SyncEngine(cloud, app, app.Sync, new MemorySyncStateStore(), new SyncOptions("اختبار", "windows", "0.4.0"));
         var sync = new SyncCoordinator(engine, app, notes);
         TestApp? self = null;
-        var shell = new ShellViewModel(app, dialogs, notes, new AppInfo("0.4.0", "C:\\data.json"), cloud, sync, launcher, updates, () =>
-        {
-            self!.LoggedOut = true;
-            return Task.CompletedTask;
-        }, system, sounds: sounds);
+        var shell = new ShellViewModel(app, dialogs, notes, new AppInfo("0.4.0", "C:\\data.json"), cloud, sync, launcher, updates, system, sounds: sounds);
         if (demo)
         {
             await app.CommitAsync(db => SampleData.AddTo(db, app.Now, app.Clock.Today));

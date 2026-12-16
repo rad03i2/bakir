@@ -270,6 +270,7 @@ public sealed class SupabaseCloud(HttpClient http, CloudConfig config, ISessionS
             Phone = Str(u, "phone"),
             Role = Str(u, "role"),
             Preset = Str(u, "preset"),
+            IsOwner = u.TryGetProperty("is_owner", out var owner) && owner.ValueKind is JsonValueKind.True or JsonValueKind.False ? (bool?)owner.GetBoolean() : null,
             EffectivePermissions = Strings(u, "effective_permissions"),
             ShopId = Str(s, "id"),
             ShopName = Str(s, "name"),

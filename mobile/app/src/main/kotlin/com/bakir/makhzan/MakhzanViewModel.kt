@@ -318,19 +318,6 @@ class MakhzanViewModel(private val application: Application) {
         }
     }
 
-    fun logout() {
-        cue(SoundCue.Logout)
-        coordinator?.stop()
-        SyncService.stop(application)
-        BackgroundGuard.cancel(application)
-        scope.launch(Dispatchers.IO) {
-            cloud.logout()
-            model?.wipe()
-            _users.value = UsersUi()
-            _session.value = Session.SignedOut()
-        }
-    }
-
     /** عند العودة للتطبيق: سحب سريع فوراً. */
     fun refreshNow() {
         coordinator?.pullNow()

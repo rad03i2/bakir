@@ -41,7 +41,7 @@ public sealed class InMemoryCloud
 
     public static MeInfo Manager(string email = "m@x", string shop = "محل") => new()
     {
-        UserId = "u-" + email, Email = email, FullName = "مدير", Role = "manager", ShopId = "shop", ShopName = shop,
+        UserId = "u-" + email, Email = email, FullName = "مدير", Role = "manager", IsOwner = true, ShopId = "shop", ShopName = shop,
         EffectivePermissions = [.. AllPerms],
     };
 
@@ -264,7 +264,7 @@ public sealed class InMemoryCloud
                 throw new CloudException(CloudErrorKind.Conflict, "exists");
             }
 
-            var me = user.Role == "manager" ? Manager(email) with { FullName = user.FullName } : Supervisor(email, [.. user.Permissions]) with { FullName = user.FullName };
+            var me = user.Role == "manager" ? Manager(email) with { FullName = user.FullName, IsOwner = false } : Supervisor(email, [.. user.Permissions]) with { FullName = user.FullName };
             s.Users[email] = me;
             s.Logins[email] = (user.Password, true);
             return Task.FromResult(new CloudUser { Id = me.UserId, Email = email, FullName = user.FullName, Role = user.Role, Permissions = user.Permissions, EffectivePermissions = me.EffectivePermissions });

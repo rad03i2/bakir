@@ -542,20 +542,15 @@ public class ShellAndAccountTests
     }
 
     [Fact]
-    public async Task More_shows_the_account_and_logout_asks_before_losing_pending_edits()
+    public async Task More_shows_the_account_and_has_no_logout()
     {
         var t = await TestApp.CreateAsync();
         await Seed.ProductAndCustomerAsync(t);
         var more = t.Page<MoreViewModel>(PageId.More);
         Assert.Equal("مدير", more.AccountSub.Split(' ')[0]);
         Assert.Equal("مخزن الاختبار", more.ShopName);
-        t.Dialogs.ConfirmAnswer = false;
-        await more.LogoutCommand.ExecuteAsync(null);
-        Assert.Contains("لم يُرفع بعد", t.Dialogs.Confirms[0]);
-        Assert.False(t.LoggedOut);
-        t.Dialogs.ConfirmAnswer = true;
-        await more.LogoutCommand.ExecuteAsync(null);
-        Assert.True(t.LoggedOut);
+        // لا تسجيل خروج في التطبيق: الدخول مرة واحدة ويبقى
+        Assert.Null(typeof(MoreViewModel).GetProperty("LogoutCommand"));
     }
 
     [Fact]

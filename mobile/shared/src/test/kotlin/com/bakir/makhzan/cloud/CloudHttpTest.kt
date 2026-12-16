@@ -57,7 +57,7 @@ class CloudHttpTest {
     private val tokenJson = """{"access_token":"AT1","refresh_token":"RT1","expires_in":3600,"user":{"id":"u1","email":"smoke@users.makhzan.invalid"}}"""
     private val meJson = """
         {"server_time":"2026-12-03T10:00:00.000001+00:00","server_ms":1700000000000,
-         "user":{"id":"u1","email":"m@x","full_name":"باكر","phone":"","role":"manager","preset":"all","active":true,"permissions":[],"effective_permissions":["products.view","sales.view","finance.view"]},
+         "user":{"id":"u1","email":"m@x","full_name":"باكر","phone":"","role":"manager","preset":"all","active":true,"is_owner":true,"permissions":[],"effective_permissions":["products.view","sales.view","finance.view"]},
          "shop":{"id":"s1","name":"مخزن الماء","phone":"","address":"","currency_code":"IQD","currency_symbol":"د.ع","timezone":"Asia/Baghdad",
            "settings":{"reminders":{"enabled":true,"auto_send":false,"min_balance":1,"min_days":7,"repeat_every_days":7,"hour_local":9,"template":"مرحبا {name}"},"receipt":{"footer":"شكراً","show_balance":true}}},
          "config":{"schema_version":1,"min_client_version":"0.4.0"}}
@@ -126,6 +126,7 @@ class CloudHttpTest {
         assertEquals("PUBKEY", call.apiKey)
         assertEquals("{}", call.body)
         assertTrue(me.isManager)
+        assertEquals(true, me.isOwner)
         assertEquals("مخزن الماء", me.shopName)
         assertTrue(me.can("finance.view"))
         assertFalse(me.can("customers.view"))

@@ -24,3 +24,19 @@ public sealed class ProductCatalogTests
         Assert.Equal("", ProductCatalog.Suggestions.Single(s => s.Name == "كولا").PerPalletText);
     }
 }
+
+public sealed class OwnerAccessTests
+{
+    [Fact]
+    public void Only_the_owner_manages_users()
+    {
+        var owner = new Makhzan.Core.Cloud.MeInfo { Role = "manager", IsOwner = true };
+        var second = new Makhzan.Core.Cloud.MeInfo { Role = "manager", IsOwner = false };
+        var legacy = new Makhzan.Core.Cloud.MeInfo { Role = "manager" }; // خادم قديم بلا is_owner
+        var supervisor = new Makhzan.Core.Cloud.MeInfo { Role = "supervisor", IsOwner = true };
+        Assert.True(new Makhzan.Core.Cloud.Access(owner).CanManageUsers);
+        Assert.False(new Makhzan.Core.Cloud.Access(second).CanManageUsers);
+        Assert.True(new Makhzan.Core.Cloud.Access(legacy).CanManageUsers);
+        Assert.False(new Makhzan.Core.Cloud.Access(supervisor).CanManageUsers);
+    }
+}

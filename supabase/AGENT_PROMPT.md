@@ -28,7 +28,7 @@ BASE = `https://raw.githubusercontent.com/rad03i2/bakir/e7f23683a4e005fb287b5555
 | file | purpose | ~lines | last non-empty line |
 |---|---|---|---|
 | `BASE/setup_all.sql` | entire backend, one transaction, safe to re-run | 1866 | `notify pgrst, 'reload schema';` |
-| `BASE/tests/verify.sql` | 117 SQL checks, leaves no data | 760 | `select * from pg_temp.makhzan_verify() order by n;` |
+| `BASE/tests/verify.sql` | 122 SQL checks, leaves no data | 760 | `select * from pg_temp.makhzan_verify() order by n;` |
 | `BASE/tests/smoke.js` | end-to-end HTTP test (REST + Auth + Edge) | 449 | `})();` |
 | `BASE/maintenance/delete_smoke_shop.sql` | removes the smoke-test shop | 38 | ends with the `select … as smoke_auth_users_left;` query |
 | `BASE/functions/admin-users/index.ts` | Edge Function source | 251 | `});` |
@@ -109,8 +109,8 @@ select net.http_post(url := 'https://<REF>.supabase.co/functions/v1/send-reminde
 then, a few seconds later: `select id, status_code, left(content::text, 200) as body from net._http_response order by id desc limit 3;`
 Expected: `status_code = 200` and a body containing `"ok":true` and `"enabled":false`. Record it.
 
-## Step 8 — Run the 117-check verification
-New SQL query → load `BASE/tests/verify.sql` → Run. It creates temporary data inside a transaction and rolls everything back. The result grid's first row (`n = 0`) is the summary: expected **`117 نجح، 0 فشل`**. If anything failed, copy every row where `ok = f` (n, test, detail) into the report.
+## Step 8 — Run the 122-check verification
+New SQL query → load `BASE/tests/verify.sql` → Run. It creates temporary data inside a transaction and rolls everything back. The result grid's first row (`n = 0`) is the summary: expected **`122 نجح، 0 فشل`**. If anything failed, copy every row where `ok = f` (n, test, detail) into the report.
 
 ## Step 9 — End-to-end smoke test over real HTTP (uses a throw-away shop named "SMOKE TEST")
 1. Authentication → Users → Add user: email `makhzan.smoke@example.com` (if rejected, any syntactically valid address), password = a random 24-char string **you** generate and keep only in memory, tick "Auto Confirm User".

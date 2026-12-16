@@ -13,6 +13,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -130,7 +131,7 @@ class ScreensTest {
     private val noTransactions = TransactionsActions({}, {})
     private val noCustomers = CustomerActions({}, {}, {}, {}, {})
     private val noDetail = CustomerDetailActions({}, {}, {}, {}, {}, {}, {}, {}, {})
-    private val noMore = MoreActions({}, {}, {}, {}, {}, {}, {}, {}, {})
+    private val noMore = MoreActions({}, {}, {}, {}, {}, {}, {}, {})
 
     @Composable
     private fun Host(dark: Boolean = false, content: @Composable () -> Unit) = MakhzanTheme(dark = dark) {
@@ -371,15 +372,20 @@ class ScreensTest {
     }
 
     @Test
-    fun login_screen_shows_the_error() {
+    fun login_screen_shows_the_error_and_has_a_password_eye() {
         var attempted: Pair<String, String>? = null
         rule.setContent { Host { LoginScreen("اسم المستخدم أو كلمة المرور غير صحيحة", false, { a, b -> attempted = a to b }) } }
         rule.onNodeWithText("اسم المستخدم أو كلمة المرور غير صحيحة").assertIsDisplayed()
-        rule.onNodeWithText("اسم المستخدم أو البريد").performTextInput("ahmed")
+        rule.onNodeWithText("مخزن آفا").assertIsDisplayed()
+        rule.onNodeWithText("اسم المستخدم").performTextInput("ahmed")
         rule.onNodeWithText("كلمة المرور").performTextInput("secret123")
-        rule.onNodeWithText("تسجيل الدخول").performClick()
-        assert(attempted == "ahmed" to "secret123")
+        // مخفية بنقاط حتى تُضغط العين
+        rule.onNodeWithText("•••••••••").assertExists()
+        rule.onNodeWithTag("toggle-password").performClick()
+        rule.onAllNodesWithText("•••••••••").assertCountEquals(0)
         shot("login")
+        rule.onNodeWithText("دخول").performClick()
+        assert(attempted == "ahmed" to "secret123")
     }
 
     @Test

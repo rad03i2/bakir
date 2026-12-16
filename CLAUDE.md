@@ -33,11 +33,11 @@ dotnet test desktop/Makhzan.sln  # C# فقط (تشمل اختبارات الوا
 (cd mobile && ./gradlew :shared:test :app:testDebugUnitTest)   # Kotlin فقط
 python3 design/build-assets.py   # يعيد توليد الخط والأيقونات للتطبيقين (يحتاج npm مرة واحدة داخل design/؛ يعيد كتابة ملفات الخط بتغيّر ثنائي لا معنى له: ارجع عنه بـ git checkout إن لم تُغيّر الخط)
 python3 tools/gen-baseline-prof.py # بعد ./gradlew :app:assembleRelease: يعيد توليد mobile/app/src/main/baseline-prof.txt بقواعد صريحة لكل صفوف التطبيق (الأنماط العامة com/bakir/** لا تتوسع في AGP هذا)
-supabase/tests/run_local.sh      # الباكند: الهجرات مرتين + 117 فحص SQL + setup_all + الصيانة + اختبار دخاني على محاكي (PostgreSQL محلي + deno)
+supabase/tests/run_local.sh      # الباكند: الهجرات مرتين + 122 فحص SQL + setup_all + الصيانة + اختبار دخاني على محاكي (PostgreSQL محلي + deno)
 supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql بعد أي تعديل على migrations/
 ```
 متطلبات: .NET 10 SDK، JDK 17+، Android SDK (`ANDROID_HOME`، منصة 36 وbuild-tools 35)، node.
-الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.7.5؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
+الإصدار في مكانين يجب أن يتطابقا (الإصدار الحالي 0.8.0؛ «تحديث التطبيق» يقارنه بوسم أحدث Release على GitHub): `desktop/Directory.Build.props` (`Version`) و`mobile/app/build.gradle.kts` (`versionName` و`versionCode`).
 
 ## الإصدار والنشر (ليظهر «تحديث التطبيق» في التطبيقين)
 1. ارفع الرقم في مكانيه (ملف `desktop/Directory.Build.props` و`mobile/app/build.gradle.kts`) وحدّث `RELEASE_NOTES.md` (نص الإصدار الذي يظهر على GitHub) وشغّل `./scripts/test-all.sh`.
@@ -127,6 +127,10 @@ supabase/build_setup.sh          # يعيد توليد supabase/setup_all.sql ب
 - **أندرويد: صوت النقر** `tapSounds()` يتجاهل «الرفع» المُصطنع الناتج عن إلغاء اللمس بإيماءة النظام (حدث بلا `motionEvent` حقيقي).
 - **أندرويد: الإشعارات خارج التطبيق** (`BackgroundGuard.kt`): بلا FCM في المشروع، فالاعتماد على الخدمة الأمامية + `KeepAliveReceiver` (منبّه `setAndAllowWhileIdle` كل ~4 دقائق) + `PullJobService` (JobScheduler دورية 15 دقيقة، `setPersisted`) + `onTaskRemoved`/`MY_PACKAGE_REPLACED` لإعادة التشغيل + طلب استثناء توفير البطارية بعد الدخول (مرة) وحالته في «المزيد» + زر «التشغيل التلقائي» لشاشات الشركات المصنِّعة. الحد المعروف: بعض الأجهزة تقتل كل ذلك دون إذن المستخدم؛ الحل الكامل الوحيد دفع FCM (يحتاج مشروع Firebase وتعديل الباكند) ولم يُنفَّذ. **لم يُجرَّب على جهاز حقيقي.**
 - «خصم» أُزيل زراً من ملف الزبون في التطبيقين (نوع الدفعة `Discount` يبقى في البيانات والحسابات والكشف).
+
+## الدخول والمالك (0.8.0)
+- **الدخول إلزامي** (شاشة `LoginScreen.kt` ≡ `LoginView.axaml`: رأس تدرّج + «مخزن آفا» + حقلا اسم المستخدم وكلمة المرور + عين `RevealPassword`) ولا **تسجيل خروج** في التطبيقين (أُزيل الزر و`MoreViewModel.LogoutCommand` و`MakhzanViewModel.logout`)؛ انتهاء الجلسة/تعطيل الحساب يعيدان لشاشة الدخول كما كان.
+- **المالك (باكر)**: `MeInfo.IsOwner/isOwner` من `api_me` (`is_owner`، وnull لخادم قديم ⇒ كل مدير مالك). `Access.CanManageUsers = IsManager && (IsOwner ?? true)`. الخادم: `app.is_owner(profile)` = مدير و`created_by = id` (من أنشأه `bootstrap_first_manager`)؛ `api_list_users/api_list_devices` ودالة `admin-users` ترفض غير المالك (هجرة `20261215000001_owner.sql` + إعادة نشر الدالة؛ برومت `supabase/DEPLOY_OWNER_PROMPT.md`). تصفير الباكند وإنشاء باكر: `supabase/RESET_PROMPT.md`.
 
 ## قواعد البيانات
 - لا يُخزَّن أي رقم مشتق (المتوفر، الأرباح...): يُحسب من الحركات.

@@ -216,7 +216,7 @@ class InMemoryCloud {
             gate()
             val email = CloudConfig.loginEmail(user.login)
             if (users.containsKey(email)) throw CloudException(CloudErrorKind.Conflict, "exists")
-            val me = if (user.role == "manager") manager(email).copy(fullName = user.fullName) else supervisor(email, *user.permissions.toTypedArray()).copy(fullName = user.fullName)
+            val me = if (user.role == "manager") manager(email).copy(fullName = user.fullName, isOwner = false) else supervisor(email, *user.permissions.toTypedArray()).copy(fullName = user.fullName)
             users[email] = me
             logins[email] = user.password to true
             return CloudUser(id = me.userId, email = email, fullName = user.fullName, role = user.role, permissions = user.permissions, effectivePermissions = me.effectivePermissions)
@@ -252,7 +252,7 @@ class InMemoryCloud {
         )
 
         fun manager(email: String = "m@x", shop: String = "محل") =
-            MeInfo(userId = "u-$email", email = email, fullName = "مدير", role = "manager", shopId = "shop", shopName = shop, effectivePermissions = ALL_PERMS)
+            MeInfo(userId = "u-$email", email = email, fullName = "مدير", role = "manager", isOwner = true, shopId = "shop", shopName = shop, effectivePermissions = ALL_PERMS)
 
         fun supervisor(email: String, vararg perms: String) =
             MeInfo(userId = "u-$email", email = email, fullName = email, role = "supervisor", shopId = "shop", shopName = "محل", effectivePermissions = perms.toList())
