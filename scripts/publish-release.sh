@@ -25,7 +25,7 @@ api() { gh api "repos/$REPO_SLUG/$1" "${@:2}"; }
 if api "releases/tags/$TAG" >/dev/null 2>&1; then
   gh release upload "$TAG" "${EXISTING[@]}" --clobber          # إصدار موجود (ربما ناقص الملفات): نُكمله
 else
-  gh release create "$TAG" "${EXISTING[@]}" --prerelease --title "المخزن $VER" --notes "$NOTES" ${TARGET[@]+"${TARGET[@]}"}
+  gh release create "$TAG" "${EXISTING[@]}" --prerelease --title "مخزن ئاڤا $VER" --notes "$NOTES" ${TARGET[@]+"${TARGET[@]}"}
 fi
 
 NAMES=$(api "releases/tags/$TAG" --jq '.assets[].name')

@@ -397,7 +397,7 @@ class MakhzanViewModel(private val application: Application) {
     fun saveTransaction(form: TransactionForm, editing: Transaction?, onSaved: (Transaction) -> Unit = {}): TransactionFormResult {
         val m = model ?: return TransactionFormResult()
         if (editing == null && form.type == com.bakir.makhzan.core.model.TransactionType.Buy && form.truckId == null) return TransactionFormResult(errors = com.bakir.makhzan.presentation.TransactionFormErrors(product = "سجّل الوارد من التريلات"))
-        if (editing == null && form.type == com.bakir.makhzan.core.model.TransactionType.Sell && (form.customerId == null || m.state.value.customer(form.customerId) == null)) return TransactionFormResult(errors = com.bakir.makhzan.presentation.TransactionFormErrors(product = "اختر الزبون"))
+        if (editing == null && form.type == com.bakir.makhzan.core.model.TransactionType.Sell && (form.customerId?.let { m.state.value.customer(it) } == null)) return TransactionFormResult(errors = com.bakir.makhzan.presentation.TransactionFormErrors(product = "اختر الزبون"))
         val effective = if (editing == null && form.type == com.bakir.makhzan.core.model.TransactionType.Sell) form.copy(date = today) else form
         val r = TransactionFormLogic.validate(m.state.value, effective, editing, m.now(), ::newId) { m.nextReceiptNo() }
         r.transaction?.let { tx ->

@@ -12,6 +12,9 @@ import java.time.format.DateTimeFormatter
 interface SyncHost {
     val db: Database
 
+    /** لقطة محلية متّسقة مع علامات الرفع. لا ننفذ أي اتصال شبكي داخل القفل. */
+    fun <T> withLocalSnapshot(block: (Database) -> T): T = block(db)
+
     /** يطبّق تغييراً قادماً من الخادم (يحفظ ويُعلم الواجهات) بلا وسم السجلات للرفع. */
     suspend fun applyRemote(change: (Database) -> Database)
 
@@ -160,7 +163,6 @@ class SyncEngine(
             val res = cloud.push(host.db.deviceId, chunk)
             val rejected = res.rejected.associateBy { it.table + "/" + it.id }
             var progress = false
-            val db = host.db
             for (s in sent) {
                 val key = s.table + "/" + s.id
                 val rj = rejected[key]
@@ -177,10 +179,16 @@ class SyncEngine(
                     continue
                 }
                 // لا نمسح العلامة إن تعدّل السجل أثناء الرفع
-                if (currentStamp(db, s.table, s.id) != s.stamp) continue
-                state.clearDirty(s.table, s.id)
-                report.pushed++
-                progress = true
+                val acknowledged = host.withLocalSnapshot { db ->
+                    if (currentStamp(db, s.table, s.id) != s.stamp) false else {
+                        state.clearDirty(s.table, s.id)
+                        true
+                    }
+                }
+                if (acknowledged) {
+                    report.pushed++
+                    progress = true
+                }
             }
             synchronized(state.lock) { state.rejections = (state.rejections + report.rejected).takeLast(50).toMutableList() }
             store.save(state)
@@ -189,8 +197,7 @@ class SyncEngine(
     }
 
     private fun buildChunk(): Pair<Database, List<Sent>> {
-        val db = host.db
-        val dirty = state.snapshotDirty()
+        val (db, dirty) = host.withLocalSnapshot { it to state.snapshotDirty() }
         val sent = ArrayList<Sent>()
         var budget = options.pushChunk
         fun <T> take(table: String, rows: List<T>, id: (T) -> String, stamp: (T) -> Long): List<T> {

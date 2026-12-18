@@ -113,6 +113,7 @@ class AppModel(
     val state: StateFlow<AppState> = _state.asStateFlow()
 
     override val db: Database get() = _state.value.db
+    override fun <T> withLocalSnapshot(block: (Database) -> T): T = synchronized(lock) { block(db) }
     val report: InventoryReport get() = _state.value.report
     val access: Access get() = _state.value.access
     val me: MeInfo? get() = access.me
