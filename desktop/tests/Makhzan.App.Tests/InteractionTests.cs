@@ -141,8 +141,8 @@ public class InteractionTests
         using var h = await Harness.OpenAsync();
         h.Window.Height = 720;
         await Press(h, PhysicalKey.S, RawInputModifiers.Control);
-        Assert.IsType<TransactionEditorViewModel>(h.Main.Dialogs.Current);
-        var save = h.Window.GetVisualDescendants().OfType<Button>().First(x => x.Command == h.Main.Dialogs.Current!.SaveCommand && x.IsEffectivelyVisible);
+        var editor = Assert.IsType<TransactionEditorViewModel>(h.Main.Dialogs.Current);
+        var save = h.Window.GetVisualDescendants().OfType<Button>().First(x => x.Command == editor.SaveCommand && x.IsEffectivelyVisible);
         var bottom = save.TranslatePoint(new Point(0, save.Bounds.Height), h.Window);
         Assert.NotNull(bottom);
         Assert.True(bottom.Value.Y <= h.Window.Bounds.Height);

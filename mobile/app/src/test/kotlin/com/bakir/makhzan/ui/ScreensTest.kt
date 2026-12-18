@@ -190,7 +190,7 @@ class ScreensTest {
     @Test
     fun home_when_empty_offers_onboarding() {
         rule.setContent { Host { HomeScreen(AppState.of(Database.empty("t"), Access(manager)), today, noHome) } }
-        rule.onNodeWithText("ابدأ بإضافة منتجاتك").assertIsDisplayed()
+        rule.onNodeWithText("ابدأ بتسجيل تريلة").assertIsDisplayed()
         rule.onAllNodesWithText("تحميل بيانات تجريبية").assertCountEquals(0) // لا عرض تجريبي في الإصدار الجديد
         shot("home-empty")
     }
@@ -216,13 +216,14 @@ class ScreensTest {
 
     @Test
     fun inventory_search_and_quick_buttons() {
-        var bought: String? = null
-        rule.setContent { Host { InventoryScreen(demo, InventoryActions({ bought = it }, {}, {}, {})) } }
+        var sold: String? = null
+        rule.setContent { Host { InventoryScreen(demo, InventoryActions({}, { sold = it }, {}, {})) } }
         rule.onNodeWithText("ابحث عن منتج…").performTextInput("كولا")
         rule.onAllNodesWithText("كولا").assertCountEquals(2) // حقل البحث + بطاقة المنتج
         rule.onAllNodesWithText("بطل 420ml").assertCountEquals(0)
-        rule.onNodeWithText("شراء").performClick()
-        assert(bought == demo.db.products.single { it.name == "كولا" }.id)
+        rule.onAllNodesWithText("شراء", substring = false).assertCountEquals(0)
+        rule.onNodeWithText("بيع").performClick()
+        assert(sold == demo.db.products.single { it.name == "كولا" }.id)
     }
 
     @Test
@@ -376,7 +377,7 @@ class ScreensTest {
         var attempted: Pair<String, String>? = null
         rule.setContent { Host { LoginScreen("اسم المستخدم أو كلمة المرور غير صحيحة", false, { a, b -> attempted = a to b }) } }
         rule.onNodeWithText("اسم المستخدم أو كلمة المرور غير صحيحة").assertIsDisplayed()
-        rule.onNodeWithText("مخزن آفا").assertIsDisplayed()
+        rule.onNodeWithText("مخزن ئاڤا").assertIsDisplayed()
         rule.onNodeWithText("اسم المستخدم").performTextInput("ahmed")
         rule.onNodeWithText("كلمة المرور").performTextInput("secret123")
         // مخفية بنقاط حتى تُضغط العين
