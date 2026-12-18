@@ -77,7 +77,7 @@ public class InventoryTests
         var ed = Assert.IsType<TransactionEditorViewModel>(t.Dialogs.LastEditor);
         Assert.False(ed.IsBuy);
         Assert.Equal("كاسة الاين", ed.SelectedProduct?.Name);
-        Assert.Equal("1750", ed.PriceText); // آخر سعر بيع
+        Assert.Equal(Numbers.Plain(ed.SelectedProduct!.SellPrice), ed.PriceText); // السعر المحدد للمنتج
         Assert.Equal("المتوفر حالياً: 325 قطعة", ed.AvailableText);
     }
 }
@@ -87,7 +87,7 @@ public class TransactionEditorTests
     private static async Task<(TestApp T, Product P)> Setup()
     {
         var t = await TestApp.CreateAsync();
-        await t.App.CommitAsync(db => db with { Products = [new Product { Id = "a", Name = "بطل", BuyPrice = 800, SellPrice = 900, Unit = "قطعة", UpdatedAt = 1 }] });
+        await t.App.CommitAsync(db => db with { Products = [new Product { Id = "a", Name = "بطل", BuyPrice = 800, SellPrice = 900, Unit = "قطعة", UpdatedAt = 1 }], Customers = [new Customer { Id = "c", Name = "زبون" }] });
         return (t, t.App.Db.Products[0]);
     }
 
@@ -101,7 +101,7 @@ public class TransactionEditorTests
         await flows.NewTransactionAsync(TransactionType.Buy, "a");
         Assert.Equal("تم تسجيل الشراء", t.Notes.Last);
 
-        t.Dialogs.Script = e => { var x = (TransactionEditorViewModel)e; Assert.Equal("900", x.PriceText); x.QtyText = "40"; return true; };
+        t.Dialogs.Script = e => { var x = (TransactionEditorViewModel)e; Assert.Equal("900", x.PriceText); x.SelectedCustomer = x.Customers.Single(c => c.Id == "c"); x.SaleCash = true; x.QtyText = "40"; return true; };
         await flows.NewTransactionAsync(TransactionType.Sell, "a");
         Assert.Equal("تم تسجيل البيع", t.Notes.Last);
 
@@ -120,7 +120,7 @@ public class TransactionEditorTests
         var saves = t.Store.SaveCount;
         var flows = t.Flows;
         TransactionEditorViewModel? ed = null;
-        t.Dialogs.Script = e => { ed = (TransactionEditorViewModel)e; ed.QtyText = "11"; return true; };
+        t.Dialogs.Script = e => { ed = (TransactionEditorViewModel)e; ed.SelectedCustomer = ed.Customers.Single(c => c.Id == "c"); ed.SaleCash = true; ed.QtyText = "11"; return true; };
         await flows.NewTransactionAsync(TransactionType.Sell, "a");
 
         Assert.NotNull(ed);
@@ -181,14 +181,14 @@ public class TransactionEditorTests
     }
 
     [Fact]
-    public async Task No_products_redirects_to_adding_one()
+    public async Task No_products_directs_user_to_truck_intake()
     {
         var t = await TestApp.CreateAsync();
         var flows = t.Flows;
         t.Dialogs.Script = _ => false;
         await flows.NewTransactionAsync(TransactionType.Buy);
-        Assert.IsType<ProductEditorViewModel>(t.Dialogs.LastEditor);
-        Assert.Contains(t.Notes.Messages, m => m.Message == "أضف منتجاً أولاً" && m.IsError);
+        Assert.Null(t.Dialogs.LastEditor);
+        Assert.Contains(t.Notes.Messages, m => m.Message == "أضف البضاعة من التريلات أولاً" && m.IsError);
     }
 }
 
@@ -342,7 +342,7 @@ public class MoreAndModelTests
         t.Shell.GoTo(PageId.Products);
         Assert.IsType<ProductsViewModel>(t.Shell.CurrentPage);
         Assert.Equal("المنتجات", t.Shell.PageTitle);
-        await t.Shell.NewBuyCommand.ExecuteAsync(null); // لا منتجات: يحوّل لإضافة منتج
-        Assert.IsType<ProductEditorViewModel>(t.Dialogs.LastEditor);
+        await t.Shell.NewSellCommand.ExecuteAsync(null); // لا منتجات: الوارد من التريلات
+        Assert.Null(t.Dialogs.LastEditor);
     }
 }

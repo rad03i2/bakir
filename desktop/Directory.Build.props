@@ -5,9 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>0.8.0</Version>
+    <Version>0.9.0</Version>
     <Authors>Makhzan</Authors>
-    <Product>المخزن</Product>
+    <Product>مخزن ئاڤا</Product>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
   </PropertyGroup>
 </Project>

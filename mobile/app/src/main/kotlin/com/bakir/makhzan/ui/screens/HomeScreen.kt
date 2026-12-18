@@ -102,10 +102,10 @@ fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier
         if (!data.hasProducts) {
             item {
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                    EmptyState(Ph.PackageFill, "ابدأ بإضافة منتجاتك", "أضف المنتجات التي تتاجر بها ثم سجّل التريلات الواصلة وعمليات البيع، وسيحسب التطبيق المتوفر والديون والأرباح تلقائياً.") {
-                        if (state.access.canCreateProducts) {
-                            Button(onClick = actions.onNewProduct, shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
-                                Ic(Ph.Plus, size = 18.dp, tint = Color.White); Spacer(Modifier.width(8.dp)); Text("إضافة منتج", fontWeight = FontWeight.SemiBold)
+                    EmptyState(Ph.PackageFill, "ابدأ بتسجيل تريلة", "سجّل التريلة الواصلة ومنتجاتها، وسيحسب التطبيق المتوفر والديون والأرباح تلقائياً.") {
+                        if (state.access.canCreateTrucks) {
+                            Button(onClick = actions.onNewTruck, shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
+                                Ic(Ph.Plus, size = 18.dp, tint = Color.White); Spacer(Modifier.width(8.dp)); Text("تريلة جديدة", fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -214,9 +214,8 @@ private fun QuickActions(state: AppState, actions: HomeActions, modifier: Modifi
     val items = buildList {
         if (a.canViewTrucks) add(Triple("التريلات", Ph.TruckTrailer, actions.onSeeTrucks) to (c.purchase to c.purchaseSoft))
         if (a.canSell) add(Triple("بيع", Ph.HandCoins, actions.onSell) to (c.sale to c.saleSoft))
-        if (a.canBuy) add(Triple("شراء", Ph.ShoppingCart, actions.onBuy) to (c.purchase to c.purchaseSoft))
         if (a.canCreatePayments && a.canViewCustomers) add(Triple("تسديد", Ph.Receipt, actions.onPayment) to (c.brand to c.brandSoft))
-        if (a.canCreateProducts) add(Triple("منتج جديد", Ph.Package, actions.onNewProduct) to (c.warn to c.warnSoft))
+        if (a.canCreateCustomers) add(Triple("زبون جديد", Ph.UserPlus, actions.onNewProduct) to (c.warn to c.warnSoft))
     }.take(4)
     if (items.isEmpty()) return
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

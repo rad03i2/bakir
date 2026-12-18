@@ -277,7 +277,7 @@ fun CustomerDetailScreen(state: AppState, customerId: String, actions: CustomerD
             Column(Modifier.padding(horizontal = HPad).padding(bottom = gap), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (acc.canCreatePayments) ActionTile("تسجيل تسديد", Ph.HandCoins, c.sale, c.saleSoft, actions.onPay, Modifier.weight(1f))
-                    if (acc.canSell) ActionTile("بيع بالآجل", Ph.ShoppingCart, c.purchase, c.purchaseSoft, actions.onSell, Modifier.weight(1f))
+                    if (acc.canSell) ActionTile("بيع", Ph.ShoppingCart, c.purchase, c.purchaseSoft, actions.onSell, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (d.canWhatsApp && acc.canSendReminders) ActionTile("تذكير واتساب", Ph.WhatsappLogo, c.sale, c.saleSoft, actions.onRemind, Modifier.weight(1f))

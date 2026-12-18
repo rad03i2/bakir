@@ -41,10 +41,10 @@ data class ReceiptCard(
 }
 
 object ReceiptBrand {
-    const val NAME = "مخزن آفا"
+    const val NAME = "مخزن ئاڤا"
 
-    /** اسم الواجهة: اسم المحل من الخادم، وإن كان الاسم الافتراضي العام («المخزن») أو فارغاً فالعلامة «مخزن آفا». */
-    fun name(shopName: String): String = shopName.trim().let { if (it.isEmpty() || it == "المخزن") NAME else it }
+    /** اسم الواجهة: اسم المحل من الخادم، وإن كان الاسم الافتراضي العام («المخزن») أو فارغاً فالعلامة «مخزن ئاڤا». */
+    fun name(shopName: String): String = NAME
 }
 
 object ReceiptCards {

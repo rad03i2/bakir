@@ -218,6 +218,8 @@ class SyncCoordinator(
             }
         } catch (e: IOException) {
             _ui.update { it.copy(status = SyncStatus.Error, error = "خطأ غير متوقع في المزامنة: ${e.message}") }
+        } catch (e: RuntimeException) {
+            _ui.update { it.copy(status = SyncStatus.Error, error = "تعذّرت المزامنة، ستتم إعادة المحاولة") }
         }
         return null
     }

@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:ed="using:Makhzan.Presentation.Editors"
+             x:Class="Makhzan.App.Views.TruckIntakeView" x:DataType="ed:TruckIntakeViewModel">
+    <Grid>
+        <Border Classes="scrim"/>
+        <Border Classes="dialog" Width="880" MaxHeight="780" Margin="16" Padding="24" VerticalAlignment="Stretch">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="h2" Text="{Binding Title}"/>
+                        <TextBlock Classes="caption" Text="{Binding Subtitle}"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="mk icon" Command="{Binding CancelCommand}"><c:PhIcon Kind="x" Size="18"/></Button>
+                </Grid>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12">
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="ed:IntakeRowViewModel">
+                                    <Border Classes="tile" Padding="14">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="10">
+                                                <StackPanel>
+                                                    <TextBlock Classes="label" Text="اسم المنتج"/>
+                                                    <TextBox Classes="field" Text="{Binding Name}" Watermark="اكتب اسم المنتج"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="label" Text="أو اختر منتجاً محفوظاً / مقترحاً"/>
+                                                    <ComboBox Classes="field" ItemsSource="{Binding Suggestions}" SelectedItem="{Binding SelectedSuggestion}" PlaceholderText="اختيار سريع"/>
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Classes="mk icon dangerIcon" Command="{Binding RemoveCommand}" VerticalAlignment="Bottom"><c:PhIcon Kind="trash" Size="20"/></Button>
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
+                                                <StackPanel><TextBlock Classes="label" Text="الكمية الواردة"/><TextBox Classes="field" Text="{Binding Quantity}" FlowDirection="LeftToRight" Watermark="0" MaxLength="16"/></StackPanel>
+                                                <StackPanel Grid.Column="1" IsVisible="{Binding ShowFinance}"><TextBlock Classes="label" Text="سعر الشراء"/><TextBox Classes="field" Text="{Binding BuyPrice}" FlowDirection="LeftToRight" Watermark="0" MaxLength="16"/></StackPanel>
+                                                <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="سعر البيع"/><TextBox Classes="field" Text="{Binding SellPrice}" FlowDirection="LeftToRight" Watermark="0" MaxLength="16"/></StackPanel>
+                                                <StackPanel Grid.Column="3"><TextBlock Classes="label" Text="قطع / باليتة"/><TextBox Classes="field" Text="{Binding PerPallet}" FlowDirection="LeftToRight" Watermark="اختياري" MaxLength="16"/></StackPanel>
+                                            </Grid>
+                                            <TextBlock Classes="caption" Text="{Binding Summary}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Classes="mk outline" Command="{Binding AddRowCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"><StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="إضافة حقل منتج آخر"/></StackPanel></Button>
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="2" Spacing="10">
+                    <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap"/>
+                    <Border Background="{DynamicResource BrandSoft}" CornerRadius="14" Padding="14"><TextBlock Text="{Binding Totals}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource OnBrandSoft}"/></Border>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <Button Classes="mk primary" Command="{Binding SaveCommand}" MinHeight="48" HorizontalAlignment="Stretch" Content="حفظ جميع المنتجات"/>
+                        <Button Grid.Column="1" Classes="mk tonal" Command="{Binding CancelCommand}" MinHeight="48" Content="لاحقاً"/>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

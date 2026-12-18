@@ -34,13 +34,13 @@ object BackgroundGuard {
     fun schedule(context: Context) {
         scheduleAlarm(context)
         val js = context.getSystemService(JobScheduler::class.java) ?: return
+        try {
         if (js.getPendingJob(JOB_ID) != null) return
         val job = JobInfo.Builder(JOB_ID, ComponentName(context, PullJobService::class.java))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
             .setPeriodic(JOB_EVERY_MS)
             .setPersisted(true)
             .build()
-        try {
             js.schedule(job)
         } catch (_: RuntimeException) {
             // ثانوي: يبقى المنبّه والخدمة
@@ -81,10 +81,12 @@ class KeepAliveReceiver : BroadcastReceiver() {
         SyncService.start(app)
         val pending = goAsync()
         val wl = app.getSystemService(PowerManager::class.java)?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "makhzan:keepalive")
-        wl?.acquire(30_000L)
+        try { wl?.acquire(30_000L) } catch (e: RuntimeException) { android.util.Log.w("Makhzan", "Wake lock unavailable", e) }
         thread(name = "makhzan-keepalive") {
             try {
                 BackgroundGuard.pullBlocking(app)
+            } catch (e: Exception) {
+                android.util.Log.w("Makhzan", "Background pull failed", e)
             } finally {
                 if (wl?.isHeld == true) wl.release()
                 pending.finish()
@@ -102,6 +104,8 @@ class PullJobService : JobService() {
                     SyncService.start(applicationContext)
                     BackgroundGuard.pullBlocking(applicationContext)
                 }
+            } catch (e: Exception) {
+                android.util.Log.w("Makhzan", "Scheduled pull failed", e)
             } finally {
                 jobFinished(params, false)
             }

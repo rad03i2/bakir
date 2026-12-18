@@ -71,7 +71,6 @@
                             </StackPanel>
                             <TextBlock Classes="soft" Text="{Binding Update.CurrentVersion, StringFormat='النسخة الحالية: {0}'}"/>
                             <TextBlock Text="{Binding Update.Message}" TextWrapping="Wrap" FontWeight="Medium" IsVisible="{Binding Update.Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                            <TextBlock Classes="caption" Text="{Binding Update.Notes}" TextWrapping="Wrap" MaxHeight="120" IsVisible="{Binding Update.IsAvailable}"/>
                             <ProgressBar Minimum="0" Maximum="1" Value="{Binding Update.Progress}" IsVisible="{Binding Update.IsDownloading}" Height="8"/>
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <Button Classes="mk outline" Command="{Binding Update.CheckCommand}">

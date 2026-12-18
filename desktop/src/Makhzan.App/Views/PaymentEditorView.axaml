@@ -14,14 +14,22 @@
     </UserControl.KeyBindings>
     <Grid>
         <Border Classes="scrim"/>
-        <Border Classes="dialog" Width="540" Padding="30">
-            <StackPanel Spacing="18">
+        <Border Classes="dialog" Width="540" MaxHeight="740" Margin="16" Padding="24" VerticalAlignment="Stretch">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                     <Border Classes="iconTile" Tag="sale"><c:PhIcon Kind="hand-coins" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                     <TextBlock Grid.Column="1" Classes="h2" Text="{Binding Title}" VerticalAlignment="Center"/>
                     <Button Grid.Column="2" Classes="mk icon" Command="{Binding CancelCommand}" ToolTip.Tip="إغلاق (Esc)"><c:PhIcon Kind="x" Size="18"/></Button>
                 </Grid>
 
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"><StackPanel Spacing="14">
+                <StackPanel IsVisible="{Binding CanChooseCustomer}">
+                    <TextBlock Classes="label" Text="اختر الزبون المسدّد"/>
+                    <ComboBox Classes="field" ItemsSource="{Binding Customers}" SelectedItem="{Binding Customer}" PlaceholderText="اختر الزبون">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="m:Customer"><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="error" Text="{Binding CustomerError}" IsVisible="{Binding CustomerError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
                 <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="16" Padding="4">
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="2">
                         <RadioButton Classes="seg sale" GroupName="pkind" IsChecked="{Binding IsPayment}"><TextBlock Text="تسديد"/></RadioButton>
@@ -48,7 +56,7 @@
                     <TextBlock Classes="caption" Text="{Binding BalanceAfterText}" Margin="4,6,0,0"/>
                 </StackPanel>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
-                    <StackPanel>
+                    <StackPanel IsVisible="{Binding IsEditing}">
                         <TextBlock Classes="label" Text="التاريخ"/>
                         <CalendarDatePicker Classes="field" SelectedDate="{Binding Date}"/>
                     </StackPanel>
@@ -66,13 +74,15 @@
                     <TextBox Classes="field" Text="{Binding Note}"/>
                 </StackPanel>
 
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,6,0,0">
+                <TextBlock Classes="caption" Text="{Binding AutomaticDate, StringFormat='التاريخ التلقائي: {0}'}" IsVisible="{Binding CanChooseCustomer}"/>
+                </StackPanel></ScrollViewer>
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,6,0,0">
                     <Button Classes="mk primary" Command="{Binding SaveCommand}" HorizontalAlignment="Stretch" MinHeight="50">
                         <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check" Size="19"/><TextBlock Text="حفظ"/></StackPanel>
                     </Button>
                     <Button Grid.Column="1" Classes="mk tonal" Command="{Binding CancelCommand}" MinHeight="50" Padding="26,0" Content="إلغاء"/>
                 </Grid>
-            </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

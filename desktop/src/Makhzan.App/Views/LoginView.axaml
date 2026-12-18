@@ -10,7 +10,7 @@
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Enter" Command="{Binding SignInCommand}"/>
     </UserControl.KeyBindings>
-    <!-- ≡ LoginScreen.kt في أندرويد: لوحة العلامة بتدرّج الهوية («مخزن آفا» وقطرة) + بطاقة دخول بحقلين وعين لإظهار كلمة المرور -->
+    <!-- ≡ LoginScreen.kt في أندرويد: لوحة العلامة بتدرّج الهوية («مخزن ئاڤا» وقطرة) + بطاقة دخول بحقلين وعين لإظهار كلمة المرور -->
     <Grid ColumnDefinitions="5*,6*" Background="{DynamicResource Bg}">
         <Border Background="{DynamicResource HeroBrush}" ClipToBounds="True">
             <Grid>
@@ -22,7 +22,7 @@
                     <Border Width="124" Height="124" CornerRadius="62" Background="White" HorizontalAlignment="Center" BoxShadow="0 14 36 0 #40000000">
                         <c:PhIcon Kind="drop-fill" Size="68" Foreground="#0F766E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
-                    <TextBlock Text="مخزن آفا" FontSize="46" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                    <TextBlock Text="مخزن ئاڤا" FontSize="46" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" Margin="0,10,0,0"/>
                     <TextBlock Text="توزيع المياه والمشروبات" FontSize="19" Foreground="#E0FFFFFF" HorizontalAlignment="Center"/>
                 </StackPanel>
             </Grid>

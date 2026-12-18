@@ -14,25 +14,24 @@
     </UserControl.KeyBindings>
     <Grid>
         <Border Classes="scrim"/>
-        <Border Classes="dialog" Width="580" Padding="30">
-            <StackPanel Spacing="18">
+        <Border Classes="dialog" Width="580" MaxHeight="780" Margin="16" Padding="24" VerticalAlignment="Stretch">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                     <Border Classes="iconTile" Tag="brand"><c:PhIcon Kind="arrows-left-right" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                     <TextBlock Grid.Column="1" Classes="h2" Text="{Binding Title}" VerticalAlignment="Center"/>
                     <Button Grid.Column="2" Classes="mk icon" Command="{Binding CancelCommand}" ToolTip.Tip="إغلاق (Esc)"><c:PhIcon Kind="x" Size="18"/></Button>
                 </Grid>
-                <ScrollViewer Classes="page" MaxHeight="620" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer Grid.Row="1" Classes="page" VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="18" Margin="0,0,0,2">
-                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="16" Padding="4" IsVisible="{Binding ShowTypeToggle}">
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
-                        <RadioButton Classes="seg purchase" GroupName="ttype" IsChecked="{Binding IsBuy}">
-                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="shopping-cart-fill" Size="18"/><TextBlock Text="شراء"/></StackPanel>
-                        </RadioButton>
-                        <RadioButton Grid.Column="1" Classes="seg sale" GroupName="ttype" IsChecked="{Binding IsSell}">
-                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="hand-coins-fill" Size="18"/><TextBlock Text="بيع"/></StackPanel>
-                        </RadioButton>
-                    </Grid>
-                </Border>
+                <StackPanel IsVisible="{Binding ShowCustomer}" Spacing="0">
+                    <TextBlock Classes="label" Text="الزبون"/>
+                    <ComboBox Classes="field" ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="ed:CustomerChoice"><TextBlock Text="{Binding Name}"/></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="error" Text="{Binding CustomerError}" IsVisible="{Binding CustomerError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
 
                 <StackPanel>
                     <TextBlock Classes="label" Text="المنتج"/>
@@ -76,14 +75,7 @@
                 </Grid>
 
 
-                <StackPanel IsVisible="{Binding ShowCustomer}" Spacing="0">
-                    <TextBlock Classes="label" Text="الزبون"/>
-                    <ComboBox Classes="field" ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="ed:CustomerChoice"><TextBlock Text="{Binding Name}"/></DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </StackPanel>
+
 
                 <StackPanel>
                     <TextBlock Classes="label" Text="ملاحظة (اختياري)"/>
@@ -100,7 +92,20 @@
                     </Grid>
                 </Border>
 
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" IsVisible="{Binding ShowPaid}">
+                <StackPanel IsVisible="{Binding StrictSale}" Spacing="8">
+                    <TextBlock Classes="label" Text="طريقة البيع"/>
+                    <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="16" Padding="4">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                            <RadioButton Classes="seg sale" GroupName="saleMode" IsChecked="{Binding SaleCash}" HorizontalAlignment="Stretch" Content="نقدي"/>
+                            <RadioButton Grid.Column="1" Classes="seg purchase" GroupName="saleMode" IsChecked="{Binding SaleDebt}" HorizontalAlignment="Stretch" Content="دين"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock Classes="error" Text="{Binding ModeError}" IsVisible="{Binding ModeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <TextBlock Classes="caption" Text="{Binding RemainingText, StringFormat='الدين المضاف: {0} د.ع'}"/>
+                    <TextBlock Classes="caption" Text="{Binding SaleDateText, StringFormat='التاريخ التلقائي: {0}'}"/>
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" IsVisible="{Binding ShowLegacyPaid}">
                     <StackPanel>
                         <TextBlock Classes="label" Text="المدفوع الآن"/>
                         <TextBox Classes="field" Classes.error="{Binding PaidError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding PaidText}" FlowDirection="LeftToRight" Watermark="0"/>
@@ -125,7 +130,7 @@
 
                     </StackPanel>
                 </ScrollViewer>
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                     <Button Classes="mk primary" Command="{Binding SaveCommand}" HorizontalAlignment="Stretch" MinHeight="50">
                         <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="check" Size="19"/><TextBlock Text="حفظ"/></StackPanel>
                     </Button>
@@ -134,7 +139,7 @@
                     </Button>
                     <Button Grid.Column="2" Classes="mk tonal" Command="{Binding CancelCommand}" MinHeight="50" Padding="26,0" Content="إلغاء"/>
                 </Grid>
-            </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

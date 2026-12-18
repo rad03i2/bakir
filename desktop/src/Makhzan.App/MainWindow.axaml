@@ -10,7 +10,7 @@
                 mc:Ignorable="d"
         x:Class="Makhzan.App.MainWindow"
         x:DataType="app:MainViewModel"
-        Title="المخزن" Width="1320" Height="820" MinWidth="1000" MinHeight="640"
+        Title="مخزن ئاڤا" Width="1320" Height="820" MinWidth="1000" MinHeight="640"
         FlowDirection="RightToLeft" WindowStartupLocation="CenterScreen"
         Icon="avares://Makhzan/Assets/logo.png"
         d:DesignWidth="1320" d:DesignHeight="820">
@@ -18,9 +18,8 @@
 
     <Window.KeyBindings>
         <!-- ملاحظة: الأرقام تُكتب D1..D5 (الصيغة "Ctrl+1" تُقرأ خطأً كرمز المفتاح رقم 1 = Cancel) -->
-        <KeyBinding Gesture="Ctrl+B" Command="{Binding Shell.NewBuyCommand}"/>
         <KeyBinding Gesture="Ctrl+S" Command="{Binding Shell.NewSellCommand}"/>
-        <KeyBinding Gesture="Ctrl+P" Command="{Binding Shell.NewProductCommand}"/>
+        <KeyBinding Gesture="Ctrl+P" Command="{Binding Shell.NewPaymentCommand}"/>
         <KeyBinding Gesture="Ctrl+T" Command="{Binding Shell.NewTruckCommand}"/>
         <KeyBinding Gesture="Ctrl+D1" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="1"/>
         <KeyBinding Gesture="Ctrl+D2" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="2"/>
@@ -40,6 +39,7 @@
         <DataTemplate DataType="ed:TransactionEditorViewModel"><v:TransactionEditorView/></DataTemplate>
         <DataTemplate DataType="ed:CustomerEditorViewModel"><v:CustomerEditorView/></DataTemplate>
         <DataTemplate DataType="ed:PaymentEditorViewModel"><v:PaymentEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:TruckIntakeViewModel"><v:TruckIntakeView/></DataTemplate>
         <DataTemplate DataType="ed:TruckEditorViewModel"><v:TruckEditorView/></DataTemplate>
         <DataTemplate DataType="ed:ReceiptViewModel"><v:ReceiptView/></DataTemplate>
         <DataTemplate DataType="ed:UserEditorViewModel"><v:UserEditorView/></DataTemplate>

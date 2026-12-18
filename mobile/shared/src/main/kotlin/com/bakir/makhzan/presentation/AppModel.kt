@@ -55,7 +55,7 @@ data class AppState(val db: Database, val report: InventoryReport, val access: A
     fun truck(id: String): Truck? = db.trucks.firstOrNull { it.id == id && !it.deleted }
     val activeCustomers: List<Customer> get() = db.customers.filter { !it.deleted }
     val me: MeInfo? get() = access.me
-    val shopName: String get() = db.settings.shopName
+    val shopName: String get() = ReceiptBrand.NAME
 
     fun accountOf(customerId: String): CustomerAccount =
         accounts[customerId] ?: CustomerAccount(customerId, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null, null, null, 0)

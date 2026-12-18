@@ -107,6 +107,8 @@ import com.bakir.makhzan.ui.sheets.ProductSheet
 import com.bakir.makhzan.ui.sheets.QuickAddSheet
 import com.bakir.makhzan.ui.sheets.TransactionSheet
 import com.bakir.makhzan.ui.sheets.TruckSheet
+import com.bakir.makhzan.ui.sheets.TruckIntakeSheet
+import com.bakir.makhzan.ui.sheets.QuickPaymentSheet
 import com.bakir.makhzan.ui.sheets.UserSheet
 import com.bakir.makhzan.ui.theme.MakhzanTheme
 import com.bakir.makhzan.ui.theme.Mk
@@ -120,6 +122,8 @@ private sealed interface Overlay {
     data class CustomerEditor(val editing: Customer?) : Overlay
     data class PaymentEditor(val customerId: String, val kind: PaymentKind, val editing: Payment?) : Overlay
     data class TruckEditor(val editing: Truck?) : Overlay
+    data class TruckIntake(val truck: Truck) : Overlay
+    data object QuickPayment : Overlay
     data class Message(val message: ComposedMessage, val existing: OutboundMessage? = null) : Overlay
     data class UserEditor(val editing: CloudUser?) : Overlay
     data class PasswordEditor(val user: CloudUser) : Overlay
@@ -279,7 +283,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         }
     }
 
-    BackHandler(enabled = overlay == null && pages.isNotEmpty()) { pages.removeAt(pages.lastIndex) }
+    BackHandler(enabled = overlay == null && pages.isNotEmpty()) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
     BackHandler(enabled = overlay == null && pages.isEmpty() && tab != Tab.Home) { tabName = Tab.Home.name }
 
     val tapCue = LocalTapCue.current
@@ -295,11 +299,11 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
 
     // ------------------------------------------------------------ عمليات مشتركة
     fun openTransaction(type: TransactionType, productId: String? = null, customerId: String? = null) {
-        if (!vm.allow(if (type == TransactionType.Buy) Perm.PURCHASES_CREATE else Perm.SALES_CREATE, if (type == TransactionType.Buy) "تسجيل الشراء" else "تسجيل البيع")) return
-        if (current.activeProducts.isEmpty()) {
-            vm.notify("أضف منتجاً أولاً", isError = true)
-            if (current.access.canCreateProducts) overlay = Overlay.ProductEditor(null)
-        } else overlay = Overlay.TransactionEditor(type, productId, null, customerId)
+        if (type == TransactionType.Buy) { if (vm.allow(Perm.TRUCKS_CREATE, "إضافة التريلات")) overlay = Overlay.TruckEditor(null); return }
+        if (!vm.allow(Perm.SALES_CREATE, "تسجيل البيع")) return
+        if (current.activeProducts.isEmpty()) { vm.notify("أضف البضاعة من التريلات أولاً", isError = true); return }
+        if (current.activeCustomers.isEmpty()) { vm.notify("أضف زبوناً أو تحقق من صلاحية عرض الزبائن", isError = true); return }
+        overlay = Overlay.TransactionEditor(TransactionType.Sell, productId, null, customerId)
     }
 
     fun editTransaction(tx: Transaction) {
@@ -327,8 +331,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
     }
 
     fun payFromHome() {
-        val first = current.activeCustomers.sortedByDescending { current.accountOf(it.id).balance }.firstOrNull { current.accountOf(it.id).balance.signum() > 0 }
-        if (first != null) overlay = Overlay.PaymentEditor(first.id, PaymentKind.Payment, null) else go(Tab.Customers)
+        if (vm.allow(Perm.PAYMENTS_CREATE, "تسجيل التسديدات")) overlay = Overlay.QuickPayment
     }
 
     fun newTruck() {
@@ -337,10 +340,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
 
     fun addTruckItem(t: Truck) {
         if (!vm.allow(Perm.TRUCKS_CREATE, "إضافة منتجات للتريلة")) return
-        if (current.activeProducts.isEmpty()) {
-            vm.notify("أضف منتجاً أولاً", isError = true)
-            if (current.access.canCreateProducts) overlay = Overlay.ProductEditor(null)
-        } else overlay = Overlay.TransactionEditor(TransactionType.Buy, null, null, truckId = t.id)
+        overlay = Overlay.TruckIntake(t)
     }
 
     fun showMessage(m: ComposedMessage?, existing: OutboundMessage? = null) {
@@ -351,20 +351,20 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         if (!vm.allow(Perm.CUSTOMERS_DELETE, "حذف الزبائن")) return
         val check = vm.checkDeleteCustomer(c)
         if (!check.allowed) vm.notify(check.blockedReason!!, isError = true)
-        else overlay = Overlay.Confirm("حذف الزبون «${c.name}»؟", "حذف", true) { vm.deleteCustomer(c); if (pages.lastOrNull() is Page.CustomerDetail) pages.removeAt(pages.lastIndex) }
+        else overlay = Overlay.Confirm("حذف الزبون «${c.name}»؟", "حذف", true) { vm.deleteCustomer(c); if (pages.lastOrNull() is Page.CustomerDetail) if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
     }
 
     fun askDeleteTruck(t: Truck) {
         if (!vm.allow(Perm.TRUCKS_DELETE, "حذف التريلات")) return
         val check = vm.checkDeleteTruck(t)
         if (!check.allowed) vm.notify(check.blockedReason!!, isError = true)
-        else overlay = Overlay.Confirm("حذف هذه التريلة؟", "حذف", true) { vm.deleteTruck(t); if (pages.lastOrNull() is Page.TruckDetail) pages.removeAt(pages.lastIndex) }
+        else overlay = Overlay.Confirm("حذف هذه التريلة؟", "حذف", true) { vm.deleteTruck(t); if (pages.lastOrNull() is Page.TruckDetail) if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
     }
 
     val home = remember {
         HomeActions(
             onBuy = { openTransaction(TransactionType.Buy) }, onSell = { openTransaction(TransactionType.Sell) },
-            onNewProduct = { if (vm.allow(Perm.PRODUCTS_CREATE, "إضافة المنتجات")) overlay = Overlay.ProductEditor(null) },
+            onNewProduct = { if (vm.allow(Perm.CUSTOMERS_CREATE, "إضافة الزبائن")) overlay = Overlay.CustomerEditor(null) },
             onNewTruck = { newTruck() }, onPayment = { payFromHome() },
             onOpenSettings = { go(Tab.More) }, onSeeTransactions = { pages.add(Page.Transactions) },
             onSeeCustomers = { go(Tab.Customers) }, onSeeTrucks = { pages.add(Page.Trucks) },
@@ -416,7 +416,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         InventoryActions(
                             onBuy = { openTransaction(TransactionType.Buy, it) }, onSell = { openTransaction(TransactionType.Sell, it) },
                             onEdit = { id -> if (vm.allow(Perm.PRODUCTS_EDIT, "تعديل المنتجات")) current.product(id)?.let { overlay = Overlay.ProductEditor(it) } },
-                            onNewProduct = { if (vm.allow(Perm.PRODUCTS_CREATE, "إضافة المنتجات")) overlay = Overlay.ProductEditor(null) },
+                            onNewProduct = { newTruck() },
                         ),
                         listState = inventoryList,
                     )
@@ -445,8 +445,8 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         ),
                         listState = moreList,
                     )
-                    Page.Transactions -> TransactionsScreen(state, vm.today, TransactionsActions(onEdit = { editTransaction(it) }, onBack = { pages.removeAt(pages.lastIndex) }))
-                    Page.Trucks -> TrucksScreen(state, TruckActions(onOpen = { pages.add(Page.TruckDetail(it)) }, onNew = { newTruck() }, onBack = { pages.removeAt(pages.lastIndex) }))
+                    Page.Transactions -> TransactionsScreen(state, vm.today, TransactionsActions(onEdit = { editTransaction(it) }, onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }))
+                    Page.Trucks -> TrucksScreen(state, TruckActions(onOpen = { pages.add(Page.TruckDetail(it)) }, onNew = { newTruck() }, onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }))
                     is Page.TruckDetail -> TruckDetailScreen(
                         state, target.id,
                         TruckDetailActions(
@@ -479,7 +479,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                     Page.Reminders -> RemindersScreen(
                         state,
                         RemindersActions(
-                            onBack = { pages.removeAt(pages.lastIndex) },
+                            onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
                             onSend = { r -> showMessage(ComposedMessage(OutboundMessage.REMINDER, "تذكير بالدين", r.message.body, r.message.phoneWa, r.message.customerId, null, null, r.message.balanceSnapshot), r.message) },
                             onSkip = { vm.skipReminder(it.message.id) },
                             onGenerate = vm::generateReminders,
@@ -489,7 +489,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                     Page.Users -> UsersScreen(
                         usersUi,
                         UsersActions(
-                            onBack = { pages.removeAt(pages.lastIndex) }, onNew = { overlay = Overlay.UserEditor(null) }, onRefresh = vm::loadUsers,
+                            onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }, onNew = { overlay = Overlay.UserEditor(null) }, onRefresh = vm::loadUsers,
                             onEdit = { overlay = Overlay.UserEditor(it.model) }, onPassword = { overlay = Overlay.PasswordEditor(it.model) },
                             onToggle = { u ->
                                 if (u.active) overlay = Overlay.Confirm("تعطيل «${u.name}»؟ لن يستطيع الدخول أو المزامنة.", "تعطيل", true) { vm.toggleUser(u.model, false) }
@@ -511,7 +511,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             onTruck = { newTruck() }, onBuy = { openTransaction(TransactionType.Buy) }, onSell = { openTransaction(TransactionType.Sell) },
             onPayment = { payFromHome() },
             onCustomer = { if (vm.allow(Perm.CUSTOMERS_CREATE, "إضافة الزبائن")) overlay = Overlay.CustomerEditor(null) },
-            onProduct = { if (vm.allow(Perm.PRODUCTS_CREATE, "إضافة المنتجات")) overlay = Overlay.ProductEditor(null) },
+            onProduct = { newTruck() },
             onDismiss = { overlay = null },
         )
         is Overlay.ProductEditor -> ProductSheet(
@@ -527,8 +527,8 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         is Overlay.TransactionEditor -> {
             val truck = o.truckId?.let { state.truck(it) }
             TransactionSheet(
-                title = if (truck != null) (if (o.editing == null) "إضافة منتج للتريلة" else "تعديل منتج") else if (o.editing == null) "حركة جديدة" else "تعديل حركة",
-                state = state, editing = o.editing,
+                title = if (truck != null) (if (o.editing == null) "إضافة منتج للتريلة" else "تعديل منتج") else if (o.editing == null) "تسجيل بيع" else "تعديل حركة",
+                state = state, editing = o.editing, strictSale = o.editing == null && o.type == TransactionType.Sell,
                 initial = o.editing?.let(TransactionFormLogic::fromTransaction) ?: TransactionFormLogic.newForm(state, o.type, o.productId, vm.today, o.customerId, truck),
                 onSave = { form, receipt ->
                     vm.saveTransaction(form, o.editing) { tx ->
@@ -578,10 +578,26 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             initial = o.editing?.let(TruckForm::from) ?: TruckForm.empty(vm.today),
             currency = state.currency, showFinance = acc.canSeeFinance,
             onSave = { form ->
-                vm.saveTruck(form, o.editing) { t -> if (o.editing == null) pages.add(Page.TruckDetail(t.id)) } // تفتح تفاصيلها لإضافة المنتجات فوراً
+                vm.saveTruck(form, o.editing) { t ->
+                    if (o.editing == null) {
+                        if (pages.lastOrNull() != Page.Trucks) pages.add(Page.Trucks)
+                        pages.add(Page.TruckDetail(t.id))
+                        overlay = Overlay.TruckIntake(t)
+                    }
+                }
             },
             onDismiss = { if (overlay is Overlay.TruckEditor) overlay = null },
             onDelete = o.editing?.let { t -> { askDeleteTruck(t) } },
+        )
+        is Overlay.TruckIntake -> TruckIntakeSheet(state, o.truck, onSave = { vm.saveIntake(o.truck.id, it) }, onDismiss = { if (overlay is Overlay.TruckIntake) overlay = null })
+        Overlay.QuickPayment -> QuickPaymentSheet(
+            state, vm.today,
+            onSave = { customer, form ->
+                vm.savePayment(form, customer.id, null) { p ->
+                    if (customer.phone.isNotBlank() && current.access.canSendReminders) vm.paymentReceipt(p)?.let { overlay = Overlay.Message(it) }
+                }
+            },
+            onDismiss = { if (overlay is Overlay.QuickPayment) overlay = null },
         )
         is Overlay.Message -> {
             val card = o.message.card

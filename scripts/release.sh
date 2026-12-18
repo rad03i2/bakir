@@ -24,7 +24,7 @@ mkdir -p build/vpk
 # (القناة win مطلوبة: الافتراضي على لينكس قناة linux فلا يجد ملفات ويندوز)
 vpk download github --repoUrl "$REPO" --channel win --outputDir build/vpk ${GH_TOKEN:+--token "$GH_TOKEN"} >/dev/null 2>&1 || echo "لا إصدار سابق على GitHub: حزمة كاملة فقط"
 vpk '[win]' pack --packId Makhzan --packVersion "$VER" --packDir build/publish-win --mainExe Makhzan.exe \
-  --runtime win-x64 --packTitle "المخزن" --icon desktop/src/Makhzan.App/Assets/icon.ico --outputDir build/vpk
+  --runtime win-x64 --packTitle "مخزن ئاڤا" --icon desktop/src/Makhzan.App/Assets/icon.ico --outputDir build/vpk
 
 rm -f releases/Makhzan-win-Setup.exe releases/*.nupkg releases/releases.win.json releases/RELEASES releases/assets.win.json
 cp build/vpk/Makhzan-win-Setup.exe build/vpk/*"$VER"*.nupkg releases/

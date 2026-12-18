@@ -290,5 +290,8 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
     private Task NewTruckAsync() => _flows.NewTruckAsync();
 
     [RelayCommand]
+    private Task NewPaymentAsync() => _flows.NewPaymentAsync();
+
+    [RelayCommand]
     private Task NewCustomerAsync() => _flows.NewCustomerAsync(openAfter: true);
 }

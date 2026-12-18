@@ -234,10 +234,12 @@ public class TrailerTests
         page.OpenById("A"); // تاريخ شرائها 11-26 وتاريخ دخولها 11-28
         t.Dialogs.Script = e =>
         {
-            var it = (TransactionEditorViewModel)e;
-            Assert.Equal(new DateTime(2026, 11, 26), it.Date);
-            it.QtyText = "10";
-            it.PriceText = "11";
+            var it = Assert.IsType<TruckIntakeViewModel>(e);
+            Assert.Contains("2026-11-26", it.Subtitle);
+            it.Rows[0].Name = "منتج اختبار";
+            it.Rows[0].Quantity = "10";
+            it.Rows[0].BuyPrice = "11";
+            it.Rows[0].SellPrice = "15";
             return true;
         };
         await page.Detail!.AddItemCommand.ExecuteAsync(null);

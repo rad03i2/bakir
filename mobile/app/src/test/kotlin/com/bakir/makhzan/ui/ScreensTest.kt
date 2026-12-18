@@ -576,7 +576,8 @@ class ScreensTest {
         rule.setContent { Host { QuickAddSheet(demo, {}, {}, {}, {}, {}, {}, {}) } }
         rule.onNodeWithText("تريلة جديدة").assertIsDisplayed()
         rule.onNodeWithText("تسجيل بيع").assertIsDisplayed()
-        rule.onNodeWithText("تسجيل شراء").assertIsDisplayed()
+        rule.onAllNodesWithText("تسجيل شراء").assertCountEquals(0)
+        rule.onNodeWithText("تسديد من زبون").assertIsDisplayed()
         shot("quick-add")
     }
 

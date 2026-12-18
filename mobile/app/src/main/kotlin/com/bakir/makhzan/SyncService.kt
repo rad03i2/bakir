@@ -15,10 +15,16 @@ import androidx.core.content.ContextCompat
 class SyncService : Service() {
     override fun onCreate() {
         super.onCreate()
-        ServiceCompat.startForeground(
-            this, 1, AndroidNotifier.serviceNotification(this),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
-        )
+        try {
+            ServiceCompat.startForeground(
+                this, 1, AndroidNotifier.serviceNotification(this),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            )
+        } catch (e: RuntimeException) {
+            android.util.Log.w("Makhzan", "Foreground service unavailable", e)
+            stopSelf()
+            return
+        }
         (application as MakhzanApplication).vm // يُنشئ المحرك إن كانت العملية قد بدأت من الخدمة (بعد إعادة التشغيل)
     }
 

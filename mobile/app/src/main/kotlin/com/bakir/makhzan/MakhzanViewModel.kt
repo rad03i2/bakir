@@ -31,6 +31,8 @@ import com.bakir.makhzan.core.storage.DataCorruptedException
 import com.bakir.makhzan.core.storage.FileDatabaseStore
 import com.bakir.makhzan.presentation.AppModel
 import com.bakir.makhzan.presentation.AppState
+import com.bakir.makhzan.presentation.IntakeLine
+import com.bakir.makhzan.presentation.TruckIntake
 import com.bakir.makhzan.presentation.ChangeNotifier
 import com.bakir.makhzan.presentation.ComposedMessage
 import com.bakir.makhzan.presentation.IncomingChanges
@@ -103,13 +105,17 @@ data class UsersUi(val items: List<UserItem> = emptyList(), val loading: Boolean
  */
 class MakhzanViewModel(private val application: Application) {
     /** نطاق التطبيق (لا الشاشة): تستمر المزامنة والإشعارات حتى لو أُغلقت الواجهة. */
-    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
+    private val errorHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        android.util.Log.e("Makhzan", "Unexpected background error", e)
+        notify("تعذّرت العملية، حاول مجدداً", isError = true)
+    }
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate + errorHandler)
 
     /**
      * نطاق المزامنة على مجرى الإدخال/الإخراج لا الرئيسي: الدمج وحساب المخزن وحفظ الملف (تسلسل JSON + fsync) بعد كل رفع أو سحب
      * كانت تجري على الخيط الرئيسي فتتقطّع الواجهة. المحرّك نفسه يُسلسل دوراته (قفل) فلا تداخل.
      */
-    private val syncScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private val syncScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO + errorHandler)
 
     private val _boot = MutableStateFlow<Boot>(Boot.Loading)
     val boot: StateFlow<Boot> = _boot.asStateFlow()
@@ -140,8 +146,8 @@ class MakhzanViewModel(private val application: Application) {
     private val syncStore = FileSyncStateStore(dir)
     val updates = UpdateController(AndroidUpdateService(application, transport))
 
-    private var model: AppModel? = null
-    private var coordinator: SyncCoordinator? = null
+    @Volatile private var model: AppModel? = null
+    @Volatile private var coordinator: SyncCoordinator? = null
 
     /** التحديث اليدوي (سحب الشاشة للأسفل): مزامنة واحدة مع مؤشر ونتيجة. المزامنة اللحظية تبقى تلقائية؛ هذا للضرورة فقط. */
     val refresh = RefreshController(scope) {
@@ -178,6 +184,10 @@ class MakhzanViewModel(private val application: Application) {
                 m.state.collectLatest { s -> _state.value = withContext(Dispatchers.Default) { s.warmed() } }
             } catch (e: DataCorruptedException) {
                 _boot.value = Boot.Failed(e.path)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) {
+                android.util.Log.e("Makhzan", "Startup", e)
+                _boot.value = Boot.Failed(dataPath)
             }
         }
     }
@@ -299,7 +309,7 @@ class MakhzanViewModel(private val application: Application) {
         val st = model?.state?.value ?: return
         for (n in ChangeNotifier.describe(st, i.changes, i.by)) {
             // الإشعار يظهر في كل الحالات: إشعار نظام (حتى والتطبيق مفتوح) + رسالة داخل التطبيق إن كان ظاهراً
-            AndroidNotifier.change(application, n.title, n.body, n.target)
+            try { AndroidNotifier.change(application, n.title, n.body, n.target) } catch (e: RuntimeException) { android.util.Log.w("Makhzan", "Notification failed", e) }
             if (AppForeground.visible) notify(n.oneLine, cue = SoundCue.Notify)
         }
     }
@@ -307,6 +317,7 @@ class MakhzanViewModel(private val application: Application) {
     /** الجلسة انتهت (نبقي البيانات والتعديلات المعلّقة)، أو عُطِّل الحساب (تُمسح البيانات). */
     private fun onAuthLost(e: CloudException) {
         coordinator?.stop()
+        coordinator = null
         scope.launch(Dispatchers.IO) {
             SyncService.stop(application)
             BackgroundGuard.cancel(application)
@@ -331,16 +342,22 @@ class MakhzanViewModel(private val application: Application) {
     // ------------------------------------------------------------ عام
     private fun commit(change: (Database) -> Database) {
         val m = model ?: return
-        scope.launch(Dispatchers.IO) { m.commit(change)?.let { notify(it, isError = true) } }
+        scope.launch(Dispatchers.IO) {
+            try { m.commit(change)?.let { notify(it, isError = true) } }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { android.util.Log.e("Makhzan", "Local commit", e); notify("تعذّر حفظ البيانات", isError = true) }
+        }
     }
 
     /** يحفظ ثم ينفّذ [after] على المجرى الرئيسي (بعد أن صارت الحالة محدَّثة: لعرض وصل برصيد صحيح). */
     private fun commitThen(change: (Database) -> Database, after: () -> Unit) {
         val m = model ?: return
         scope.launch {
-            val err = withContext(Dispatchers.IO) { m.commit(change) }
-            err?.let { notify(it, isError = true) }
-            after()
+            try {
+                val err = withContext(Dispatchers.IO) { m.commit(change) }
+                if (err != null) notify(err, isError = true) else after()
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { android.util.Log.e("Makhzan", "Local commit", e); notify("تعذّر حفظ البيانات", isError = true) }
         }
     }
 
@@ -379,7 +396,10 @@ class MakhzanViewModel(private val application: Application) {
     /** يُرجع النتيجة، ويُرجع الحركة المحفوظة عبر [onSaved] (لعرض الوصل). */
     fun saveTransaction(form: TransactionForm, editing: Transaction?, onSaved: (Transaction) -> Unit = {}): TransactionFormResult {
         val m = model ?: return TransactionFormResult()
-        val r = TransactionFormLogic.validate(m.state.value, form, editing, m.now(), ::newId) { m.nextReceiptNo() }
+        if (editing == null && form.type == com.bakir.makhzan.core.model.TransactionType.Buy && form.truckId == null) return TransactionFormResult(errors = com.bakir.makhzan.presentation.TransactionFormErrors(product = "سجّل الوارد من التريلات"))
+        if (editing == null && form.type == com.bakir.makhzan.core.model.TransactionType.Sell && (form.customerId == null || m.state.value.customer(form.customerId) == null)) return TransactionFormResult(errors = com.bakir.makhzan.presentation.TransactionFormErrors(product = "اختر الزبون"))
+        val effective = if (editing == null && form.type == com.bakir.makhzan.core.model.TransactionType.Sell) form.copy(date = today) else form
+        val r = TransactionFormLogic.validate(m.state.value, effective, editing, m.now(), ::newId) { m.nextReceiptNo() }
         r.transaction?.let { tx ->
             commitThen({ TransactionFormLogic.save(it, tx) }) { onSaved(tx) }
             notify(
@@ -424,7 +444,7 @@ class MakhzanViewModel(private val application: Application) {
 
     fun savePayment(form: PaymentForm, customerId: String, editing: Payment?, onSaved: (Payment) -> Unit = {}): PaymentFormResult {
         val m = model ?: return PaymentFormResult()
-        val r = PaymentFormLogic.validate(form, customerId, editing, m.now(), ::newId) { m.nextReceiptNo() }
+        val r = PaymentFormLogic.validate(if (editing == null) form.copy(date = today) else form, customerId, editing, m.now(), ::newId) { m.nextReceiptNo() }
         r.payment?.let { p ->
             commitThen({ PaymentFormLogic.save(it, p) }) { onSaved(p) }
             notify(
@@ -450,6 +470,24 @@ class MakhzanViewModel(private val application: Application) {
             notify(if (editing == null) "تمت إضافة التريلة — أضف منتجاتها الآن" else "تم تحديث التريلة", cue = if (editing == null) SoundCue.Add else null)
         }
         return r
+    }
+
+    suspend fun saveIntake(truckId: String, lines: List<IntakeLine>): String? {
+        val m = model ?: return "البيانات غير جاهزة"
+        return try {
+            var validation: String? = null
+            val error = withContext(Dispatchers.IO) {
+                m.commit { db ->
+                    val result = TruckIntake.apply(db, m.access, truckId, lines, { m.now() }, ::newId)
+                    validation = result.error
+                    result.database ?: db
+                }
+            }
+            val failure = validation ?: error
+            if (failure == null) notify("حُفظت المنتجات وزاد المخزون", cue = SoundCue.Add)
+            failure
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { android.util.Log.e("Makhzan", "Truck intake", e); "تعذّر حفظ المنتجات" }
     }
 
     /** إنهاء التريلة يدوياً (تاريخ انتهاء = اليوم) أو إلغاء الانتهاء اليدوي. */

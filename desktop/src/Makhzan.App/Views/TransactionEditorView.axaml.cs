@@ -9,6 +9,6 @@ public partial class TransactionEditorView : UserControl
     {
         InitializeComponent();
         // المنتج غالباً مختار مسبقاً: ابدأ بالكمية مباشرة
-        AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(() => QtyBox.Focus(), DispatcherPriority.Input);
+        AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(() => ProductBox.Focus(), DispatcherPriority.Input);
     }
 }

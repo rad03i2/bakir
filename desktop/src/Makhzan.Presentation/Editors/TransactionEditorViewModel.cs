@@ -19,6 +19,26 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     private readonly Truck? _truck;
     private readonly bool _initializing = true;
     private bool _syncingPaid;
+    private readonly bool _strictSale;
+    private bool? _saleDebt;
+    [ObservableProperty] private string? _customerError;
+    [ObservableProperty] private string? _modeError;
+    public bool StrictSale => _strictSale;
+    public string SaleDateText => Display.Date(_app.Clock.Today);
+    public bool SaleCash { get => _saleDebt == false; set { if (value) SetSaleMode(false); } }
+    public bool SaleDebt { get => _saleDebt == true; set { if (value) SetSaleMode(true); } }
+    public bool ShowLegacyPaid => ShowPaid && !StrictSale;
+    private void SetSaleMode(bool debt)
+    {
+        _saleDebt = debt;
+        ModeError = null;
+        PaidAuto = !debt;
+        _syncingPaid = true;
+        PaidText = debt ? "0" : "";
+        _syncingPaid = false;
+        OnPropertyChanged(nameof(SaleCash)); OnPropertyChanged(nameof(SaleDebt));
+        Refresh();
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSell), nameof(PartyLabel), nameof(ShowCustomer), nameof(ShowPaid), nameof(ShowPrice))]
@@ -76,13 +96,14 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     [ObservableProperty]
     private string? _paidError;
 
-    public TransactionEditorViewModel(AppModel app, TransactionType type, string? productId, Transaction? editing, string? customerId = null, Truck? truck = null)
+    public TransactionEditorViewModel(AppModel app, TransactionType type, string? productId, Transaction? editing, string? customerId = null, Truck? truck = null, bool strictSale = false)
     {
         _app = app;
         _editing = editing;
         _truck = truck;
+        _strictSale = strictSale && editing is null && type == TransactionType.Sell;
         Products = app.ActiveProducts;
-        Customers = [new CustomerChoice(null, "زبون نقدي (بلا حساب)"), .. app.ActiveCustomers.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Select(c => new CustomerChoice(c.Id, c.Name))];
+        Customers = [new CustomerChoice(null, _strictSale ? "اختر الزبون" : "زبون نقدي (بلا حساب)"), .. app.ActiveCustomers.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Select(c => new CustomerChoice(c.Id, c.Name))];
         var cid = editing?.CustomerId ?? customerId;
         _selectedCustomer = Customers.FirstOrDefault(c => c.Id == cid) ?? Customers[0];
         _isBuy = truck is not null || type == TransactionType.Buy;
@@ -126,7 +147,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
 
     public override string Title => _truck is not null
         ? (_editing is null ? "إضافة منتج للتريلة" : "تعديل منتج")
-        : _editing is null ? "حركة جديدة" : "تعديل حركة";
+        : _editing is null ? (IsBuy ? "تسجيل وارد" : "تسجيل بيع") : "تعديل حركة";
 
     public string Currency => _app.Currency;
 
@@ -139,7 +160,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     public string PartyLabel => IsBuy ? "المورد (اختياري)" : "الزبون (اختياري)";
 
     /// <summary>الزبائن المسجَّلون: في البيع فقط ولمن يملك عرض الزبائن.</summary>
-    public bool ShowCustomer => !IsBuy && _app.Access.CanViewCustomers && Customers.Count > 1;
+    public bool ShowCustomer => !IsBuy && (StrictSale || (_app.Access.CanViewCustomers && Customers.Count > 1));
 
     public bool ShowPaid => ShowCustomer && SelectedCustomer.Id is not null;
 
@@ -148,9 +169,9 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     /// <summary>سعر الشراء يُدخَل لمن يملك finance.view فقط (غيره يسجّل الكمية بسعر صفر).</summary>
     public bool ShowPrice => !IsBuy || _app.Access.CanSeeFinance;
 
-    public bool ShowTypeToggle => _truck is null && _app.Access.CanSell && _app.Access.CanBuy;
+    public bool ShowTypeToggle => false;
 
-    public bool ShowDateParty => _truck is null;
+    public bool ShowDateParty => _truck is null && !StrictSale;
 
     public bool CanSaveAndReceipt => ShowPaid;
 
@@ -169,7 +190,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
         Refresh();
     }
 
-    partial void OnSelectedCustomerChanged(CustomerChoice value) => Refresh();
+    partial void OnSelectedCustomerChanged(CustomerChoice value) { CustomerError = null; OnPropertyChanged(nameof(ShowLegacyPaid)); OnPropertyChanged(nameof(CanSaveAndReceipt)); Refresh(); }
 
     partial void OnQtyTextChanged(string value)
     {
@@ -205,7 +226,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     }
 
     private decimal DefaultPrice(Product p) =>
-        _app.Access.CanSeeFinance || !IsBuy ? Ledger.LastPrice(_app.Db, p.Id, Type) ?? (IsBuy ? p.BuyPrice : p.SellPrice) : 0;
+        _app.Access.CanSeeFinance || !IsBuy ? (IsBuy ? (Ledger.LastPrice(_app.Db, p.Id, Type) ?? p.BuyPrice) : p.SellPrice) : 0;
 
     private static string Opt(decimal v) => v == 0 ? "" : Numbers.Plain(v);
 
@@ -235,7 +256,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
             _syncingPaid = false;
         }
 
-        var paid = PaidAuto ? total : Numbers.Parse(PaidText);
+        var paid = StrictSale ? (_saleDebt == true ? 0m : total) : PaidAuto ? total : Numbers.Parse(PaidText);
         RemainingText = ShowPaid ? Display.Num(Math.Max(0, total - paid)) : "";
         CreditWarning = null;
         if (ShowPaid && SelectedCustomer.Id is { } cid && _app.FindCustomer(cid) is { CreditLimit: > 0 } c)
@@ -261,7 +282,17 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
 
     protected override async Task<bool> TrySaveAsync()
     {
-        ProductError = QtyError = PriceError = PaidError = null;
+        ProductError = QtyError = PriceError = PaidError = CustomerError = ModeError = null;
+        if (StrictSale && (SelectedCustomer.Id is null || _app.FindCustomer(SelectedCustomer.Id) is null))
+        {
+            CustomerError = "اختر الزبون المسجّل";
+            return false;
+        }
+        if (StrictSale && _saleDebt is null)
+        {
+            ModeError = "حدد نقدي أو دين";
+            return false;
+        }
         if (SelectedProduct is null)
         {
             ProductError = "اختر المنتج";
@@ -270,13 +301,13 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
 
         var qty = Numbers.Parse(QtyText);
         var price = ShowPrice ? Numbers.Parse(PriceText) : 0;
-        if (qty <= 0)
+        if (qty <= 0 || qty > 1_000_000_000m)
         {
             QtyError = "اكتب كمية أكبر من صفر";
             return false;
         }
 
-        if (ShowPrice && (string.IsNullOrWhiteSpace(PriceText) || price < 0))
+        if (ShowPrice && (string.IsNullOrWhiteSpace(PriceText) || price < 0 || price > 1_000_000_000m))
         {
             PriceError = "اكتب السعر";
             return false;
@@ -285,7 +316,11 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
         var total = Numbers.R2(qty * price);
         string? customerId = !IsBuy ? SelectedCustomer.Id : null;
         decimal? paidAmount = null;
-        if (customerId is not null && !PaidAuto)
+        if (StrictSale)
+        {
+            paidAmount = _saleDebt == true ? 0m : null;
+        }
+        else if (customerId is not null && !PaidAuto)
         {
             var paid = Numbers.Parse(PaidText);
             if (paid < 0 || paid > total)
@@ -306,7 +341,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
             ProductId = SelectedProduct.Id,
             Qty = qty,
             Price = price,
-            Date = _truck?.PurchaseDate ?? DateOnly.FromDateTime(Date),
+            Date = _truck?.PurchaseDate ?? (StrictSale ? _app.Clock.Today : DateOnly.FromDateTime(Date)),
             Party = _truck is not null ? _truck.Supplier : customerName ?? Party.Trim(),
             Note = Note.Trim(),
             CustomerId = customerId,

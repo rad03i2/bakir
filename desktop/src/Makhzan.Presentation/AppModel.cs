@@ -72,7 +72,7 @@ public sealed class AppModel : ObservableObject, ISyncHost, IDisposable
     /// <summary>العملة ثابتة: دينار عراقي.</summary>
     public string Currency => Money.Symbol;
 
-    public string ShopName => Db.Settings.ShopName;
+    public string ShopName => ReceiptBrand.Name;
 
     /// <summary>يُطلق بعد كل تغيير في البيانات (على مجرى الواجهة).</summary>
     public event Action? Changed;

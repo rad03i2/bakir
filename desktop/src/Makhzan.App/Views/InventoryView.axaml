@@ -110,9 +110,6 @@
                                     <TextBlock Grid.Column="5" Classes="num sub" Text="{Binding Profit}" Tag="{Binding ProfitKind}" VerticalAlignment="Center"/>
 
                                     <StackPanel Classes="actions" Grid.Column="6" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <Button Classes="mk icon" ToolTip.Tip="شراء" Command="{Binding $parent[ItemsControl].((pages:InventoryViewModel)DataContext).BuyCommand}" CommandParameter="{Binding}">
-                                            <c:PhIcon Kind="shopping-cart" Size="20" Foreground="{DynamicResource Purchase}"/>
-                                        </Button>
                                         <Button Classes="mk icon" ToolTip.Tip="بيع" Command="{Binding $parent[ItemsControl].((pages:InventoryViewModel)DataContext).SellCommand}" CommandParameter="{Binding}">
                                             <c:PhIcon Kind="hand-coins" Size="20" Foreground="{DynamicResource Sale}"/>
                                         </Button>
@@ -152,10 +149,7 @@
                     <c:PhIcon Kind="package-fill" Size="42" Foreground="{DynamicResource Brand}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <TextBlock Classes="h2" Text="لا توجد منتجات بعد" HorizontalAlignment="Center"/>
-                <TextBlock Classes="soft" Text="أضف منتجك الأول لتبدأ تسجيل الشراء والبيع." HorizontalAlignment="Center"/>
-                <Button Classes="mk primary" Command="{Binding NewProductCommand}" HorizontalAlignment="Center" Margin="0,8,0,0">
-                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="منتج جديد"/></StackPanel>
-                </Button>
+                <TextBlock Classes="soft" Text="أضف البضاعة من التريلات لتبدأ البيع." HorizontalAlignment="Center"/>
             </StackPanel>
         </Border>
     </Grid>

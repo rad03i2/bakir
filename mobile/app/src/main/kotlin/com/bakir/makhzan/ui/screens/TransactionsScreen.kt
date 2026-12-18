@@ -84,7 +84,7 @@ fun TransactionsScreen(state: AppState, today: LocalDate, actions: TransactionsA
         }
         item {
             SegmentedControl(
-                listOf(TypeFilter.All to "الكل", TypeFilter.Buy to "شراء", TypeFilter.Sell to "بيع"), type, { type = it },
+                listOf(TypeFilter.All to "الكل", TypeFilter.Buy to "الوارد", TypeFilter.Sell to "بيع"), type, { type = it },
                 Modifier.padding(horizontal = HPad).padding(bottom = Gap),
                 thumbColor = { when (it) { TypeFilter.Buy -> c.purchase; TypeFilter.Sell -> c.sale; else -> c.brand } },
             )
@@ -98,7 +98,7 @@ fun TransactionsScreen(state: AppState, today: LocalDate, actions: TransactionsA
         if (groups.isEmpty()) {
             item {
                 SurfaceCard(Modifier.padding(horizontal = HPad).padding(bottom = Gap)) {
-                    EmptyState(Ph.ReceiptFill, "لا توجد حركات", "سجّل أول عملية شراء أو بيع من زر «+» بالأسفل.")
+                    EmptyState(Ph.ReceiptFill, "لا توجد حركات", "سجّل تريلة واردة أو عملية بيع.")
                 }
             }
         }

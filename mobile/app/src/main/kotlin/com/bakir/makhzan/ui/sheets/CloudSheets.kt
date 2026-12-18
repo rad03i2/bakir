@@ -160,7 +160,8 @@ fun PaymentSheet(
         MkField(form.amount, { form = form.copy(amount = it); error = null }, PaymentFormLogic.amountLabel(form.kind), error = error, keyboard = DecimalKeyboard, numeric = true, suffix = state.currency, leading = Ph.HandCoins)
         Text("الرصيد بعد العملية: ${Display.num(after)} ${state.currency}", style = MaterialTheme.typography.bodySmall, color = c.inkSoft, modifier = Modifier.padding(start = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DateField(form.date, { form = form.copy(date = it) }, "التاريخ", Modifier.weight(1f))
+            if (editing != null) DateField(form.date, { form = form.copy(date = it) }, "التاريخ", Modifier.weight(1f))
+            else Text("التاريخ التلقائي: ${Display.date(form.date)}", Modifier.weight(1f), color = c.inkSoft)
             if (form.kind == PaymentKind.Payment) {
                 Box(Modifier.weight(1f)) {
                     MkField(Receipts.methodText(form.method), {}, "طريقة الدفع", readOnly = true, leading = Ph.Wallet)

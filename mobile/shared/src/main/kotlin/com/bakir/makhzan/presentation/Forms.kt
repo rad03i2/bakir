@@ -124,7 +124,7 @@ object TransactionFormLogic {
     /** آخر سعر استُعمل لهذا المنتج/النوع، وإلا السعر الافتراضي للمنتج (بلا سعر شراء لمن لا يرى المالية). */
     fun defaultPrice(state: AppState, p: Product, type: TransactionType): String =
         if (type == TransactionType.Buy && !state.access.canSeeFinance) ""
-        else opt(Ledger.lastPrice(state.db, p.id, type) ?: if (type == TransactionType.Buy) p.buyPrice else p.sellPrice)
+        else opt(if (type == TransactionType.Buy) (Ledger.lastPrice(state.db, p.id, type) ?: p.buyPrice) else p.sellPrice)
 
     fun total(form: TransactionForm): BigDecimal = Numbers.r2(Numbers.parse(form.qty) * Numbers.parse(form.price))
 

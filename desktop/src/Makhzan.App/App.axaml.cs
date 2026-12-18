@@ -124,14 +124,14 @@ public partial class App : Application
         try
         {
             using var icon = AssetLoader.Open(new Uri("avares://Makhzan/Assets/logo.png"));
-            var open = new NativeMenuItem("فتح المخزن");
+            var open = new NativeMenuItem("فتح مخزن ئاڤا");
             open.Click += (_, _) => show();
             var quit = new NativeMenuItem("خروج");
             quit.Click += (_, _) => exit();
             _tray = new TrayIcon
             {
                 Icon = new WindowIcon(icon),
-                ToolTipText = "المخزن",
+                ToolTipText = "مخزن ئاڤا",
                 Menu = new NativeMenu { open, new NativeMenuItemSeparator(), quit },
             };
             _tray.Clicked += (_, _) => show();

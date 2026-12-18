@@ -230,9 +230,6 @@ private fun UpdateCard(update: UpdateUi, version: String, actions: MoreActions, 
                     color = when (update.state) { UpdateState.Error -> c.neg; UpdateState.Available -> c.sale; else -> c.inkSoft }, fontWeight = FontWeight.Medium,
                 )
             }
-            if (update.isAvailable && update.notes.isNotBlank()) {
-                Text(update.notes.lines().take(8).joinToString("\n"), style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
-            }
             if (update.isDownloading) {
                 LinearProgressIndicator(progress = { update.progress.toFloat() }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = c.brand, trackColor = c.surfaceAlt)
             }

@@ -84,7 +84,7 @@ public sealed partial class DashboardViewModel : PageViewModel
         Refresh();
     }
 
-    public string ShopName => _app.Db.Settings.ShopName;
+    public string ShopName => _app.ShopName;
 
     public string DateLine => ArabicDates.DateLine(_app.Clock.Today);
 

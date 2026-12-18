@@ -101,17 +101,17 @@ public class CustomerFlowTests
             s.PriceText = "1000";
             Assert.True(s.ShowPaid);
             Assert.Equal("10000", s.PaidText); // الدفع الكامل افتراضياً
-            s.PaidText = "4000";
-            Assert.Equal("6,000", s.RemainingText);
+            s.SaleDebt = true;
+            Assert.Equal("10,000", s.RemainingText);
             return true;
         };
         await t.Flows.NewTransactionAsync(TransactionType.Sell);
         var sale = t.App.Db.Transactions.Single(x => x.Type == TransactionType.Sell);
         Assert.Equal("c1", sale.CustomerId);
-        Assert.Equal(4000, sale.PaidAmount);
+        Assert.Equal(0, sale.PaidAmount);
         Assert.Equal("زبون أ", sale.Party);
         Assert.Equal("A-0001", sale.ReceiptNo);
-        Assert.Equal(11000, t.App.AccountOf("c1").Balance); // 5000 + 6000
+        Assert.Equal(15000, t.App.AccountOf("c1").Balance); // 5000 + 10000
 
         t.Dialogs.Script = e =>
         {
@@ -120,7 +120,7 @@ public class CustomerFlowTests
                 return false; // الوصل بعد التسديد: إلغاء
             }
 
-            Assert.Equal("11000", p.AmountText); // الأشيع: تسديد كامل الدين
+            Assert.Equal("15000", p.AmountText); // الأشيع: تسديد كامل الدين
             p.AmountText = "2500";
             p.Method = PaymentMethod.Transfer;
             return true;
@@ -128,13 +128,13 @@ public class CustomerFlowTests
         await t.Flows.NewPaymentAsync(t.App.FindCustomer("c1")!);
         var pay = Assert.Single(t.App.Db.Payments);
         Assert.Equal("A-0002", pay.ReceiptNo);
-        Assert.Equal(8500, t.App.AccountOf("c1").Balance);
+        Assert.Equal(12500, t.App.AccountOf("c1").Balance);
         // بعد التسديد يُعرض وصل القبض (للزبون رقم ولمن يرسل التذكيرات)
         Assert.IsType<ReceiptViewModel>(t.Dialogs.LastEditor);
     }
 
     [Fact]
-    public async Task Paid_amount_validation_and_credit_limit_warning()
+    public async Task Quantity_validation_and_credit_limit_warning()
     {
         var t = await TestApp.CreateAsync();
         await Seed.ProductAndCustomerAsync(t);
@@ -148,14 +148,14 @@ public class CustomerFlowTests
             s.SelectedCustomer = s.Customers.Single(c => c.Id == "c1");
             s.QtyText = "5";
             s.PriceText = "1000";
-            s.PaidText = "1000";
+            s.SaleDebt = true;
             Assert.Contains("يتجاوز حدّ الدين", s.CreditWarning);
-            s.PaidText = "9000"; // أكبر من الإجمالي
+            s.QtyText = "0"; // كمية غير صحيحة
             return true;
         };
         await t.Flows.NewTransactionAsync(TransactionType.Sell);
         var ed = (TransactionEditorViewModel)t.Dialogs.LastEditor!;
-        Assert.Equal("المدفوع أكبر من إجمالي الفاتورة", ed.PaidError);
+        Assert.Equal("اكتب كمية أكبر من صفر", ed.QtyError);
         Assert.Single(t.App.Db.Transactions); // الشراء الأولي فقط
     }
 
@@ -267,7 +267,7 @@ public class MessagingTests
 
         await t.Flows.ShowReminderAsync(c);
         var rv = (ReceiptViewModel)t.Dialogs.LastEditor!;
-        Assert.Equal("مرحبا زبون أ: 9,000 د.ع (30 يوماً) — مخزن الاختبار", rv.Text);
+        Assert.Equal("مرحبا زبون أ: 9,000 د.ع (30 يوماً) — مخزن ئاڤا", rv.Text);
         Assert.True(rv.CanSend);
 
         t.Dialogs.Script = _ => true;
@@ -386,6 +386,7 @@ public class TruckFlowTests
 
         t.Dialogs.Script = e =>
         {
+            if (e is TruckIntakeViewModel) return false;
             var tr = (TruckEditorViewModel)e;
             tr.TruckNo = "T-7";
             tr.Plate = "123456";
@@ -404,24 +405,21 @@ public class TruckFlowTests
         Assert.Equal("25,000", detail.GrandText);
         Assert.Equal("08:30", t.App.Db.Trucks[0].ArrivedTime);
 
-        // منتج 1: ماء 100 كرتون × 500
+        // دفعة متعددة المنتجات مرتبطة بالتريلة، دون إضافة منفصلة.
         t.Dialogs.Script = e =>
         {
-            var it = (TransactionEditorViewModel)e;
-            Assert.True(it.IsTruckItem);
-            Assert.False(it.ShowTypeToggle);
-            it.SelectedProduct = it.Products.Single(p => p.Id == "p1");
-            it.QtyText = "100";
-            it.PriceText = "500";
-            return true;
-        };
-        await detail.AddItemCommand.ExecuteAsync(null);
-        t.Dialogs.Script = e =>
-        {
-            var it = (TransactionEditorViewModel)e;
-            it.SelectedProduct = it.Products.Single(p => p.Id == "p2");
-            it.QtyText = "50";
-            it.PriceText = "200";
+            var it = Assert.IsType<TruckIntakeViewModel>(e);
+            var first = it.Rows[0];
+            first.Name = "ماء";
+            first.Quantity = "100";
+            first.BuyPrice = "500";
+            first.SellPrice = "1000";
+            it.AddRowCommand.Execute(null);
+            var second = it.Rows[1];
+            second.Name = "كاسات";
+            second.Quantity = "50";
+            second.BuyPrice = "200";
+            second.SellPrice = "300";
             return true;
         };
         await detail.AddItemCommand.ExecuteAsync(null);
@@ -548,7 +546,7 @@ public class ShellAndAccountTests
         await Seed.ProductAndCustomerAsync(t);
         var more = t.Page<MoreViewModel>(PageId.More);
         Assert.Equal("مدير", more.AccountSub.Split(' ')[0]);
-        Assert.Equal("مخزن الاختبار", more.ShopName);
+        Assert.Equal("مخزن ئاڤا", more.ShopName);
         // لا تسجيل خروج في التطبيق: الدخول مرة واحدة ويبقى
         Assert.Null(typeof(MoreViewModel).GetProperty("LogoutCommand"));
     }

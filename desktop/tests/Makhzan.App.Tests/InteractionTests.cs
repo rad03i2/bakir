@@ -40,9 +40,8 @@ public class InteractionTests
     {
         using var h = await Harness.OpenAsync();
 
-        await Press(h, PhysicalKey.B, RawInputModifiers.Control);
-        var buy = Assert.IsType<TransactionEditorViewModel>(h.Main.Dialogs.Current);
-        Assert.True(buy.IsBuy);
+        await Press(h, PhysicalKey.T, RawInputModifiers.Control);
+        Assert.IsType<TruckEditorViewModel>(h.Main.Dialogs.Current);
         await Press(h, PhysicalKey.Escape);
         Assert.Null(h.Main.Dialogs.Current);
 
@@ -53,7 +52,7 @@ public class InteractionTests
         Assert.Null(h.Main.Dialogs.Current);
 
         await Press(h, PhysicalKey.P, RawInputModifiers.Control);
-        Assert.IsType<ProductEditorViewModel>(h.Main.Dialogs.Current);
+        Assert.IsType<PaymentEditorViewModel>(h.Main.Dialogs.Current);
         await Press(h, PhysicalKey.Escape);
         Assert.Null(h.Main.Dialogs.Current);
     }
@@ -79,9 +78,9 @@ public class InteractionTests
 
         // زر يفتح نافذة: صوت الانبثاق وحده بلا صوت نقرة
         h.Sounds.Played.Clear();
-        var newProduct = h.Window.GetVisualDescendants().OfType<Button>().First(b => b.Command == h.Main.Shell!.NewProductCommand);
-        await Click(h, newProduct);
-        Assert.IsType<ProductEditorViewModel>(h.Main.Dialogs.Current);
+        var newCustomer = h.Window.GetVisualDescendants().OfType<Button>().First(b => b.Command == h.Main.Shell!.NewCustomerCommand);
+        await Click(h, newCustomer);
+        Assert.IsType<CustomerEditorViewModel>(h.Main.Dialogs.Current);
         Assert.Contains(SoundCue.Open, h.Sounds.Played);
         Assert.DoesNotContain(SoundCue.Tap, h.Sounds.Played);
     }
@@ -129,43 +128,31 @@ public class InteractionTests
     }
 
     [AvaloniaFact]
-    public async Task Typing_a_name_and_pressing_enter_saves_a_new_product()
+    public async Task Product_page_has_no_standalone_add_product_button()
     {
         using var h = await Harness.OpenAsync();
-        h.Main.Shell!.GoTo(PageId.Products);
-        await h.SettleAsync();
-        var products = Assert.IsType<ProductsViewModel>(h.Main.Shell.CurrentPage!);
-        var before = products.Items.Count;
-
-        await Press(h, PhysicalKey.P, RawInputModifiers.Control);
-        Assert.IsType<ProductEditorViewModel>(h.Main.Dialogs.Current);
-        h.Window.KeyTextInput("عصير برتقال 250ml");
-        await Press(h, PhysicalKey.Enter);
-
-        Assert.Null(h.Main.Dialogs.Current);
-        await h.SettleAsync();
-        Assert.Equal(before + 1, products.Items.Count);
-        Assert.Contains(products.Items, p => p.Name == "عصير برتقال 250ml");
-        Assert.Contains(h.Main.Toasts.Toasts, t => !t.IsError);
+        await h.GoAsync(PageId.Products);
+        Assert.DoesNotContain(h.Window.GetVisualDescendants().OfType<Button>(), x => x.IsEffectivelyVisible && x.Command == h.Main.Shell!.NewProductCommand);
     }
 
     [AvaloniaFact]
-    public async Task Enter_on_an_empty_product_keeps_the_dialog_open_and_shows_the_error()
+    public async Task Sale_save_button_stays_visible_on_short_windows()
     {
         using var h = await Harness.OpenAsync();
-        await Press(h, PhysicalKey.P, RawInputModifiers.Control);
-        await Press(h, PhysicalKey.Enter);
-
-        var editor = Assert.IsType<ProductEditorViewModel>(h.Main.Dialogs.Current);
-        Assert.False(string.IsNullOrEmpty(editor.NameError));
-        Assert.Contains(h.Window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == editor.NameError && t.IsEffectivelyVisible);
+        h.Window.Height = 720;
+        await Press(h, PhysicalKey.S, RawInputModifiers.Control);
+        Assert.IsType<TransactionEditorViewModel>(h.Main.Dialogs.Current);
+        var save = h.Window.GetVisualDescendants().OfType<Button>().First(x => x.Command == h.Main.Dialogs.Current!.SaveCommand && x.IsEffectivelyVisible);
+        var bottom = save.TranslatePoint(new Point(0, save.Bounds.Height), h.Window);
+        Assert.NotNull(bottom);
+        Assert.True(bottom.Value.Y <= h.Window.Bounds.Height);
     }
 
     [AvaloniaFact]
     public async Task Clicking_the_scrim_closes_the_dialog()
     {
         using var h = await Harness.OpenAsync();
-        await Press(h, PhysicalKey.B, RawInputModifiers.Control);
+        await Press(h, PhysicalKey.T, RawInputModifiers.Control);
         Assert.NotNull(h.Main.Dialogs.Current);
 
         await ClickAt(h, new Point(12, 12)); // خارج البطاقة: على الستار المعتم
@@ -247,7 +234,7 @@ public class InteractionTests
         var ed = Assert.IsType<TransactionEditorViewModel>(h.Main.Dialogs.Current);
         ed.SelectedCustomer = ed.Customers.Single(c => c.Id == "c-noor");
         ed.QtyText = "10";
-        ed.PaidText = "1000";
+        ed.SaleDebt = true;
         await h.SettleAsync();
         Assert.True(ed.CanSaveAndReceipt);
         AssertShot(await h.ShotAsync("win-tx-editor-credit"));

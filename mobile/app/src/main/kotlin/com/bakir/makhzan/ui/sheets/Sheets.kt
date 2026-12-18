@@ -229,10 +229,13 @@ fun TransactionSheet(
     onSave: (TransactionForm, Boolean) -> TransactionFormResult,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    strictSale: Boolean = false,
 ) {
     val c = Mk.c
     var form by remember { mutableStateOf(initial) }
     var errors by remember { mutableStateOf(TransactionFormErrors()) }
+    var debtMode by remember { mutableStateOf<Boolean?>(null) }
+    var saleError by remember { mutableStateOf<String?>(null) }
     var paidTouched by remember { mutableStateOf(initial.paid.isNotBlank()) }
 
     val truck = form.truckId?.let { state.truck(it) }
@@ -242,14 +245,21 @@ fun TransactionSheet(
     val isBuy = form.type == TransactionType.Buy
     val accent = if (isBuy) c.purchase else c.sale
     val showPrice = TransactionFormLogic.showPrice(state, form)
-    val showCustomer = TransactionFormLogic.showCustomer(state, form)
+    val showCustomer = strictSale || TransactionFormLogic.showCustomer(state, form)
     val customerPicked = showCustomer && form.customerId != null
     val warning = TransactionFormLogic.creditWarning(state, form, editing)
-    val canToggleType = truck == null && editing == null && state.access.canSell && state.access.canBuy
 
     fun repriced(f: TransactionForm): TransactionForm {
         val p = f.productId?.let { state.product(it) } ?: return f
         return f.copy(price = TransactionFormLogic.defaultPrice(state, p, f.type))
+    }
+
+    fun save(receipt: Boolean) {
+        if (strictSale && (form.customerId == null || state.customer(form.customerId!!) == null)) { saleError = "اختر الزبون المسجّل"; return }
+        if (strictSale && debtMode == null) { saleError = "حدد البيع نقدي أو دين"; return }
+        val actual = if (strictSale) form.copy(paid = if (debtMode == true) "0" else "") else form
+        val r = onSave(actual, receipt)
+        if (r.ok) onDismiss() else errors = r.errors
     }
 
     EditorSheet(
@@ -263,23 +273,39 @@ fun TransactionSheet(
         footer = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PrimaryButton(if (isBuy) "حفظ الشراء" else "حفظ البيع", if (isBuy) Ph.ShoppingCart else Ph.HandCoins, {
-                    val r = onSave(form, false)
-                    if (r.ok) onDismiss() else errors = r.errors
+                    save(false)
                 }, color = accent)
                 if (customerPicked) {
                     OutlinedSheetButton("حفظ وإرسال الوصل", Ph.Receipt) {
-                        val r = onSave(form, true)
-                        if (r.ok) onDismiss() else errors = r.errors
+                        save(true)
                     }
                 }
             }
         },
     ) {
-        if (canToggleType) {
-            SegmentedControl(
-                listOf(TransactionType.Buy to "شراء", TransactionType.Sell to "بيع"), form.type, { form = repriced(form.copy(type = it, customerId = null, paid = "")) },
-                thumbColor = { if (it == TransactionType.Buy) c.purchase else c.sale },
-            )
+        // زبون مسجَّل ودفعة جزئية (الباقي دين)
+        if (showCustomer) {
+            val choices = TransactionFormLogic.customerChoices(state).filter { !strictSale || it.id != null }
+            var cmenu by remember { mutableStateOf(false) }
+            val chosen = choices.firstOrNull { it.id == form.customerId }
+            Box {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surfaceAlt).clickable { cmenu = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    IconTile(Ph.Users, c.brand, c.brandSoft, size = 44.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text("الزبون", style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
+                        Text(chosen?.name ?: "اختر الزبون", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                    }
+                    Ic(Ph.CaretDown, size = 18.dp, tint = c.inkFaint)
+                }
+                DropdownMenu(expanded = cmenu, onDismissRequest = { cmenu = false }) {
+                    choices.forEach { ch ->
+                        DropdownMenuItem(text = { Text(ch.name) }, onClick = { form = form.copy(customerId = ch.id, paid = if (strictSale && debtMode == true) "0" else if (ch.id == null) "" else form.paid); saleError = null; cmenu = false })
+                    }
+                }
+            }
         }
 
         // اختيار المنتج
@@ -342,31 +368,7 @@ fun TransactionSheet(
             }
         }
 
-        // زبون مسجَّل ودفعة جزئية (الباقي دين)
-        if (showCustomer) {
-            val choices = TransactionFormLogic.customerChoices(state)
-            var cmenu by remember { mutableStateOf(false) }
-            val chosen = choices.firstOrNull { it.id == form.customerId } ?: choices.first()
-            Box {
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surfaceAlt).clickable { cmenu = true }.padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    IconTile(Ph.Users, c.brand, c.brandSoft, size = 44.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text("الزبون", style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
-                        Text(chosen.name, style = MaterialTheme.typography.titleSmall, color = c.ink)
-                    }
-                    Ic(Ph.CaretDown, size = 18.dp, tint = c.inkFaint)
-                }
-                DropdownMenu(expanded = cmenu, onDismissRequest = { cmenu = false }) {
-                    choices.forEach { ch ->
-                        DropdownMenuItem(text = { Text(ch.name) }, onClick = { form = form.copy(customerId = ch.id, paid = if (ch.id == null) "" else form.paid); cmenu = false })
-                    }
-                }
-            }
-        }
-        if (customerPicked && showPrice) {
+        if (customerPicked && showPrice && !strictSale) {
             val total = TransactionFormLogic.total(form)
             val paidText = if (paidTouched) form.paid else if (total.signum() == 0) "" else com.bakir.makhzan.core.logic.Numbers.plain(total)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -387,7 +389,23 @@ fun TransactionSheet(
             }
         }
 
-        if (truck == null) {
+        if (strictSale) {
+            Text("طريقة البيع", style = MaterialTheme.typography.labelLarge, color = c.ink)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(false to "نقدي", true to "دين").forEach { (debt, label) ->
+                    val selected = debtMode == debt
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (selected) c.brandSoft else c.surfaceAlt)
+                        .border(if (selected) 1.5.dp else 0.dp, if (selected) c.brand else Color.Transparent, RoundedCornerShape(16.dp))
+                        .clickable { debtMode = debt; form = form.copy(paid = if (debt) "0" else ""); saleError = null }.padding(16.dp),
+                        contentAlignment = Alignment.Center) { Text(label, fontWeight = FontWeight.Bold, color = if (selected) c.brand else c.ink) }
+                }
+            }
+            Text("الدين المضاف: ${Display.num(if (debtMode == true) TransactionFormLogic.total(form) else java.math.BigDecimal.ZERO)} ${state.currency}", color = c.inkSoft)
+            Text("التاريخ التلقائي: ${Display.date(form.date)}", color = c.inkSoft, style = MaterialTheme.typography.bodySmall)
+            saleError?.let { Text(it, color = c.neg, style = MaterialTheme.typography.bodySmall) }
+            warning?.let { Text(it, color = c.neg, style = MaterialTheme.typography.bodySmall) }
+        }
+        if (truck == null && !strictSale) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 DateField(form.date, { form = form.copy(date = it) }, "التاريخ", Modifier.weight(1f))
                 if (!customerPicked) MkField(form.party, { form = form.copy(party = it) }, TransactionFormLogic.partyLabel(form.type), Modifier.weight(1f), leading = Ph.User)
@@ -483,11 +501,9 @@ fun QuickAddSheet(state: AppState, onTruck: () -> Unit, onBuy: () -> Unit, onSel
     val a = state.access
     EditorSheet("إضافة سريعة", "ماذا تريد أن تسجّل الآن؟", onDismiss, footer = {}) {
         if (a.canCreateTrucks) QuickRow("تريلة جديدة", "سجّل التريلة ثم أضف منتجاتها", Ph.TruckTrailer, c.purchase, c.purchaseSoft, onTruck)
-        if (a.canSell) QuickRow("تسجيل بيع", "عملية بيع لزبون نقدي أو بالآجل", Ph.HandCoins, c.sale, c.saleSoft, onSell)
-        if (a.canBuy) QuickRow("تسجيل شراء", "بضاعة جديدة دخلت المخزن", Ph.ShoppingCart, c.purchase, c.purchaseSoft, onBuy)
+        if (a.canSell) QuickRow("تسجيل بيع", "عملية بيع نقدية أو دين لزبون مسجّل", Ph.HandCoins, c.sale, c.saleSoft, onSell)
         if (a.canCreatePayments && a.canViewCustomers) QuickRow("تسديد من زبون", "سجّل مبلغاً قبضته من دين زبون", Ph.Receipt, c.brand, c.brandSoft, onPayment)
         if (a.canCreateCustomers) QuickRow("زبون جديد", "اسمه وهاتفه ودينه السابق", Ph.UserPlus, c.brand, c.brandSoft, onCustomer)
-        if (a.canCreateProducts) QuickRow("منتج جديد", "أضف منتجاً إلى قائمة المنتجات", Ph.Package, c.warn, c.warnSoft, onProduct)
         Spacer(Modifier.height(8.dp))
     }
 }

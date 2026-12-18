@@ -15,7 +15,7 @@
             <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="16" Padding="4" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="2">
                     <RadioButton Classes="seg" GroupName="txf" IsChecked="{Binding IsAll}" Width="84" Content="الكل"/>
-                    <RadioButton Classes="seg purchase" GroupName="txf" IsChecked="{Binding IsBuy}" Width="84" Content="شراء"/>
+                    <RadioButton Classes="seg purchase" GroupName="txf" IsChecked="{Binding IsBuy}" Width="84" Content="الوارد"/>
                     <RadioButton Classes="seg sale" GroupName="txf" IsChecked="{Binding IsSell}" Width="84" Content="بيع"/>
                 </StackPanel>
             </Border>
@@ -98,7 +98,7 @@
                     <c:PhIcon Kind="receipt-fill" Size="42" Foreground="{DynamicResource Purchase}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <TextBlock Classes="h2" Text="لا توجد حركات" HorizontalAlignment="Center"/>
-                <TextBlock Classes="soft" Text="سجّل أول عملية شراء أو بيع من الأزرار أعلى الصفحة." HorizontalAlignment="Center"/>
+                <TextBlock Classes="soft" Text="سجّل تريلة واردة أو عملية بيع." HorizontalAlignment="Center"/>
             </StackPanel>
         </Border>
     </Grid>

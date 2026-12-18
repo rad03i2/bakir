@@ -88,13 +88,12 @@ fun InventoryScreen(state: AppState, actions: InventoryActions, modifier: Modifi
                 "المخزن", "${Display.num(BigDecimal(counts.all))} منتج" + if (finance) " · قيمة المخزون ${Display.num(t.stockValue)} ${state.currency}" else "",
                 Modifier.statusBarsPadding(),
             ) {
-                if (state.access.canCreateProducts) RoundIconButton(Ph.Plus, "منتج جديد", actions.onNewProduct, tint = Color.White, bg = Mk.c.brand)
             }
         }
         if (state.report.rows.isEmpty()) {
             item {
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                    EmptyState(Ph.PackageFill, "لا توجد منتجات", "أضف منتجاً أولاً ثم سجّل عمليات الشراء والبيع.")
+                    EmptyState(Ph.PackageFill, "لا توجد منتجات", "أضف البضاعة الواردة من التريلات لتبدأ البيع.")
                 }
             }
             return@LazyColumn
@@ -112,7 +111,7 @@ fun InventoryScreen(state: AppState, actions: InventoryActions, modifier: Modifi
             item { Text("لا نتائج مطابقة.", Modifier.fillMaxWidth().padding(28.dp), textAlign = TextAlign.Center, color = Mk.c.inkSoft) }
         }
         items(rows, key = { it.productId }) { r ->
-            InventoryCard(r, state.currency, finance, state.access.canBuy, state.access.canSell, actions, Modifier.padding(horizontal = HPad))
+            InventoryCard(r, state.currency, finance, false, state.access.canSell, actions, Modifier.padding(horizontal = HPad))
         }
         if (finance) item { TotalsCard(state, Modifier.padding(horizontal = HPad)) }
     }
@@ -157,7 +156,6 @@ private fun InventoryCard(r: InventoryItem, currency: String, finance: Boolean, 
             }
 
             if (canBuy || canSell) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (canBuy) ActionButton("شراء", Ph.ShoppingCart, c.purchase, c.purchaseSoft, { actions.onBuy(r.productId) }, Modifier.weight(1f))
                 if (canSell) ActionButton("بيع", Ph.HandCoins, c.sale, c.saleSoft, { actions.onSell(r.productId) }, Modifier.weight(1f))
             }
         }

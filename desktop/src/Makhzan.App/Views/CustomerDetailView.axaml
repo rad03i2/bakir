@@ -57,7 +57,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="hand-coins-fill" Size="18"/><TextBlock Text="تسجيل تسديد"/></StackPanel>
                         </Button>
                         <Button Classes="mk purchase" Command="{Binding SellCommand}" Margin="0,0,10,10" IsVisible="{Binding Access.CanSell}">
-                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="shopping-cart-fill" Size="18"/><TextBlock Text="بيع آجل"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="shopping-cart-fill" Size="18"/><TextBlock Text="بيع"/></StackPanel>
                         </Button>
                         <Button Classes="mk outline" Command="{Binding RemindCommand}" Margin="0,0,10,10" IsVisible="{Binding CanWhatsApp}">
                             <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="whatsapp-logo" Size="18" Foreground="{DynamicResource Sale}"/><TextBlock Text="تذكير واتساب"/></StackPanel>

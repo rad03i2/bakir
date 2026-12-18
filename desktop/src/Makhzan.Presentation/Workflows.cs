@@ -35,12 +35,11 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
 
         if (app.ActiveProducts.Count == 0)
         {
-            notify.Show("أضف منتجاً أولاً", isError: true);
-            await NewProductAsync().ConfigureAwait(true);
+            notify.Show("أضف البضاعة من التريلات أولاً", isError: true);
             return;
         }
 
-        var editor = new TransactionEditorViewModel(app, type, productId, editing: null, customerId);
+        var editor = new TransactionEditorViewModel(app, type, productId, editing: null, customerId, strictSale: type == TransactionType.Sell);
         if (await dialogs.ShowEditorAsync(editor).ConfigureAwait(true))
         {
             notify.Show(type == TransactionType.Buy ? "تم تسجيل الشراء" : "تم تسجيل البيع", cue: SoundCue.Add);
@@ -211,7 +210,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
     }
 
     // ------------------------------------------------------------------------------------------ الدفعات
-    public async Task NewPaymentAsync(Customer c, PaymentKind kind = PaymentKind.Payment)
+    public async Task NewPaymentAsync(Customer? c = null, PaymentKind kind = PaymentKind.Payment)
     {
         if (!Allow(Perm.PaymentsCreate, "تسجيل التسديدات"))
         {
@@ -222,7 +221,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         if (await dialogs.ShowEditorAsync(editor).ConfigureAwait(true))
         {
             notify.Show(editor.Saved?.Kind switch { PaymentKind.Discount => "تم تسجيل الخصم", PaymentKind.Charge => "تم تسجيل الزيادة", _ => "تم تسجيل التسديد" }, cue: editor.Saved?.Kind is null or PaymentKind.Payment ? SoundCue.Payment : null);
-            if (editor.Saved is { } p && p.Kind == PaymentKind.Payment && Core.Logic.Phone.Normalize(c.Phone).Length > 0 && app.Access.CanSendReminders)
+            if (editor.Saved is { } p && p.Kind == PaymentKind.Payment && app.FindCustomer(p.CustomerId) is { } recipient && Core.Logic.Phone.Normalize(recipient.Phone).Length > 0 && app.Access.CanSendReminders)
             {
                 await ShowPaymentReceiptAsync(p).ConfigureAwait(true);
             }
@@ -273,7 +272,8 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         if (await dialogs.ShowEditorAsync(editor).ConfigureAwait(true) && editor.Saved is { } t)
         {
             notify.Show("تمت إضافة التريلة — أضف منتجاتها الآن", cue: SoundCue.Add);
-            navigator.OpenTruck(t.Id); // تفتح تفاصيلها لإضافة المنتجات فوراً
+            navigator.OpenTruck(t.Id);
+            await AddTruckItemAsync(t).ConfigureAwait(true);
         }
     }
 
@@ -341,16 +341,9 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
             return;
         }
 
-        if (app.ActiveProducts.Count == 0)
+        if (await dialogs.ShowEditorAsync(new TruckIntakeViewModel(app, t)).ConfigureAwait(true))
         {
-            notify.Show("أضف منتجاً أولاً", isError: true);
-            await NewProductAsync().ConfigureAwait(true);
-            return;
-        }
-
-        if (await dialogs.ShowEditorAsync(new TransactionEditorViewModel(app, TransactionType.Buy, null, editing: null, truck: t)).ConfigureAwait(true))
-        {
-            notify.Show("أُضيف المنتج وزاد المخزون", cue: SoundCue.Add);
+            notify.Show("حُفظت المنتجات وزاد المخزون", cue: SoundCue.Add);
         }
     }
 

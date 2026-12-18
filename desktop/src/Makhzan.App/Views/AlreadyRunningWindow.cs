@@ -10,7 +10,7 @@ public sealed class AlreadyRunningWindow : Window
 {
     public AlreadyRunningWindow()
     {
-        Title = "المخزن";
+        Title = "مخزن ئاڤا";
         Width = 440;
         Height = 190;
         CanResize = false;
@@ -25,7 +25,7 @@ public sealed class AlreadyRunningWindow : Window
             Spacing = 18,
             Children =
             {
-                new TextBlock { Text = "برنامج المخزن مفتوح بالفعل", FontSize = 18, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = "مخزن ئاڤا مفتوح بالفعل", FontSize = 18, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center },
                 new TextBlock { Text = "ابحث عنه في شريط المهام. لا يمكن فتح نسختين معاً حمايةً لبياناتك.", Classes = { "soft" }, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 360 },
                 ok,
             },

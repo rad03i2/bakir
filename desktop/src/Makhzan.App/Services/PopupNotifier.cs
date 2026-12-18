@@ -113,7 +113,7 @@ public sealed class PopupNotifier(Func<Window?> mainWindow, Action activate, Act
             Child = new Makhzan.App.Controls.PhIcon { Kind = "bell-ringing-fill", Size = 24, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
         // سطر صغير فوق العنوان: اسم التطبيق والوقت
-        text.Children.Insert(0, new TextBlock { Text = "المخزن · " + DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), FontSize = 11.5, Foreground = Brush("InkFaint", Colors.Gray) });
+        text.Children.Insert(0, new TextBlock { Text = "مخزن ئاڤا · " + DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), FontSize = 11.5, Foreground = Brush("InkFaint", Colors.Gray) });
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 12 };
         row.Children.Add(dot);
         Grid.SetColumn(text, 1);
