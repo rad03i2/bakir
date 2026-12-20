@@ -35,7 +35,7 @@ public partial class InventoryTableView : UserControl
     }
     private void ApplyZoom()
     {
-        if (_model is { } vm) ZoomHost.LayoutTransform = new ScaleTransform(vm.Zoom, vm.Zoom);
+        if (_model is { } vm) { ZoomHost.LayoutTransform = new ScaleTransform(vm.Zoom, vm.Zoom); FrozenHost.LayoutTransform = new ScaleTransform(1, vm.Zoom); }
     }
     private void ZoomWheel(object? sender, PointerWheelEventArgs e)
     {

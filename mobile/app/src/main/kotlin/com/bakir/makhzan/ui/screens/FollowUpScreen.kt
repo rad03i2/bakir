@@ -25,7 +25,7 @@ import com.bakir.makhzan.ui.theme.*
 
 @Composable
 fun FollowUpScreen(state: AppState, onBack: () -> Unit, onCustomer: (String) -> Unit,
-    onSend: (Customer, Boolean, Boolean) -> Unit) {
+    onSend: (Customer, Boolean, Boolean) -> Unit, onSettings: () -> Unit = {}) {
     val c = Mk.c
     val all = state.followUp
     var archived by remember { mutableStateOf(false) }
@@ -37,7 +37,9 @@ fun FollowUpScreen(state: AppState, onBack: () -> Unit, onCustomer: (String) -> 
             CustomerList.matches(it.customer, query)
     }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 26.dp)) {
-        item { ScreenHeader("المتابعة", "حسابات الزبائن ومواعيد التسديد", Modifier.statusBarsPadding(), onBack = onBack) }
+        item { ScreenHeader("المتابعة", "حسابات الزبائن ومواعيد التسديد", Modifier.statusBarsPadding(), onBack = onBack) {
+            if (state.access.can(com.bakir.makhzan.core.cloud.Perm.REMINDERS_MANAGE)) RoundIconButton(Ph.GearSix, "نصوص التذكير", onSettings)
+        } }
         item {
             Column(Modifier.padding(horizontal = 18.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp))
                 .background(Brush.linearGradient(listOf(c.heroStart, c.heroEnd))).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -48,7 +50,7 @@ fun FollowUpScreen(state: AppState, onBack: () -> Unit, onCustomer: (String) -> 
                     listOf("تجاوز المهلة" to all.count { it.lateDays > 0 },
                         "شهر" to all.count { it.bucket == 2 },
                         "شهران" to all.count { it.bucket == 3 }, "أكثر من شهرين" to all.count { it.bucket == 4 }).forEach { (label, count) ->
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(alpha=.12f)).padding(10.dp)) {
+                        Column(Modifier.weight(1f).height(80.dp).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(alpha=.12f)).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(count.toString(), color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text(label, color = Color.White.copy(alpha=.85f), style = MaterialTheme.typography.labelSmall)
                         }
@@ -106,5 +108,29 @@ fun FollowUpScreen(state: AppState, onBack: () -> Unit, onCustomer: (String) -> 
                 }
             }
         }
+    }
+}
+
+@Composable
+fun FollowUpTemplatesScreen(state: AppState, onBack: () -> Unit, onSave: (com.bakir.makhzan.core.cloud.ReminderSettings) -> Unit) {
+    val cfg = state.me?.reminders ?: com.bakir.makhzan.core.cloud.ReminderSettings()
+    val c = Mk.c
+    var template by remember(cfg) { mutableStateOf(cfg.template.ifBlank { Messaging.DEFAULT_TEMPLATE }) }
+    val presets = listOf(
+        "تذكير ودي" to Messaging.DEFAULT_TEMPLATE,
+        "تجاوز المهلة" to "السلام عليكم {name}، نذكّركم بأن مهلة التسديد تجاوزت {days} يوم. رصيدكم المستحق {amount} {currency} لدى {shop}. شكراً لكم.",
+        "كشف الحساب" to "السلام عليكم {name}، رصيد حسابكم الحالي لدى {shop} هو {amount} {currency}. يرجى مراجعة الحساب."
+    )
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { ScreenHeader("نصوص التذكير", "تخصيص الرسالة قبل الإرسال", Modifier.statusBarsPadding(), onBack = onBack) }
+        item { SurfaceCard(Modifier.padding(horizontal = 18.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("نماذج جاهزة", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                presets.forEach { (label, value) -> OutlinedButton({ template = value }, Modifier.fillMaxWidth()) { Text(label) } }
+                OutlinedTextField(template, { template = it }, Modifier.fillMaxWidth(), label = { Text("نص الرسالة") }, minLines = 5)
+                Text("{name} الاسم، {amount} المبلغ، {currency} العملة، {shop} المخزن، {days} أيام التأخير", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                Button({ onSave(cfg.copy(template = if ("{name}" in template) template.trim() else "{name}،\n" + template.trim())); onBack() }, Modifier.fillMaxWidth(), enabled = template.isNotBlank()) { Text("حفظ النص") }
+            }
+        } }
     }
 }

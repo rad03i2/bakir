@@ -38,7 +38,7 @@ public static class TruckIntake
             {
                 if (!access.CanCreateProducts) return new(null, prefix + "تحتاج صلاحية إنشاء المنتجات الجديدة");
                 var suggestion = ProductCatalog.Suggestions.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
-                p = new Product { Id = id(), Name = name, Unit = suggestion?.Unit ?? "قطعة", PerPallet = pallet > 0 ? pallet : suggestion?.PerPallet ?? 0,
+                p = new Product { Id = id(), Name = name, Unit = suggestion?.Unit ?? "قطعة", PerPallet = pallet,
                     BuyPrice = access.CanSeeFinance ? buy : 0, SellPrice = sell, UpdatedAt = now() };
                 products.Add(p);
             }

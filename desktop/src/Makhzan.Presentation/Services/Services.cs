@@ -85,6 +85,7 @@ public enum PageId
     More,
     FollowUp,
     InventoryTable,
+    Reports,
     Activity,
     Chat,
 }

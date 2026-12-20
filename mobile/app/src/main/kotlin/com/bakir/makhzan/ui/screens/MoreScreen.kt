@@ -23,7 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,6 +86,7 @@ fun MoreScreen(
     val tapCue = LocalTapCue.current
     val me = state.me
     val acc = state.access
+    var backgroundExpanded by remember { mutableStateOf(false) }
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { ScreenHeader("المزيد", state.shopName, Modifier.statusBarsPadding()) }
 
@@ -109,7 +110,7 @@ fun MoreScreen(
                 val rows = buildList<Triple<String, Int, () -> Unit>> {
                     if (acc.canViewTransactions) add(Triple("الحركات", Ph.ArrowsLeftRight, actions.onOpenTransactions))
                     if (acc.canViewTrucks) add(Triple("التريلات", Ph.TruckTrailer, actions.onOpenTrucks))
-                    if (acc.canSendReminders) add(Triple("تذكيرات الديون", Ph.Bell, actions.onOpenReminders))
+                    if (acc.canFollowUp) add(Triple("المتابعة", Ph.CalendarBlank, actions.onOpenReminders))
                     if (acc.canManageUsers) add(Triple("المستخدمون والصلاحيات", Ph.UserGear, actions.onOpenUsers))
                 }
                 rows.forEachIndexed { i, (label, icon, click) ->
@@ -123,7 +124,8 @@ fun MoreScreen(
         // الإشعارات والعمل في الخلفية
         item {
             SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                NavRow("الإشعارات والعمل في الخلفية", Ph.Bell) { backgroundExpanded = !backgroundExpanded }
+                if (backgroundExpanded) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         IconTile(Ph.Bell, c.warn, c.warnSoft, size = 46.dp)
                         Column(Modifier.weight(1f)) {
@@ -175,6 +177,7 @@ fun MoreScreen(
                         Text("عن التطبيق", style = MaterialTheme.typography.titleSmall, color = c.ink)
                     }
                     InfoRow("الإصدار", version)
+                    Text("برمجة وتصميم رضوان عبد الهادي", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
                     InfoRow("آخر مزامنة", sync.lastSyncText())
                     InfoRow("رمز هذا الجهاز", deviceCode)
                     InfoRow("العملة", "${com.bakir.makhzan.core.model.Money.SYMBOL} (دينار عراقي)")

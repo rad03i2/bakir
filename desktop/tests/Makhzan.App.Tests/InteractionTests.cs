@@ -106,7 +106,7 @@ public class InteractionTests
     {
         using var h = await Harness.OpenAsync();
         // المدير: الرئيسية، المخزن، الحركات، المنتجات، الزبائن، التريلات، المستخدمون، المزيد
-        var expected = new[] { PageId.Inventory, PageId.Transactions, PageId.Products, PageId.Customers, PageId.Trucks, PageId.Users, PageId.More, PageId.Dashboard };
+        var expected = new[] { PageId.Inventory, PageId.Transactions, PageId.Customers, PageId.Trucks, PageId.Users, PageId.FollowUp, PageId.Reports, PageId.Dashboard };
         var keys = new[] { PhysicalKey.Digit2, PhysicalKey.Digit3, PhysicalKey.Digit4, PhysicalKey.Digit5, PhysicalKey.Digit6, PhysicalKey.Digit7, PhysicalKey.Digit8, PhysicalKey.Digit1 };
         for (var i = 0; i < keys.Length; i++)
         {

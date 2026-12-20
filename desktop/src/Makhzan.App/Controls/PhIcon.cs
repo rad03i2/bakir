@@ -18,6 +18,7 @@ public sealed class PhIcon : Control
         ["inventory-table"] = "M3,4 H21 V20 H3 Z M3,9 H21 M3,14 H21 M9,4 V20 M15,4 V20",
         ["team-chat"] = "M4,4 H20 Q22,4 22,6 V16 Q22,18 20,18 H11 L5,22 V18 H4 Q2,18 2,16 V6 Q2,4 4,4 Z M7,9 H17 M7,13 H14",
 
+        ["customer-tea"] = "M6,3 H18 Q18,7 16,11 Q14,15 17,20 Q12,22 7,20 Q10,15 8,11 Q6,7 6,3 Z M8,10 Q12,12 16,10 M4,22 H20",
         ["customer-cafe"] = "M4,7 H17 V17 Q17,21 13,21 H8 Q4,21 4,17 Z M17,9 H20 Q23,9 23,12 Q23,15 20,15 H17 M8,3 V5 M13,3 V5",
         ["customer-gym"] = "M3,9 H6 V15 H3 Z M18,9 H21 V15 H18 Z M6,6 H9 V18 H6 Z M15,6 H18 V18 H15 Z M9,12 H15",
         ["customer-field"] = "M3,4 H21 V20 H3 Z M12,4 V20 M3,8 H7 V16 H3 M21,8 H17 V16 H21 M12,9 A3,3 0 1,0 12,15 A3,3 0 1,0 12,9",
@@ -86,7 +87,9 @@ public sealed class PhIcon : Control
                 Cache[kind] = custom;
             }
             if (custom is null) return;
-            using (context.PushTransform(Matrix.CreateScale(Size / 24.0, Size / 24.0)))
+            var scale24 = Size / 24.0;
+            var center = custom.Bounds.Center;
+            using (context.PushTransform(Matrix.CreateScale(scale24, scale24) * Matrix.CreateTranslation(Bounds.Width / 2 - center.X * scale24, Bounds.Height / 2 - center.Y * scale24)))
             {
                 context.DrawGeometry(null, new Pen(Foreground, 1.7), custom);
             }
@@ -105,7 +108,7 @@ public sealed class PhIcon : Control
         }
 
         var scale = Size / 256.0;
-        using (context.PushTransform(Matrix.CreateScale(scale, scale)))
+        using (context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation((Bounds.Width - Size) / 2, (Bounds.Height - Size) / 2)))
         {
             context.DrawGeometry(Foreground, null, geometry);
         }

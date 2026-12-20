@@ -138,7 +138,9 @@ private sealed interface Page {
     data class CustomerDetail(val id: String) : Page
     data object Reminders : Page
     data object FollowUp : Page
+    data object Reports : Page
     data object InventoryTable : Page
+    data class TrailerTable(val id: String) : Page
     data object Notifications : Page
     data class Chat(val peer: String? = null) : Page
     data object Users : Page
@@ -398,7 +400,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             onNewTruck = { newTruck() }, onPayment = { payFromHome() },
             onOpenSettings = { go(Tab.More) }, onSeeTransactions = { pages.add(Page.Transactions) },
             onSeeCustomers = { go(Tab.Customers) }, onSeeTrucks = { pages.add(Page.Trucks) },
-            onFollowUp = { pages.add(Page.FollowUp) }, onInventory = { go(Tab.Inventory) },
+            onFollowUp = { pages.add(Page.FollowUp) }, onInventory = { pages.add(Page.Reports) },
             onNotifications = { pages.add(Page.Notifications) }, onChat = { pages.add(Page.Chat()) },
         )
     }
@@ -459,7 +461,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                             onNew = { if (vm.allow(Perm.CUSTOMERS_CREATE, "إضافة الزبائن")) overlay = Overlay.CustomerEditor(null) },
                             onRemind = { id -> current.customer(id)?.let { showMessage(vm.reminderFor(it)) } },
                             onPay = { openPayment(it) },
-                            onOpenReminders = { pages.add(Page.Reminders) },
+                            onOpenReminders = { pages.add(Page.FollowUp) },
                         ),
                         listState = customersList,
                     )
@@ -471,7 +473,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                                 onCheckUpdate = vm::checkUpdate, onInstallUpdate = vm::installUpdate,
                             onOpenTransactions = { pages.add(Page.Transactions) }, onOpenTrucks = { pages.add(Page.Trucks) },
                             onOpenUsers = { pages.add(Page.Users); if (!usersUi.loaded) vm.loadUsers() },
-                            onOpenReminders = { pages.add(Page.Reminders) },
+                            onOpenReminders = { pages.add(Page.FollowUp) },
                             onBackgroundSettings = { Launch.backgroundSettings(context) },
                             onAutostartSettings = { Launch.autostartSettings(context) }, batteryExempt = batteryExempt,
                         ),
@@ -485,6 +487,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                             onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
                             onEdit = { current.truck(target.id)?.let { if (vm.allow(Perm.TRUCKS_EDIT, "تعديل التريلات")) overlay = Overlay.TruckEditor(it) } },
                             onAddItem = { current.truck(target.id)?.let(::addTruckItem) },
+                            onTable = { pages.add(Page.TrailerTable(target.id)) },
                             onEditItem = { editTransaction(it.model) },
                             onClose = { current.truck(target.id)?.let { t -> vm.setTruckClosed(t, close = true) } },
                             onReopen = { current.truck(target.id)?.let { t -> vm.setTruckClosed(t, close = false) } },
@@ -508,20 +511,14 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                             },
                         ),
                     )
-                    Page.Reminders -> RemindersScreen(
-                        state,
-                        RemindersActions(
-                            onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
-                            onSend = { r -> showMessage(ComposedMessage(OutboundMessage.REMINDER, "تذكير بالدين", r.message.body, r.message.phoneWa, r.message.customerId, null, null, r.message.balanceSnapshot), r.message) },
-                            onSkip = { vm.skipReminder(it.message.id) },
-                            onGenerate = vm::generateReminders,
-                            onSaveSettings = vm::saveReminderSettings,
-                        ),
-                    )
+                    Page.Reminders -> com.bakir.makhzan.ui.screens.FollowUpTemplatesScreen(
+                        state, onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }, onSave = vm::saveReminderSettings)
                     Page.FollowUp -> com.bakir.makhzan.ui.screens.FollowUpScreen(state,
                         onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
                         onCustomer = { pages.add(Page.CustomerDetail(it)) },
-                        onSend = ::sendDirect)
+                        onSend = ::sendDirect, onSettings = { pages.add(Page.Reminders) })
+                    Page.Reports -> com.bakir.makhzan.ui.screens.ReportsScreen(state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
+                    is Page.TrailerTable -> com.bakir.makhzan.ui.screens.InventoryTableScreen(state, target.id) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     Page.InventoryTable -> com.bakir.makhzan.ui.screens.InventoryTableScreen(state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     Page.Notifications -> com.bakir.makhzan.ui.screens.ActivityScreen(vm, state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     is Page.Chat -> com.bakir.makhzan.ui.screens.ChatScreen(vm, state, target.peer) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
@@ -587,6 +584,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         is Overlay.CustomerEditor -> CustomerSheet(
             title = if (o.editing == null) "زبون جديد" else "تعديل زبون",
             initial = o.editing?.let { CustomerForm.from(it, vm.today) } ?: CustomerForm.empty(vm.today),
+            categories = state.db.customers.map { it.category.trim() }.filter { it.isNotBlank() }.distinct().sorted(),
             currency = state.currency,
             onSave = { form ->
                 vm.saveCustomer(form, o.editing) { c ->

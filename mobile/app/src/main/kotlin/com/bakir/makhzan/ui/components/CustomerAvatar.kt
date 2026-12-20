@@ -10,7 +10,8 @@ internal fun customerIcon(category: String, name: String): Int {
     fun iconFor(text: String): Int? {
         fun has(vararg words: String) = words.any { text.contains(it, ignoreCase = true) }
         return when {
-            has("كافتيريا", "كافتريا", "كافيتيريا", "كافيه", "كافي", "مقهى", "شيخانة", "شايخانة", "چايخانة", "چايخانه", "قهوة") -> R.drawable.customer_cafe
+            has("شيخانة", "شيخانه", "شايخانة", "شايخانه", "چايخانة", "چايخانه") -> R.drawable.customer_tea
+            has("كافتيريا", "كافتريا", "كافيتيريا", "كافيه", "كافي", "مقهى", "قهوة") -> R.drawable.customer_cafe
             has("تدريب", "جيم", "كمال", "لياقة", "نادي رياضي") -> R.drawable.customer_gym
             has("ملعب", "كرة قدم") -> R.drawable.customer_field
             has("مسبح", "سباحة") -> R.drawable.customer_pool

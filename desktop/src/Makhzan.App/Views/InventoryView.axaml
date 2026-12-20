@@ -30,7 +30,9 @@
             <Button Grid.Column="1" Classes="mk tonal" Command="{Binding OpenTableCommand}" ToolTip.Tip="جدول المنتجات"><StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="inventory-table" Size="20"/><TextBlock Text="الجدول"/></StackPanel></Button>
         </Grid>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" Margin="0,16,0,16">
+        <StackPanel Grid.Row="1" Spacing="8" Margin="0,16,0,16">
+         <ComboBox ItemsSource="{Binding TruckFilters}" SelectedItem="{Binding SelectedTruck}" PlaceholderText="كل التريلات" MinWidth="180" HorizontalAlignment="Left"/>
+         <StackPanel Orientation="Horizontal" Spacing="10">
             <RadioButton Classes="chip" GroupName="invf" IsChecked="{Binding IsAll}">
                 <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="الكل"/><TextBlock Classes="num" Text="{Binding Counts.All}" Opacity="0.75"/></StackPanel>
             </RadioButton>
@@ -46,6 +48,7 @@
             <TextBlock Classes="caption" Text="{Binding Subtitle}" VerticalAlignment="Center" Margin="10,0,0,0"/>
         </StackPanel>
 
+        </StackPanel>
         <!-- ===== الجدول ===== -->
         <Border Grid.Row="2" Classes="card" ClipToBounds="True" IsVisible="{Binding HasRows}">
             <Grid RowDefinitions="Auto,*,Auto">

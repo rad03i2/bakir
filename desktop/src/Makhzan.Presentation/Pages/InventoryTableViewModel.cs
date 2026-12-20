@@ -4,14 +4,16 @@ using CommunityToolkit.Mvvm.Input;
 namespace Makhzan.Presentation.Pages;
 
 public sealed record TableCell(string Text, double Width);
-public sealed record TableLine(IReadOnlyList<TableCell> Cells, bool Header, bool Alternate);
+public sealed record TableLine(IReadOnlyList<TableCell> Cells, bool Header, bool Alternate)
+{ public string Product => Cells[0].Text; public IReadOnlyList<TableCell> Values => Cells.Skip(1).ToArray(); }
 public sealed partial class InventoryTableViewModel : PageViewModel
 {
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private double _zoom = 1;
     public string ZoomText => $"{(int)Math.Round(Zoom * 100)}%";
     public BulkObservableCollection<TableLine> Rows { get; } = [];
-    public InventoryTableViewModel(AppModel app) : base(app) => Refresh();
+    private readonly string? _truckId;
+    public InventoryTableViewModel(AppModel app, string? truckId = null) : base(app) { _truckId = truckId; Refresh(); }
     partial void OnSearchChanged(string value) => Refresh();
     partial void OnZoomChanged(double value) { OnPropertyChanged(nameof(ZoomText)); }
     [RelayCommand] private void ZoomIn() => Zoom = Math.Min(2, Zoom + .15);
@@ -20,6 +22,23 @@ public sealed partial class InventoryTableViewModel : PageViewModel
     protected override void Refresh()
     {
         var finance = App.Access.CanSeeFinance;
+        if (_truckId is not null)
+        {
+            var report = Makhzan.Core.Logic.TrailerReports.Compute(App.Db, App.Clock.Today).FirstOrDefault(t => t.TruckId == _truckId);
+            List<string> titles = ["المنتج","المشترى","المباع","سعر البيع","المبيعات","المتوفر","باليتات"];
+            if (finance) titles.AddRange(["سعر الشراء","الشراء الكلي","الصافي","ربح المباع"]);
+            TableLine Make(IEnumerable<string> v, bool h, bool a) => new(v.Select((x,i)=>new TableCell(x,i==0?180:125)).ToArray(),h,a);
+            List<TableLine> list = [Make(titles,true,false)];
+            foreach (var r in report?.Lines ?? [])
+            {
+                var name = App.Db.Products.FirstOrDefault(p=>p.Id==r.ProductId)?.Name ?? "منتج";
+                if (!name.Contains(Search.Trim(),StringComparison.OrdinalIgnoreCase)) continue;
+                List<string> values = [name,Display.Num(r.PurchasedQty),Display.Num(r.SoldQty),string.Join(" / ",r.Tiers.Select(t=>Display.Num(t.Price))),Display.Num(r.SalesTotal),Display.Num(r.AvailableQty),r.Pallets is { } p?Display.Num(p):"—"];
+                if(finance) values.AddRange([Display.Num(r.PurchasedQty>0?r.PurchaseTotal/r.PurchasedQty:0),Display.Num(r.PurchaseTotal),Display.Num(r.Balance),Display.Num(r.Profit)]);
+                list.Add(Make(values,false,list.Count%2==0));
+            }
+            Rows.ReplaceAll(list); return;
+        }
         List<string> names = ["المنتج", "الوحدة", "المشترى", "المباع", "المتوفر", "باليتات", "الحالة", "متوسط البيع", "المبيعات", "القطع بالباليتة", "حد التنبيه", "سعر البيع المحدد"];
         List<double> widths = [180,85,100,100,105,100,120,120,140,135,120,140];
         if (finance) { names.AddRange(["متوسط الشراء","المشتريات","قيمة المخزون","الرصيد","الربح","سعر الشراء المحدد"]); widths.AddRange([120,140,140,140,140,150]); }

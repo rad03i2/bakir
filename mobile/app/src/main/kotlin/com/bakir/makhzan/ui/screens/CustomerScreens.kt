@@ -117,7 +117,7 @@ fun CustomersScreen(state: AppState, today: LocalDate, actions: CustomerActions,
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             ScreenHeader("الزبائن", "${Display.num(BigDecimal(stats.total))} زبون · ${Display.num(BigDecimal(stats.withDebt))} عليهم دين", Modifier.statusBarsPadding()) {
-                if (acc.canSendReminders) RoundIconButton(Ph.Bell, "التذكيرات", actions.onOpenReminders)
+                if (acc.canFollowUp) RoundIconButton(Ph.CalendarBlank, "المتابعة", actions.onOpenReminders)
                 if (acc.canCreateCustomers) RoundIconButton(Ph.UserPlus, "زبون جديد", actions.onNew, tint = Color.White, bg = c.brand)
             }
         }

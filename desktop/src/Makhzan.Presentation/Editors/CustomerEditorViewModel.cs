@@ -54,6 +54,8 @@ public sealed partial class CustomerEditorViewModel : EditorViewModel
     [ObservableProperty]
     private string? _openingError;
 
+    public IReadOnlyList<string> Categories => _app.Db.Customers.Select(c => c.Category.Trim()).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(c => c).ToArray();
+
     public CustomerEditorViewModel(AppModel app, Customer? editing)
     {
         _app = app;

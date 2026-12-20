@@ -189,9 +189,13 @@ public sealed partial class TruckDetailViewModel : PageViewModel
         _flows = flows;
         _close = close;
         Id = truck.Id;
+        Table = new InventoryTableViewModel(app, Id);
         Refresh();
     }
 
+    public InventoryTableViewModel Table { get; }
+    [ObservableProperty] private bool _showTable;
+    [RelayCommand] private void ToggleTable() => ShowTable = !ShowTable;
     public string Id { get; }
 
     public ObservableCollection<TruckItemRow> Items { get; } = [];

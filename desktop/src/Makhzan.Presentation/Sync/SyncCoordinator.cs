@@ -100,7 +100,7 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
     public string StatusText => Status switch
     {
         SyncStatus.Syncing => "جارٍ المزامنة…",
-        SyncStatus.Offline => Pending > 0 ? $"غير متصل — {Display.Num(Pending)} تعديل سيُرفع عند عودة الاتصال" : "غير متصل — تعمل على نسخة هذا الجهاز",
+        SyncStatus.Offline => Pending > 0 ? $"غير متصل — {Display.Num(Pending)} تعديل سيُرفع عند عودة الاتصال" : "تعذّر الاتصال بالسحابة — البيانات محفوظة محلياً",
         SyncStatus.Error => LastError ?? "تعذّرت المزامنة",
         _ => Pending > 0 ? $"{Display.Num(Pending)} تعديل بانتظار الرفع" : IsLive ? "متزامن لحظياً" : "متزامن مع السحابة",
     };
@@ -124,7 +124,7 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
             {
                 try
                 {
-                    await Task.Delay(_realtime?.IsConnected == true ? _period : TimeSpan.FromSeconds(Math.Min(5, _period.TotalSeconds)), token).ConfigureAwait(false);
+                    await Task.Delay(_realtime?.IsConnected == true && Status != SyncStatus.Offline ? _period : TimeSpan.FromSeconds(Math.Min(5, _period.TotalSeconds)), token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {

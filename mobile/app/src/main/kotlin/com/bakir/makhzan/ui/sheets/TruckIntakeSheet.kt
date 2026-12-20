@@ -96,16 +96,10 @@ private fun IntakeCard(state: AppState, line: IntakeLine, position: Int, canRemo
     val c = Mk.c
     var menu by remember { mutableStateOf(false) }
     val names = remember(state.db.products) {
-        (state.activeProducts.map { it.name } + ProductCatalog.suggestions.map { it.name }).distinct().sorted()
+        (state.db.products.map { it.name.trim() } + ProductCatalog.suggestions.map { it.name })
+            .filter { it.isNotBlank() }.distinctBy { it.lowercase() }.sorted()
     }
-    fun named(name: String): IntakeLine {
-        val existing = state.activeProducts.firstOrNull { it.name.trim().equals(name.trim(), ignoreCase = true) }
-        val suggested = ProductCatalog.suggestions.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
-        return if (existing != null) line.copy(name = name, buyPrice = if (state.access.canSeeFinance && existing.buyPrice.signum() > 0) Numbers.plain(existing.buyPrice) else "",
-            sellPrice = if (existing.sellPrice.signum() > 0) Numbers.plain(existing.sellPrice) else "",
-            perPallet = if (existing.perPallet.signum() > 0) Numbers.plain(existing.perPallet) else "")
-        else if (suggested != null) line.copy(name = name, perPallet = suggested.perPalletText) else line.copy(name = name)
-    }
+    fun named(name: String): IntakeLine = line.copy(name = name)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surfaceAlt).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row {
             Text("المنتج $position", Modifier.weight(1f), color = c.ink, fontWeight = FontWeight.Bold)

@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:c="using:Makhzan.App.Controls"
+             xmlns:v="using:Makhzan.App.Views"
              xmlns:conv="using:Makhzan.App.Converters"
              xmlns:vm="using:Makhzan.Presentation"
              xmlns:pages="using:Makhzan.Presentation.Pages"
@@ -26,6 +27,7 @@
                 </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="mk tonal" Command="{Binding ToggleTableCommand}" ToolTip.Tip="جدول التريلة"><c:PhIcon Kind="inventory-table" Size="20"/></Button>
                 <Button Classes="mk purchase" Command="{Binding AddItemCommand}" IsVisible="{Binding Access.CanCreateTrucks}">
                     <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="إضافة منتج"/></StackPanel>
                 </Button>
@@ -40,7 +42,8 @@
             </StackPanel>
         </Grid>
 
-        <ScrollViewer Grid.Row="1" Classes="page">
+        <v:InventoryTableView Grid.Row="1" IsVisible="{Binding ShowTable}" DataContext="{Binding Table}"/>
+        <ScrollViewer Grid.Row="1" Classes="page" IsVisible="{Binding !ShowTable}">
             <StackPanel Spacing="16" Margin="0,0,14,10">
 
                 <!-- ===== التواريخ ===== -->
