@@ -69,7 +69,10 @@ public class ScreenshotTests
         page.Lines[1].Price = "1000";
         await h.SettleAsync();
         AssertDrawn(await h.ShotAsync("win-booking-editor"));
-        // A synthetic calendar booking is saved only in the isolated test harness.
+        // Existing phone must be rejected, then a unique synthetic customer can be saved.
+        await page.SaveCommand.ExecuteAsync(null);
+        Assert.Contains("الرقم مسجل", page.Error, StringComparison.Ordinal);
+        page.Phone = "07709983124";
         await page.SaveCommand.ExecuteAsync(null);
         Assert.Equal("", page.Error);
         var row = Assert.IsType<BookingRow>(page.Detail);
