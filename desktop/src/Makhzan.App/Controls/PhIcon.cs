@@ -27,6 +27,9 @@ public sealed class PhIcon : Control
         ["customer-market"] = "M3,9 L5,4 H19 L21,9 M3,9 V12 Q5,15 8,12 Q12,15 16,12 Q19,15 21,12 V9 M5,14 V21 H19 V14 M9,21 V16 H15 V21",
         ["customer-car"] = "M4,13 L6,7 H18 L20,13 M3,13 H21 V19 H3 Z M5,19 V21 M19,19 V21 M6,16 H8 M16,16 H18",
         ["customer-factory"] = "M3,21 V10 L9,13 V9 L15,13 V4 H20 V21 Z M7,17 H9 M12,17 H14 M17,17 H19",
+        ["customer-supermarket"] = "M3,4 H6 L9,16 H19 L21,8 H7 M10,20 A1,1 0 1,0 10,22 A1,1 0 1,0 10,20 M19,20 A1,1 0 1,0 19,22 A1,1 0 1,0 19,20",
+        ["customer-basket"] = "M3,10 H21 L19,20 H5 Z M7,10 L10,4 M17,10 L14,4 M9,13 V17 M15,13 V17",
+        ["customer-wholesale"] = "M7,3 H17 V10 H7 Z M3,12 H11 V21 H3 Z M13,12 H21 V21 H13 Z M12,3 V6 M7,12 V15 M17,12 V15",
         ["customer-person"] = "M12,3 A4,4 0 1,0 12,11 A4,4 0 1,0 12,3 M4,21 Q4,14 12,14 Q20,14 20,21 Z",
     };
 

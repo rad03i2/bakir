@@ -1,19 +1,28 @@
 namespace Makhzan.Presentation;
+
 public static class CustomerIcons
 {
-    public static string Key(string category, string name) => Match(category) ?? Match(name) ?? "customer-person";
+    public static string Key(string category, string name)
+    {
+        var selected = Match(category);
+        return selected is null or "customer-market" ? Match(name) ?? selected ?? "customer-person" : selected;
+    }
 
     private static string? Match(string text)
     {
-        if (text.Contains("كافتيريا", StringComparison.OrdinalIgnoreCase) || text.Contains("كافيه", StringComparison.OrdinalIgnoreCase) || text.Contains("مقهى", StringComparison.OrdinalIgnoreCase) || text.Contains("شيخانة", StringComparison.OrdinalIgnoreCase) || text.Contains("شايخانة", StringComparison.OrdinalIgnoreCase) || text.Contains("چايخانة", StringComparison.OrdinalIgnoreCase) || text.Contains("قهوة", StringComparison.OrdinalIgnoreCase)) return "customer-cafe";
-        if (text.Contains("تدريب", StringComparison.OrdinalIgnoreCase) || text.Contains("جيم", StringComparison.OrdinalIgnoreCase) || text.Contains("كمال", StringComparison.OrdinalIgnoreCase) || text.Contains("لياقة", StringComparison.OrdinalIgnoreCase) || text.Contains("نادي رياضي", StringComparison.OrdinalIgnoreCase)) return "customer-gym";
-        if (text.Contains("ملعب", StringComparison.OrdinalIgnoreCase) || text.Contains("كرة قدم", StringComparison.OrdinalIgnoreCase)) return "customer-field";
-        if (text.Contains("مسبح", StringComparison.OrdinalIgnoreCase) || text.Contains("سباحة", StringComparison.OrdinalIgnoreCase)) return "customer-pool";
-        if (text.Contains("مطعم", StringComparison.OrdinalIgnoreCase) || text.Contains("مأكولات", StringComparison.OrdinalIgnoreCase) || text.Contains("معلي", StringComparison.OrdinalIgnoreCase) || text.Contains("مشويات", StringComparison.OrdinalIgnoreCase) || text.Contains("معمل اكل", StringComparison.OrdinalIgnoreCase)) return "customer-restaurant";
-        if (text.Contains("قاعة", StringComparison.OrdinalIgnoreCase) || text.Contains("مناسبات", StringComparison.OrdinalIgnoreCase)) return "customer-hall";
-        if (text.Contains("سوبر", StringComparison.OrdinalIgnoreCase) || text.Contains("ماركت", StringComparison.OrdinalIgnoreCase) || text.Contains("اسواق", StringComparison.OrdinalIgnoreCase) || text.Contains("أسواق", StringComparison.OrdinalIgnoreCase) || text.Contains("سوق", StringComparison.OrdinalIgnoreCase) || text.Contains("جملة", StringComparison.OrdinalIgnoreCase) || text.Contains("بقالة", StringComparison.OrdinalIgnoreCase) || text.Contains("محل", StringComparison.OrdinalIgnoreCase)) return "customer-market";
-        if (text.Contains("سيارات", StringComparison.OrdinalIgnoreCase) || text.Contains("سياره", StringComparison.OrdinalIgnoreCase) || text.Contains("سيارة", StringComparison.OrdinalIgnoreCase) || text.Contains("صيانة", StringComparison.OrdinalIgnoreCase) || text.Contains("غسيل", StringComparison.OrdinalIgnoreCase)) return "customer-car";
-        if (text.Contains("معمل", StringComparison.OrdinalIgnoreCase) || text.Contains("مصنع", StringComparison.OrdinalIgnoreCase) || text.Contains("مخزن", StringComparison.OrdinalIgnoreCase)) return "customer-factory";
+        bool Has(params string[] words) => words.Any(word => text.Contains(word, StringComparison.OrdinalIgnoreCase));
+        if (Has("كافتيريا", "كافتريا", "كافيتيريا", "كافيه", "كافي", "مقهى", "شيخانة", "شايخانة", "چايخانة", "چايخانه", "قهوة")) return "customer-cafe";
+        if (Has("تدريب", "جيم", "كمال", "لياقة", "نادي رياضي")) return "customer-gym";
+        if (Has("ملعب", "كرة قدم")) return "customer-field";
+        if (Has("مسبح", "سباحة")) return "customer-pool";
+        if (Has("مطعم", "مأكولات", "معلي", "مشويات", "معمل اكل")) return "customer-restaurant";
+        if (Has("قاعة", "مناسبات")) return "customer-hall";
+        if (Has("سوبر", "هايبر", "ماركت")) return "customer-supermarket";
+        if (Has("جملة")) return "customer-wholesale";
+        if (Has("اسواق", "أسواق", "سوق")) return "customer-basket";
+        if (Has("سيارات", "سياره", "سيارة", "صيانة", "غسيل")) return "customer-car";
+        if (Has("معمل", "مصنع", "مخزن")) return "customer-factory";
+        if (Has("بقالة", "محل")) return "customer-market";
         return null;
     }
 }

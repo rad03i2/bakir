@@ -2090,4 +2090,5 @@ revoke all on function public.api_chat_inbox(timestamptz) from public,anon;
 grant execute on function public.api_chat_inbox(timestamptz) to authenticated;
 revoke all on function public.api_activity_feed(bigint),public.api_chat_members(),public.api_chat_read(uuid,timestamptz),public.api_chat_send(uuid,uuid,text) from public,anon;
 grant execute on function public.api_activity_feed(bigint),public.api_chat_members(),public.api_chat_read(uuid,timestamptz),public.api_chat_send(uuid,uuid,text) to authenticated;
+notify pgrst, 'reload schema';
 commit;

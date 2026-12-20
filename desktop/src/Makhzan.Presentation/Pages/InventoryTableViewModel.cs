@@ -9,7 +9,7 @@ public sealed partial class InventoryTableViewModel : PageViewModel
 {
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private double _zoom = 1;
-    public string ZoomText => $"{(int)(Zoom * 100)}%";
+    public string ZoomText => $"{(int)Math.Round(Zoom * 100)}%";
     public BulkObservableCollection<TableLine> Rows { get; } = [];
     public InventoryTableViewModel(AppModel app) : base(app) => Refresh();
     partial void OnSearchChanged(string value) => Refresh();

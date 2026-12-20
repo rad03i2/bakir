@@ -7,6 +7,16 @@ namespace Makhzan.Presentation.Tests;
 public sealed class FollowUpTests
 {
     [Fact]
+    public void Customer_avatars_recognize_local_spellings_and_market_sizes()
+    {
+        Assert.Equal("customer-cafe", CustomerIcons.Key("", "كافتريا النور"));
+        Assert.Equal("customer-supermarket", CustomerIcons.Key("محل", "سوبرماركت بغداد"));
+        Assert.Equal("customer-wholesale", CustomerIcons.Key("جملة", "مخزن النور"));
+        Assert.Equal("customer-basket", CustomerIcons.Key("أسواق", "النور"));
+        Assert.Equal("customer-gym", CustomerIcons.Key("مركز تدريب", "الحياة"));
+    }
+
+    [Fact]
     public async Task Fifo_only_overdue_amount_and_confirmed_send_archive_then_new_movement_returns()
     {
         var t = await TestApp.CreateAsync();

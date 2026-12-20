@@ -196,6 +196,15 @@ class ScreensTest {
     }
 
     @Test
+    fun customer_icons_handle_local_spellings_and_market_sizes() {
+        val icon = { category: String, name: String -> com.bakir.makhzan.ui.components.customerIcon(category, name) }
+        org.junit.Assert.assertEquals(com.bakir.makhzan.R.drawable.customer_cafe, icon("", "كافتريا النور"))
+        org.junit.Assert.assertEquals(com.bakir.makhzan.R.drawable.customer_supermarket, icon("محل", "سوبرماركت بغداد"))
+        org.junit.Assert.assertEquals(com.bakir.makhzan.R.drawable.customer_wholesale, icon("جملة", "مخزن النور"))
+        org.junit.Assert.assertEquals(com.bakir.makhzan.R.drawable.customer_basket, icon("أسواق", "النور"))
+    }
+
+    @Test
     fun follow_up_has_summary_and_pending_accounts() {
         rule.setContent { Host { com.bakir.makhzan.ui.screens.FollowUpScreen(demo, {}, {}, { _, _, _ -> }) } }
         rule.onNodeWithText("المبلغ المتأخر ·", substring = true).assertIsDisplayed()
