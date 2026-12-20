@@ -50,6 +50,9 @@ class Access(val me: MeInfo?) {
 
     /** قائمة الحركات: من يرى مبيعاً أو شراءً أو تريلات. */
     val canViewTransactions get() = can(Perm.SALES_VIEW) || can(Perm.PURCHASES_VIEW) || can(Perm.TRUCKS_VIEW)
+    val canViewBookings get() = can(Perm.SALES_VIEW) && canViewCustomers && canViewProducts
+    val canCreateBookings get() = canViewBookings && can(Perm.SALES_CREATE)
+    val canEditBookings get() = canViewBookings && can(Perm.SALES_EDIT)
     val canSell get() = can(Perm.SALES_CREATE)
     val canBuy get() = can(Perm.PURCHASES_CREATE)
     val canFollowUp get() = canViewCustomers && canViewProducts && canViewPayments

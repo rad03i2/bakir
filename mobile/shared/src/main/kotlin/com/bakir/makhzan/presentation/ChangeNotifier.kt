@@ -33,7 +33,7 @@ data class NoticeTarget(val kind: String, val id: String = "") {
             val kind = if (i < 0) key else key.substring(0, i)
             val id = if (i < 0) "" else key.substring(i + 1)
             return when (kind) {
-                "chat" -> NoticeTarget(kind,id)
+                "chat", "booking" -> NoticeTarget(kind,id)
                 CUSTOMER, TRUCK -> if (id.isEmpty()) null else NoticeTarget(kind, id)
                 TRANSACTIONS, INVENTORY, CUSTOMERS, TRUCKS -> if (id.isEmpty()) NoticeTarget(kind) else null
                 else -> null

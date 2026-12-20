@@ -104,6 +104,7 @@ public static class Normalizer
             Payments = payments,
             Trucks = trucks,
             Messages = messages,
+            Bookings = raw.Bookings ?? [],
         };
     }
 

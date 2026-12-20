@@ -62,6 +62,7 @@ object Normalizer {
             payments = payments,
             trucks = trucks,
             messages = messages,
+            bookings = raw.bookings,
         )
     }
 }

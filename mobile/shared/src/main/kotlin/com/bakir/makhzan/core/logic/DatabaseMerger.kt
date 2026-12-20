@@ -59,6 +59,7 @@ object DatabaseMerger {
             customers = mergeList(Tables.CUSTOMERS, l.customers, r.customers, { it.id }, { it.updatedAt }),
             payments = mergeList(Tables.PAYMENTS, l.payments, r.payments, { it.id }, { it.updatedAt }),
             trucks = mergeList(Tables.TRUCKS, l.trucks, r.trucks, { it.id }, { it.updatedAt }),
+            bookings = com.bakir.makhzan.core.model.BookingRules.merge(l.bookings,r.bookings),
             messages = mergeList(Tables.MESSAGES, l.messages, r.messages, { it.id }, { it.updatedAt }),
         )
         return MergeResult(merged, added, updated)

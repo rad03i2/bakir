@@ -223,6 +223,7 @@ public sealed record Database
     public IReadOnlyList<Payment> Payments { get; init; } = [];
     public IReadOnlyList<Truck> Trucks { get; init; } = [];
     public IReadOnlyList<OutboundMessage> Messages { get; init; } = [];
+    public IReadOnlyList<Booking> Bookings { get; init; } = [];
 
     public static Database Empty(string? deviceId = null) =>
         new() { DeviceId = deviceId ?? Guid.NewGuid().ToString() };

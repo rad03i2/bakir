@@ -19,6 +19,8 @@ import com.bakir.makhzan.core.cloud.RealtimeClient
 import com.bakir.makhzan.core.cloud.SyncEngine
 import com.bakir.makhzan.core.cloud.SyncOptions
 import com.bakir.makhzan.core.cloud.UrlConnectionTransport
+import com.bakir.makhzan.core.model.Booking
+import com.bakir.makhzan.core.model.BookingRules
 import com.bakir.makhzan.core.model.Customer
 import com.bakir.makhzan.core.model.Database
 import com.bakir.makhzan.core.model.OutboundMessage
@@ -168,6 +170,40 @@ class MakhzanViewModel(private val application: Application) {
     init {
         syncScope.launch {
             while (true) {
+                val m=model; val uid=m?.me?.userId
+                if(m!=null && uid!=null && _session.value==Session.SignedIn && m.state.value.access.canViewBookings){
+                    try{
+                        val remote=cloud.syncBookings(m.db.bookings.filter{it.pending}.take(100))
+                        if(model===m && m.me?.userId==uid){
+                            val merged=BookingRules.merge(m.db.bookings,remote)
+                            if(merged!=m.db.bookings)m.applyRemote{it.copy(bookings=BookingRules.merge(it.bookings,remote))}
+                        }
+                    }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){}
+                }
+                kotlinx.coroutines.delay(5000)
+            }
+        }
+        syncScope.launch {
+            val prefs=application.getSharedPreferences("booking_reminders",android.content.Context.MODE_PRIVATE)
+            while(true){
+                val m=model;val uid=m?.me?.userId;val now=java.time.Instant.now()
+                if(m!=null&&uid!=null&&_session.value==Session.SignedIn&&m.state.value.access.canViewBookings){
+                    for(b in m.db.bookings.filter{it.status=="confirmed"}){val arrival=b.arrival?:continue
+                        for(n in b.reminders){
+                            val due=arrival.minusSeconds(n*60L)
+                            val key="$uid:${b.id}:${b.updatedAt}:$n"
+                            if(!prefs.getBoolean(key,false)&&!due.isAfter(now)&&due.isAfter(now.minusSeconds(86400))&&due.toEpochMilli()>=b.updatedAt-60000){
+                                val title=if(n==0)"حان موعد وصول الحجز" else "تذكير بالحجز"
+                                if(AndroidNotifier.booking(application,title,"${b.name} · ${b.date} ${b.time} · ${b.location}","booking:${b.id}",key.hashCode()))prefs.edit().putBoolean(key,true).apply()
+                            }
+                        }
+                    }
+                }
+                kotlinx.coroutines.delay(5000)
+            }
+        }
+        syncScope.launch {
+            while (true) {
                 val uid = model?.me?.userId
                 if (uid != null && _session.value == Session.SignedIn) {
                     teamOutbox.flush(uid, cloud) { model?.me?.userId == uid && _session.value == Session.SignedIn }
@@ -176,6 +212,10 @@ class MakhzanViewModel(private val application: Application) {
                         if (model?.me?.userId == uid && _session.value == Session.SignedIn) {
                             teamOutbox.cursor(uid,inbox.cursor)
                             for (msg in inbox.items) {
+                                if(msg.bookingId.isNotBlank()){
+                                    if(!msg.bookingKind.startsWith("reminder:"))AndroidNotifier.booking(application,"الحجوزات",msg.summary,"booking:${msg.bookingId}",msg.id.hashCode())
+                                    continue
+                                }
                                 val target = com.bakir.makhzan.presentation.NoticeTarget("chat", if (msg.group) "" else msg.sender).key
                                 val detail = if (msg.group) "محادثة الفريق" else "رسالة خاصة"
                                 AndroidNotifier.change(application, "رسالة من ${msg.name}", detail, target)
@@ -417,6 +457,26 @@ class MakhzanViewModel(private val application: Application) {
 
     // ------------------------------------------------------------ الحركات (بيع/شراء/منتجات التريلات)
     /** يُرجع النتيجة، ويُرجع الحركة المحفوظة عبر [onSaved] (لعرض الوصل). */
+    fun saveBooking(draft:Booking,onError:(String)->Unit={notify(it,isError=true)},onSaved:(String)->Unit){
+        val m=model?:return
+        val acc=m.state.value.access
+        val old=m.db.bookings.firstOrNull{it.id==draft.id}
+        if(if(old==null)!acc.canCreateBookings else !acc.canEditBookings){onError("ليست لديك صلاحية حفظ الحجز");return}
+        val fresh=if(draft.customerId==null){
+            if(!acc.canCreateCustomers){onError("يلزم إذن إضافة الزبائن");return}
+            if(m.db.customers.any{!it.deleted&&com.bakir.makhzan.core.logic.Phone.normalize(it.phone)==com.bakir.makhzan.core.logic.Phone.normalize(draft.phone)}){onError("رقم الهاتف مسجل سابقًا، اختر الزبون الموجود");return}
+            Customer(id=newId(),name=draft.name,phone=draft.phone,address=draft.location,category="حجوزات",updatedAt=m.now())
+        }else null
+        val b=draft.copy(id=draft.id.ifBlank{newId()},customerId=draft.customerId?:fresh?.id,actor=m.me?.fullName.orEmpty(),updatedAt=m.now(),pending=true)
+        BookingRules.validate(b)?.let{onError(it);return}
+        scope.launch{
+            try{
+                val e=withContext(Dispatchers.IO){m.commit{db->db.copy(customers=if(fresh==null)db.customers else db.customers+fresh,bookings=db.bookings.filterNot{it.id==b.id}+b)}}
+                if(e!=null)onError(e) else{notify("تم حفظ الحجز");onSaved(b.id)}
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){onError("تعذر حفظ الحجز")}
+        }
+    }
+
     fun setSaleMode(fromTrailers:Boolean) { commit { it.copy(settings=it.settings.copy(sellFromTrailers=fromTrailers)) } }
 
     fun saveTransaction(form: TransactionForm, editing: Transaction?, onSaved: (Transaction) -> Unit = {}): TransactionFormResult {

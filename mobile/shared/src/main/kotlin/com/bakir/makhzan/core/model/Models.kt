@@ -239,6 +239,7 @@ data class Database(
     val payments: List<Payment> = emptyList(),
     val trucks: List<Truck> = emptyList(),
     val messages: List<OutboundMessage> = emptyList(),
+    val bookings: List<Booking> = emptyList(),
 ) {
     companion object {
         const val CURRENT_VERSION = 2

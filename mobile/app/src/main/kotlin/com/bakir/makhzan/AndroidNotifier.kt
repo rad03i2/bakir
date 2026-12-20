@@ -117,6 +117,24 @@ object AndroidNotifier {
         )
     }
 
+    fun booking(context:Context,title:String,body:String,target:String,id:Int):Boolean{
+        if(!canPost(context))return false
+        val nm=context.getSystemService(NotificationManager::class.java)
+        val channel="bookings_v1"
+        val sound=Uri.parse("android.resource://${context.packageName}/${R.raw.snd_notification}")
+        nm.createNotificationChannel(NotificationChannel(channel,"مواعيد الحجوزات",NotificationManager.IMPORTANCE_HIGH).apply{
+            description="تذكيرات الوصول ومواعيد الحجوزات";enableVibration(true);setSound(sound,AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
+        })
+        nm.notify(id,NotificationCompat.Builder(context,channel).setSmallIcon(R.drawable.ava_notification).setColor(BRAND)
+            .setContentTitle(title).setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(open(context,id,target)).setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH).setGroup("makhzan.bookings").build())
+        nm.notify(97,NotificationCompat.Builder(context,channel).setSmallIcon(R.drawable.ava_notification).setContentTitle("الحجوزات")
+            .setContentText("مواعيد وطلبات الحجوزات").setGroup("makhzan.bookings").setGroupSummary(true).setSilent(true)
+            .setContentIntent(open(context,97,"booking")).setAutoCancel(true).build())
+        return true
+    }
+
     /** يمسح إشعارات التغييرات (عند فتح التطبيق: صار المستخدم يرى البيانات المحدَّثة بنفسه). */
     fun clearChanges(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)

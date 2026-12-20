@@ -67,7 +67,7 @@ fun ActivityScreen(vm: MakhzanViewModel, state: AppState, back: () -> Unit) {
 }
 
 @Composable
-fun ChatScreen(vm: MakhzanViewModel, state: AppState, initialPeer: String? = null, back: () -> Unit) {
+fun ChatScreen(vm: MakhzanViewModel, state: AppState, initialPeer: String? = null, onBooking:(String)->Unit={}, back: () -> Unit) {
     val c = Mk.c
     var peer by remember(initialPeer) { mutableStateOf(initialPeer) }
     var members by remember { mutableStateOf<List<TeamMember>>(emptyList()) }
@@ -114,6 +114,7 @@ fun ChatScreen(vm: MakhzanViewModel, state: AppState, initialPeer: String? = nul
                     Column(Modifier.fillMaxWidth(.83f).clip(RoundedCornerShape(20.dp)).background(if(mine)c.brandSoft else c.surface).padding(13.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                         Text(if(mine)"أنت" else r.name,color=c.brand,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.labelMedium)
                         Text(r.body,color=c.ink)
+                        if(r.bookingId.isNotBlank())OutlinedButton({onBooking(r.bookingId)}){Text("عرض الحجز")}
                         Text(r.at + if (r.pending) " · قيد الإرسال" else "",color=c.inkSoft,style=MaterialTheme.typography.labelSmall)
                     }
                 }

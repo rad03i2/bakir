@@ -254,10 +254,15 @@ public sealed class SupabaseCloud(HttpClient http, CloudConfig config, ISessionS
     }
 
     // ------------------------------------------------------------------------------------------ الواجهة
+    public async Task<IReadOnlyList<Booking>> SyncBookingsAsync(IReadOnlyList<Booking> pending, CancellationToken ct = default)
+    {
+        var r = await RpcAsync("api_bookings_sync", new JsonObject { ["p_items"] = JsonSerializer.SerializeToNode(pending, Makhzan.Core.Storage.MakhzanJson.Options) }, ct).ConfigureAwait(false);
+        return JsonSerializer.Deserialize<List<Booking>>(r, Makhzan.Core.Storage.MakhzanJson.Options) ?? [];
+    }
     public async Task<ChatInbox> TeamInboxAsync(string? after, CancellationToken ct = default)
     {
         var r = await RpcAsync("api_chat_inbox", new JsonObject { ["p_after"] = after }, ct).ConfigureAwait(false);
-        return new ChatInbox(Str(r,"cursor"), [..r.GetProperty("items").EnumerateArray().Select(o => new ChatInboxMessage(Str(o,"id"),Str(o,"sender"),Str(o,"name"),o.GetProperty("group").GetBoolean()))]);
+        return new ChatInbox(Str(r,"cursor"), [..r.GetProperty("items").EnumerateArray().Select(o => new ChatInboxMessage(Str(o,"id"),Str(o,"sender"),Str(o,"name"),o.GetProperty("group").GetBoolean(),Str(o,"booking_id"),Str(o,"booking_kind"),Str(o,"summary")))]);
     }
     public async Task<IReadOnlyList<TeamMember>> TeamMembersAsync(CancellationToken ct = default)
     {
@@ -267,7 +272,7 @@ public sealed class SupabaseCloud(HttpClient http, CloudConfig config, ISessionS
     public async Task<IReadOnlyList<TeamMessage>> TeamMessagesAsync(string? peer, string? before = null, CancellationToken ct = default)
     {
         var r = await RpcAsync("api_chat_read", new JsonObject { ["p_peer"] = peer, ["p_before"] = before }, ct).ConfigureAwait(false);
-        return [.. r.EnumerateArray().Select(o => new TeamMessage(Str(o,"id"), Str(o,"sender"), Str(o,"name"), Str(o,"body"), Str(o,"at"), Str(o,"cursor")))];
+        return [.. r.EnumerateArray().Select(o => new TeamMessage(Str(o,"id"), Str(o,"sender"), Str(o,"name"), Str(o,"body"), Str(o,"at"), Str(o,"cursor"),false,Str(o,"booking_id"),Str(o,"booking_kind")))];
     }
     public async Task SendTeamMessageAsync(string id, string? peer, string body, CancellationToken ct = default)
     {

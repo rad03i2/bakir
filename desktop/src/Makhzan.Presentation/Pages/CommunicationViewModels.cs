@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Makhzan.Core.Cloud;
+using Makhzan.Presentation.Services;
 using System.Globalization;
 
 namespace Makhzan.Presentation.Pages;
@@ -56,12 +57,14 @@ public sealed partial class ActivityViewModel(AppModel app, ICloud cloud) : Page
 public sealed record ChatBubble(TeamMessage Message, bool IsMine)
 {
     public string Body => Message.Body;
+    public bool HasBooking => Message.BookingId.Length > 0;
     public string At => Message.At + (Message.Pending ? " · قيد الإرسال" : "");
     public string Name => IsMine ? "أنت" : Message.Name;
 }
 
-public sealed partial class ChatViewModel(AppModel app, ICloud cloud, TeamOutbox outbox) : PageViewModel(app)
+public sealed partial class ChatViewModel(AppModel app, ICloud cloud, TeamOutbox outbox, INavigator? nav = null) : PageViewModel(app)
 {
+    [RelayCommand] private void OpenBooking(ChatBubble? row) { if (row is { HasBooking: true }) nav?.OpenBooking(row.Message.BookingId); }
     public BulkObservableCollection<TeamMember> Members { get; } = [];
     public BulkObservableCollection<ChatBubble> Rows { get; } = [];
     [ObservableProperty] private TeamMember? _selected;

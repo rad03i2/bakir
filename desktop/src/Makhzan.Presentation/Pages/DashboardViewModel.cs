@@ -122,6 +122,7 @@ public sealed partial class DashboardViewModel : PageViewModel
 
     [RelayCommand]
     private void OpenTrucks() => _nav.GoTo(PageId.Trucks);
+    [RelayCommand] private void OpenBookings() => _nav.GoTo(PageId.Bookings);
     [RelayCommand] private void OpenFollowUp() => _nav.GoTo(PageId.FollowUp);
     [RelayCommand] private void OpenInventory() => _nav.GoTo(PageId.Reports);
     [RelayCommand] private void OpenTransactions() => _nav.GoTo(PageId.Transactions);
