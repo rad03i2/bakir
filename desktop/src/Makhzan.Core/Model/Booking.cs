@@ -39,8 +39,9 @@ public static class BookingRules
         if (Phone.Normalize(b.Phone).Length == 0) return "أدخل رقم هاتف صحيحًا";
         if (string.IsNullOrWhiteSpace(b.Location) || b.Location.Length > 500) return "الموقع مطلوب";
         if (b.Arrival is null) return "حدد التاريخ وساعة الوصول";
-        if (b.Payment is not ("cash" or "debt") || b.CustomerId is null) return "حدد الزبون وطريقة الدفع";
-        if (b.Lines.Count is < 1 or > 40 || b.Lines.Any(l => string.IsNullOrWhiteSpace(l.ProductId) || string.IsNullOrWhiteSpace(l.Name) || l.Qty <= 0 || l.Price <= 0)) return "حدد المنتج والعدد والسعر لكل بند";
+        if (b.Payment is not ("cash" or "debt") || string.IsNullOrWhiteSpace(b.CustomerId)) return "حدد الزبون وطريقة الدفع";
+        if (b.Lines.Count is < 1 or > 40 || b.Lines.Any(l => string.IsNullOrWhiteSpace(l.ProductId) || string.IsNullOrWhiteSpace(l.Name) || l.Qty is <= 0 or > 1_000_000_000 || l.Price is <= 0 or > 1_000_000_000)) return "حدد المنتج والعدد والسعر لكل بند";
+        if (b.Status is not ("confirmed" or "delivered" or "cancelled")) return "حالة الحجز غير صالحة";
         if (b.Reminders.Count is < 1 or > 6 || b.Reminders.Distinct().Count() != b.Reminders.Count || b.Reminders.Any(x => x is < 0 or > 10080)) return "حدد توقيت التذكير";
         return null;
     }

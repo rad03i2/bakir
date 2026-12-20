@@ -36,7 +36,7 @@ public sealed partial class BookingLineEditor(BookingsViewModel parent, IReadOnl
     partial void OnProductChanged(Product? value) { if (value is not null) Price = Display.Num(value.SellPrice); parent.UpdateTotal(); }
     partial void OnQuantityChanged(string value) => parent.UpdateTotal();
     partial void OnPriceChanged(string value) => parent.UpdateTotal();
-    public BookingLine? Line => Product is { } p && Numbers.Parse(Quantity) > 0 && Numbers.Parse(Price) > 0
+    public BookingLine? Line => Product is { } p && Numbers.Parse(Quantity) is > 0 and <= 1_000_000_000 && Numbers.Parse(Price) is > 0 and <= 1_000_000_000
         ? new BookingLine(p.Id, p.Name, Numbers.Parse(Quantity), Numbers.Parse(Price)) : null;
     [RelayCommand] private void Remove() => parent.RemoveLine(this);
 }
@@ -65,7 +65,7 @@ public sealed partial class BookingsViewModel : PageViewModel
     [ObservableProperty] private string _monthText = "";
     [ObservableProperty] private DateTime? _selectedDay;
     [ObservableProperty] private string _search = "";
-    [ObservableProperty] private int _statusFilter;
+    [ObservableProperty] private int _statusFilter = 1;
     [ObservableProperty] private string _summary = "";
     [ObservableProperty] private bool _hasRows;
     [ObservableProperty] private BookingRow? _detail;
@@ -114,7 +114,7 @@ public sealed partial class BookingsViewModel : PageViewModel
     [RelayCommand] private void Back() { _focusId = null; IsEditing = false; Detail = null; Error = ""; Refresh(); }
     protected override void Refresh()
     {
-        if (!Access.CanViewBookings) { Rows.Clear(); Days.Clear(); Detail = null; return; }
+        if (!Access.CanViewBookings) { Rows.Clear(); Days.Clear(); Detail = null; IsEditing = false; return; }
         var all = App.Db.Bookings;
         if (_focusId is not null && all.FirstOrDefault(b => b.Id == _focusId) is { } current && !IsEditing)
             Detail = new BookingRow(current);
@@ -122,7 +122,7 @@ public sealed partial class BookingsViewModel : PageViewModel
         var monthPrefix = _month.ToString("yyyy-MM", CultureInfo.InvariantCulture);
         var monthRows = all.Where(b => b.Date.StartsWith(monthPrefix, StringComparison.Ordinal)).ToArray();
         var days = new List<BookingDay>();
-        for (var i = 0; i < (int)_month.DayOfWeek; i++) days.Add(new BookingDay(null, 0, false));
+        for (var i = 0; i < ((int)_month.DayOfWeek + 1) % 7; i++) days.Add(new BookingDay(null, 0, false));
         for (var i = 0; i < DateTime.DaysInMonth(_month.Year, _month.Month); i++)
         {
             var date = _month.AddDays(i);
@@ -145,7 +145,7 @@ public sealed partial class BookingsViewModel : PageViewModel
         _editingId = b?.Id; IsEditing = true; Error = ""; CustomerSearch = "";
         CustomerMode = 0; SelectedCustomer = b?.CustomerId is { } id ? App.FindCustomer(id) : null;
         Name = b?.Name ?? ""; Phone = b?.Phone ?? ""; Location = b?.Location ?? "";
-        Date = b?.Arrival?.Date ?? SelectedDay ?? App.Clock.Today.ToDateTime(TimeOnly.MinValue);
+        Date = b?.Arrival?.Date ?? SelectedDay;
         Time = b?.Time ?? ""; PaymentMode = b is null ? -1 : b.Payment == "debt" ? 1 : 0;
         AtTime = b?.Reminders.Contains(0) ?? true; Before30 = b?.Reminders.Contains(30) ?? false;
         Before60 = b?.Reminders.Contains(60) ?? true; Before120 = b?.Reminders.Contains(120) ?? false;

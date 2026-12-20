@@ -80,8 +80,8 @@ fun BookingsScreen(vm:MakhzanViewModel,state:AppState,initialId:String?,onSale:(
                     HorizontalDivider();Text("التذكيرات",fontWeight=FontWeight.Bold);Text(b.reminders.sortedDescending().joinToString(" · "){n->reminderOptions.firstOrNull{it.first==n}?.second?:"قبل $n دقيقة"})
                     Text("آخر تعديل: ${b.actor}",color=c.inkSoft)
                 }}}
+                if(b.status=="confirmed"&&state.access.canSell)item{Button({onSale(b)},Modifier.fillMaxWidth()){Text("تسجيل البيع من الحجز")}}
                 if(b.status=="confirmed"&&state.access.canEditBookings)item{
-                    if(state.access.canSell) Button({onSale(b)},Modifier.fillMaxWidth()){Text("تسجيل البيع من الحجز")}
                     Button({editing=b},Modifier.fillMaxWidth()){Text("تعديل الحجز")}
                     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
                         OutlinedButton({confirm="delivered"},Modifier.weight(1f)){Text("تم التسليم")}
@@ -146,7 +146,7 @@ fun BookingsScreen(vm:MakhzanViewModel,state:AppState,initialId:String?,onSale:(
 @Composable
 private fun BookingEditor(vm:MakhzanViewModel,state:AppState,original:Booking?,suggestedDay:LocalDate?,back:()->Unit,saved:(String)->Unit){
     val c=Mk.c;val context=LocalContext.current
-    var existing by remember{mutableStateOf(original?.customerId!=null)}
+    var existing by remember{mutableStateOf(original?.customerId!=null||state.activeCustomers.isNotEmpty()||!state.access.canCreateCustomers)}
     var customer by remember{mutableStateOf(state.activeCustomers.firstOrNull{it.id==original?.customerId})}
     var name by remember{mutableStateOf(original?.name.orEmpty())}
     var phone by remember{mutableStateOf(original?.phone.orEmpty())}

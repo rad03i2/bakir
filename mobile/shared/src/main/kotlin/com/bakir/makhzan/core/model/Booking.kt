@@ -30,8 +30,9 @@ object BookingRules {
         Phone.normalize(b.phone).isEmpty() -> "أدخل رقم هاتف صحيحًا"
         b.location.isBlank() || b.location.length>500 -> "الموقع مطلوب"
         b.arrival==null || !b.time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) -> "حدد التاريخ وساعة الوصول"
-        b.payment !in listOf("cash","debt") || b.customerId==null -> "حدد الزبون وطريقة الدفع"
-        b.lines.size !in 1..40 || b.lines.any { it.productId.isBlank() || it.name.isBlank() || it.qty.signum()<=0 || it.price.signum()<=0 } -> "حدد المنتج والعدد والسعر لكل بند"
+        b.payment !in listOf("cash","debt") || b.customerId.isNullOrBlank() -> "حدد الزبون وطريقة الدفع"
+        b.lines.size !in 1..40 || b.lines.any { it.productId.isBlank() || it.name.isBlank() || it.qty.signum()<=0 || it.price.signum()<=0 || it.qty>BigDecimal("1000000000") || it.price>BigDecimal("1000000000") } -> "حدد المنتج والعدد والسعر لكل بند"
+        b.status !in listOf("confirmed","delivered","cancelled") -> "حالة الحجز غير صالحة"
         b.reminders.size !in 1..6 || b.reminders.distinct().size!=b.reminders.size || b.reminders.any { it !in 0..10080 } -> "حدد توقيت التذكير"
         else -> null
     }
