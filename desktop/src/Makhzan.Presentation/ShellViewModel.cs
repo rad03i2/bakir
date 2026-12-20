@@ -79,7 +79,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
             [PageId.InventoryTable] = new InventoryTableViewModel(app),
             [PageId.Activity] = new ActivityViewModel(app, cloud),
             [PageId.Chat] = new ChatViewModel(app, cloud, new TeamOutbox(info.DataPath), this),
-            [PageId.Bookings] = new BookingsViewModel(app, dialogs, notify),
+            [PageId.Bookings] = new BookingsViewModel(app, dialogs, notify, _flows),
         };
         // الصفحات المخفية لا تعيد بناء نفسها مع كل تعديل؛ الحالية فقط (RebuildNav يفعّلها)
         foreach (var page in _pages.Values.OfType<PageViewModel>())
@@ -171,7 +171,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
                     var remote = await _bookingCloud.SyncBookingsAsync(pending).ConfigureAwait(true);
                     if (!_disposed && _app.Me?.UserId == user && _app.Access.CanViewBookings &&
                         BookingRules.Changed(_app.Db.Bookings, BookingRules.Merge(_app.Db.Bookings, remote)))
-                        await _app.CommitAsync(db => db with { Bookings = BookingRules.Merge(db.Bookings, remote) }).ConfigureAwait(true);
+                        await _app.ApplyRemoteAsync(db => db with { Bookings = BookingRules.Merge(db.Bookings, remote) }).ConfigureAwait(true);
                 }
                 catch (Exception ex) when (ex is CloudException or NotSupportedException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ObjectDisposedException) { }
             }

@@ -180,6 +180,27 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
         Refresh();
     }
 
+    /// <summary>ينقل تفاصيل الحجز إلى نموذج البيع العادي، دون تسجيل أي حركة قبل تأكيد المستخدم.</summary>
+    internal void PrefillBooking(Booking booking)
+    {
+        if (booking.Lines.Count == 0 || !_strictSale) return;
+        var first = booking.Lines[0];
+        SelectedCustomer = Customers.FirstOrDefault(c => c.Id == booking.CustomerId) ?? Customers[0];
+        SelectedProduct = Products.FirstOrDefault(p => p.Id == first.ProductId);
+        QtyText = Numbers.Plain(first.Qty);
+        PriceText = Numbers.Plain(first.Price);
+        Note = $"حجز {booking.Name} · {booking.Date} {booking.Time}";
+        SetSaleMode(booking.Payment == "debt");
+        AdditionalLines.Clear();
+        foreach (var line in booking.Lines.Skip(1))
+            AdditionalLines.Add(new AdditionalSaleLine(this)
+            {
+                Product = Products.FirstOrDefault(p => p.Id == line.ProductId),
+                Quantity = Numbers.Plain(line.Qty),
+                Price = Numbers.Plain(line.Price),
+            });
+        Refresh();
+    }
     public IReadOnlyList<Product> Products { get; }
 
     public IReadOnlyList<CustomerChoice> Customers { get; }

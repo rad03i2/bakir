@@ -464,7 +464,7 @@ class MakhzanViewModel(private val application: Application) {
         if(if(old==null)!acc.canCreateBookings else !acc.canEditBookings){onError("ليست لديك صلاحية حفظ الحجز");return}
         val fresh=if(draft.customerId==null){
             if(!acc.canCreateCustomers){onError("يلزم إذن إضافة الزبائن");return}
-            if(m.db.customers.any{!it.deleted&&com.bakir.makhzan.core.logic.Phone.normalize(it.phone)==com.bakir.makhzan.core.logic.Phone.normalize(draft.phone)}){onError("رقم الهاتف مسجل سابقًا، اختر الزبون الموجود");return}
+            if(m.db.customers.any{!it.deleted&&(com.bakir.makhzan.core.logic.Phone.normalize(it.phone)==com.bakir.makhzan.core.logic.Phone.normalize(draft.phone)||com.bakir.makhzan.core.logic.Phone.normalize(it.phone2)==com.bakir.makhzan.core.logic.Phone.normalize(draft.phone))}){onError("رقم الهاتف مسجل سابقًا، اختر الزبون الموجود");return}
             Customer(id=newId(),name=draft.name,phone=draft.phone,address=draft.location,category="حجوزات",updatedAt=m.now())
         }else null
         val b=draft.copy(id=draft.id.ifBlank{newId()},customerId=draft.customerId?:fresh?.id,actor=m.me?.fullName.orEmpty(),updatedAt=m.now(),pending=true)

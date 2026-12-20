@@ -45,12 +45,13 @@ public sealed partial class BookingsViewModel : PageViewModel
 {
     private readonly IDialogService _dialogs;
     private readonly INotificationService _notify;
+    private readonly Workflows _flows;
     private DateTime _month;
     private string? _editingId;
     private string? _focusId;
-    public BookingsViewModel(AppModel app, IDialogService dialogs, INotificationService notify) : base(app)
+    public BookingsViewModel(AppModel app, IDialogService dialogs, INotificationService notify, Workflows flows) : base(app)
     {
-        _dialogs = dialogs; _notify = notify;
+        _dialogs = dialogs; _notify = notify; _flows = flows;
         _month = app.Clock.Today.ToDateTime(TimeOnly.MinValue).AddDays(1 - app.Clock.Today.Day);
         Refresh();
     }
@@ -91,6 +92,7 @@ public sealed partial class BookingsViewModel : PageViewModel
     public bool Existing => CustomerMode == 0;
     public bool IsList => !IsEditing && Detail is null;
     public bool IsDetails => !IsEditing && Detail is not null;
+    public bool CanRecordSale => Access.CanSell && Detail?.Model.Status == "confirmed";
     public bool CanChange => Access.CanEditBookings && Detail?.Model.Status == "confirmed";
     public bool CanEdit => Access.CanEditBookings && Detail is not null && Detail.Model.Status == "confirmed";
     public string EditorTitle => _editingId is null ? "حجز جديد" : "تعديل الحجز";
@@ -99,7 +101,7 @@ public sealed partial class BookingsViewModel : PageViewModel
     partial void OnStatusFilterChanged(int value) => Refresh();
     partial void OnDetailChanged(BookingRow? value) => UpdateMode();
     partial void OnIsEditingChanged(bool value) => UpdateMode();
-    private void UpdateMode() { OnPropertyChanged(nameof(IsList)); OnPropertyChanged(nameof(IsDetails)); OnPropertyChanged(nameof(CanEdit)); OnPropertyChanged(nameof(CanChange)); }
+    private void UpdateMode() { OnPropertyChanged(nameof(IsList)); OnPropertyChanged(nameof(IsDetails)); OnPropertyChanged(nameof(CanEdit)); OnPropertyChanged(nameof(CanChange)); OnPropertyChanged(nameof(CanRecordSale)); }
     partial void OnCustomerModeChanged(int value) { OnPropertyChanged(nameof(Existing)); if (value == 1) { SelectedCustomer = null; Name = ""; Phone = ""; Location = ""; } }
     partial void OnCustomerSearchChanged(string value) => OnPropertyChanged(nameof(MatchingCustomers));
     partial void OnSelectedCustomerChanged(Customer? value) { if (value is not null) { Name = value.Name; Phone = value.Phone; Location = value.Address; } }
@@ -199,6 +201,9 @@ public sealed partial class BookingsViewModel : PageViewModel
         }
         finally { Saving = false; }
     }
+    [RelayCommand] private Task RecordSaleAsync() => CanRecordSale && Detail?.Model is { } booking
+        ? _flows.NewTransactionAsync(TransactionType.Sell, booking.Lines.FirstOrDefault()?.ProductId, booking.CustomerId, booking)
+        : Task.CompletedTask;
     [RelayCommand] private async Task ChangeStatusAsync(string? status)
     {
         if (!CanChange || Detail?.Model is not { } b || status is not ("delivered" or "cancelled")) return;

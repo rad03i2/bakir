@@ -234,14 +234,16 @@ fun TransactionSheet(
     onDelete: (() -> Unit)? = null,
     strictSale: Boolean = false,
     onSaveMany: ((List<TransactionForm>, Boolean) -> TransactionFormResult)? = null,
+    initialExtras:List<TransactionForm> = emptyList(),
+    initialDebt:Boolean? = null,
 ) {
     val c = Mk.c
     var form by remember { mutableStateOf(initial) }
     var errors by remember { mutableStateOf(TransactionFormErrors()) }
-    var debtMode by remember { mutableStateOf<Boolean?>(null) }
+    var debtMode by remember { mutableStateOf(initialDebt) }
     var saleError by remember { mutableStateOf<String?>(null) }
     var paidTouched by remember { mutableStateOf(initial.paid.isNotBlank()) }
-    val extras = remember { androidx.compose.runtime.mutableStateListOf<TransactionForm>() }
+    val extras = remember { androidx.compose.runtime.mutableStateListOf(*initialExtras.toTypedArray()) }
     val batchTotal = TransactionFormLogic.total(form) + extras.fold(java.math.BigDecimal.ZERO){sum,line -> sum + TransactionFormLogic.total(line)}
 
     val truck = form.truckId?.let { state.truck(it) }
@@ -513,12 +515,12 @@ internal fun DateField(value: java.time.LocalDate, onChange: (java.time.LocalDat
 /** حقل تاريخ اختياري: فارغ حتى يُختار تاريخ، وزر «مسح» يعيده فارغاً. */
 @Composable
 internal fun OptionalDateField(
-    value: java.time.LocalDate?, onChange: (java.time.LocalDate?) -> Unit, label: String, modifier: Modifier = Modifier, error: String? = null,
+    value: java.time.LocalDate?, onChange: (java.time.LocalDate?) -> Unit, label: String, modifier: Modifier = Modifier, error: String? = null, placeholder:String="اختياري",
 ) {
     var pick by remember { mutableStateOf(false) }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
         Box(Modifier.weight(1f)) {
-            MkField(value?.toString() ?: "", {}, label, readOnly = true, leading = Ph.CalendarBlank, numeric = true, placeholder = "اختياري", error = error)
+            MkField(value?.toString() ?: "", {}, label, readOnly = true, leading = Ph.CalendarBlank, numeric = true, placeholder = placeholder, error = error)
             Box(Modifier.matchParentSizeCompat().clickable { pick = true })
         }
         if (value != null) Box(Modifier.height(56.dp), contentAlignment = Alignment.Center) { com.bakir.makhzan.ui.components.RoundIconButton(Ph.X, "مسح", { onChange(null) }) }

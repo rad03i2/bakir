@@ -26,7 +26,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
     }
 
     // ------------------------------------------------------------------------------------------ الحركات
-    public async Task NewTransactionAsync(TransactionType type, string? productId = null, string? customerId = null)
+    public async Task NewTransactionAsync(TransactionType type, string? productId = null, string? customerId = null, Booking? booking = null)
     {
         if (!Allow(type == TransactionType.Buy ? Perm.PurchasesCreate : Perm.SalesCreate, type == TransactionType.Buy ? "تسجيل الشراء" : "تسجيل البيع"))
         {
@@ -40,6 +40,16 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         }
 
         var editor = new TransactionEditorViewModel(app, type, productId, editing: null, customerId, strictSale: type == TransactionType.Sell);
+        if (booking is not null)
+        {
+            if (booking.Status != "confirmed" || app.FindCustomer(booking.CustomerId ?? "") is null ||
+                booking.Lines.Any(l => app.FindProduct(l.ProductId) is null))
+            {
+                notify.Show("راجع الزبون والمنتجات في الحجز قبل البيع", isError: true);
+                return;
+            }
+            editor.PrefillBooking(booking);
+        }
         if (await dialogs.ShowEditorAsync(editor).ConfigureAwait(true))
         {
             notify.Show(type == TransactionType.Buy ? "تم تسجيل الشراء" : "تم تسجيل البيع", cue: SoundCue.Add);

@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,12 +38,13 @@ private data class DraftLine(val product:Product?=null,val qty:String="",val pri
 private val reminderOptions = listOf(0 to "عند الموعد",30 to "قبل 30 دقيقة",60 to "قبل ساعة",120 to "قبل ساعتين",1440 to "قبل يوم",2880 to "قبل يومين")
 
 @Composable
-fun BookingsScreen(vm:MakhzanViewModel,state:AppState,initialId:String?,back:()->Unit){
+fun BookingsScreen(vm:MakhzanViewModel,state:AppState,initialId:String?,onSale:(Booking)->Unit={},back:()->Unit){
     val c=Mk.c
     val today=LocalDate.now(ZoneId.of("Asia/Baghdad"))
     var month by remember { mutableStateOf(YearMonth.from(today)) }
     var day by remember { mutableStateOf<LocalDate?>(null) }
     var status by remember { mutableStateOf("confirmed") }
+    var search by remember { mutableStateOf("") }
     var focused by rememberSaveable(initialId){mutableStateOf(initialId)}
     var editing by remember { mutableStateOf<Booking?>(null) }
     var new by remember { mutableStateOf(false) }
@@ -80,12 +81,13 @@ fun BookingsScreen(vm:MakhzanViewModel,state:AppState,initialId:String?,back:()-
                     Text("آخر تعديل: ${b.actor}",color=c.inkSoft)
                 }}}
                 if(b.status=="confirmed"&&state.access.canEditBookings)item{
+                    if(state.access.canSell) Button({onSale(b)},Modifier.fillMaxWidth()){Text("تسجيل البيع من الحجز")}
                     Button({editing=b},Modifier.fillMaxWidth()){Text("تعديل الحجز")}
                     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
                         OutlinedButton({confirm="delivered"},Modifier.weight(1f)){Text("تم التسليم")}
                         OutlinedButton({confirm="cancelled"},Modifier.weight(1f)){Text("إلغاء الحجز")}
                     }
-                    Text("الحجز لا يسجل بيعًا أو دينًا. سجّل البيع الفعلي عند التسليم.",style=MaterialTheme.typography.bodySmall,color=c.inkSoft)
+                    Text("الحجز لا يسجل بيعًا أو دينًا. عند التسليم افتح البيع من الحجز لتعبئة بياناته، ثم أكد التسليم.",style=MaterialTheme.typography.bodySmall,color=c.inkSoft)
                 }
             }
             confirm?.let{k->AlertDialog(onDismissRequest={confirm=null},title={Text(if(k=="delivered")"تأكيد التسليم" else "إلغاء الحجز؟")},text={Text(if(k=="delivered")"هل تم تسليم الطلب؟ لا يغيّر ذلك الحساب أو المخزون." else "لن تصلك تذكيرات لهذا الحجز بعد الإلغاء.")},confirmButton={TextButton({vm.saveBooking(b.copy(status=k)){confirm=null}}){Text("تأكيد")}},dismissButton={TextButton({confirm=null}){Text("رجوع")}})}
@@ -93,7 +95,7 @@ fun BookingsScreen(vm:MakhzanViewModel,state:AppState,initialId:String?,back:()-
         return
     }
     val confirmed=all.filter{it.status=="confirmed"}
-    val visible=all.filter{(status=="all"||it.status==status)&& (day==null||it.date==day.toString())}.sortedWith(compareBy({it.date},{it.time}))
+    val visible=all.filter{(status=="all"||it.status==status)&& it.date.startsWith(month.toString()) && (day==null||it.date==day.toString()) && (it.name.contains(search,ignoreCase=true)||it.phone.contains(search)||it.location.contains(search,ignoreCase=true))}.sortedWith(compareBy({it.date},{it.time}))
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         item{ScreenHeader("الحجوزات","تقويم الطلبات ومواعيد الوصول",Modifier.statusBarsPadding(),onBack=back)}
         item{SurfaceCard(Modifier.padding(horizontal=16.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -108,9 +110,9 @@ fun BookingsScreen(vm:MakhzanViewModel,state:AppState,initialId:String?,back:()-
         }}}
         item{SurfaceCard(Modifier.padding(horizontal=16.dp)){Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
-                TextButton({month=month.minusMonths(1)}){Text("‹",style=MaterialTheme.typography.headlineSmall)}
+                TextButton({month=month.minusMonths(1);day=null}){Text("‹",style=MaterialTheme.typography.headlineSmall)}
                 Text("${monthNames[month.monthValue-1]} ${month.year}",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
-                TextButton({month=month.plusMonths(1)}){Text("›",style=MaterialTheme.typography.headlineSmall)}
+                TextButton({month=month.plusMonths(1);day=null}){Text("›",style=MaterialTheme.typography.headlineSmall)}
             }
             Row(Modifier.fillMaxWidth()){listOf("س","ح","ن","ث","ر","خ","ج").forEach{d->Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Text(d,color=c.inkSoft,style=MaterialTheme.typography.labelMedium)}}}
             val offset=(month.atDay(1).dayOfWeek.value+1)%7
@@ -125,7 +127,8 @@ fun BookingsScreen(vm:MakhzanViewModel,state:AppState,initialId:String?,back:()-
             }}}
             if(day!=null)TextButton({day=null}){Text("عرض كل المواعيد")}
         }}}
-        item{Row(Modifier.padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        item{OutlinedTextField(search,{search=it},Modifier.padding(horizontal=16.dp).fillMaxWidth(),label={Text("بحث بالاسم أو الهاتف أو الموقع")},singleLine=true)}
+        item{Row(Modifier.padding(horizontal=16.dp).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
             listOf("confirmed" to "مؤكدة","delivered" to "مسلّمة","cancelled" to "ملغاة","all" to "الكل").forEach{(key,label)->FilterChip(status==key,{status=key},{Text(label)})}
         }}
         item{Text(if(day==null)"الحجوزات" else "حجوزات $day",Modifier.padding(horizontal=16.dp),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)}
@@ -176,7 +179,7 @@ private fun BookingEditor(vm:MakhzanViewModel,state:AppState,original:Booking?,s
             }}}
             item{SurfaceCard{Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 Text("موعد الوصول",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
-                OptionalDateField(date,{date=it},"تاريخ الحفل *",Modifier.fillMaxWidth())
+                OptionalDateField(date,{date=it},"تاريخ الحفل *",Modifier.fillMaxWidth(),placeholder="مطلوب")
                 OutlinedButton({
                     val current=runCatching{LocalTime.parse(time)}.getOrDefault(LocalTime.of(17,0))
                     TimePickerDialog(context,{_,h,m->time=String.format(Locale.ROOT,"%02d:%02d",h,m)},current.hour,current.minute,true).show()
