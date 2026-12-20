@@ -202,7 +202,7 @@ public sealed partial class BookingsViewModel : PageViewModel
         finally { Saving = false; }
     }
     [RelayCommand] private Task RecordSaleAsync() => CanRecordSale && Detail?.Model is { } booking
-        ? _flows.NewTransactionAsync(TransactionType.Sell, booking.Lines.FirstOrDefault()?.ProductId, booking.CustomerId, booking)
+        ? _flows.NewTransactionAsync(TransactionType.Sell, booking.Lines.Count > 0 ? booking.Lines[0].ProductId : null, booking.CustomerId, booking)
         : Task.CompletedTask;
     [RelayCommand] private async Task ChangeStatusAsync(string? status)
     {
