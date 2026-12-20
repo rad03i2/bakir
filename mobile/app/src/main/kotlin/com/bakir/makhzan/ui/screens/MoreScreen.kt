@@ -158,6 +158,13 @@ fun MoreScreen(
             }
         }
 
+        item {
+            SurfaceCard(Modifier.padding(horizontal=HPad)) {
+                com.bakir.makhzan.ui.AppLockSettings {
+                    // Apply recents protection immediately, not only on the next start.
+                }
+            }
+        }
         // الأصوات
         item {
             SurfaceCard(Modifier.padding(horizontal = HPad)) {

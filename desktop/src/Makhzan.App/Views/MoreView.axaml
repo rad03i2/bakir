@@ -17,6 +17,9 @@
                             <TextBlock Classes="title" Text="إعدادات إضافية"/>
                             <TextBlock Classes="caption" Text="طريقة البيع: المنتجات / التريلات"/>
                             <ToggleSwitch IsChecked="{Binding SellFromTrailers}" OnContent="من التريلات" OffContent="من المنتجات"/>
+                            <Button Classes="mk tonal" HorizontalAlignment="Stretch" Click="LockSettingsClicked">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="lock-key" Size="20"/><TextBlock Text="قفل التطبيق"/></StackPanel>
+                            </Button>
                         </StackPanel>
                     </Border>
                     <Border Classes="card" Padding="26">
@@ -53,6 +56,9 @@
                             <TextBlock Classes="title" Text="إعدادات إضافية"/>
                             <TextBlock Classes="caption" Text="طريقة البيع: المنتجات / التريلات"/>
                             <ToggleSwitch IsChecked="{Binding SellFromTrailers}" OnContent="من التريلات" OffContent="من المنتجات"/>
+                            <Button Classes="mk tonal" HorizontalAlignment="Stretch" Click="LockSettingsClicked">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="lock-key" Size="20"/><TextBlock Text="قفل التطبيق"/></StackPanel>
+                            </Button>
                         </StackPanel>
                     </Border>
                     <Border Classes="card" Padding="26">

@@ -5,7 +5,7 @@ namespace Makhzan.Presentation.Pages;
 
 public sealed record TableCell(string Text, double Width);
 public sealed record TableLine(IReadOnlyList<TableCell> Cells, bool Header, bool Alternate)
-{ public string Product => Cells[0].Text; public IReadOnlyList<TableCell> Values => Cells.Skip(1).ToArray(); }
+{ public string Product => Cells[0].Text; public IReadOnlyList<TableCell> Values => Cells.Skip(1).ToArray(); public double RowHeight => Math.Max(55,Cells.Max(c=>c.Text.Count(ch=>ch=='\n')+1)*23+18); }
 public sealed partial class InventoryTableViewModel : PageViewModel
 {
     [ObservableProperty] private string _search = "";
@@ -25,17 +25,24 @@ public sealed partial class InventoryTableViewModel : PageViewModel
         if (_truckId is not null)
         {
             var report = Makhzan.Core.Logic.TrailerReports.Compute(App.Db, App.Clock.Today).FirstOrDefault(t => t.TruckId == _truckId);
-            List<string> titles = ["المنتج","المشترى","المباع","سعر البيع","المبيعات","المتوفر","باليتات"];
+            List<string> titles = ["المنتج","المشترى","المباع","شرائح البيع","المبيعات","المتوفر","باليتات"];
             if (finance) titles.AddRange(["سعر الشراء","الشراء الكلي","الصافي","ربح المباع"]);
-            TableLine Make(IEnumerable<string> v, bool h, bool a) => new(v.Select((x,i)=>new TableCell(x,i==0?180:125)).ToArray(),h,a);
+            TableLine Make(IEnumerable<string> v, bool h, bool a) => new(v.Select((x,i)=>new TableCell(x,i==0?180:i==3?240:125)).ToArray(),h,a);
             List<TableLine> list = [Make(titles,true,false)];
             foreach (var r in report?.Lines ?? [])
             {
                 var name = App.Db.Products.FirstOrDefault(p=>p.Id==r.ProductId)?.Name ?? "منتج";
                 if (!name.Contains(Search.Trim(),StringComparison.OrdinalIgnoreCase)) continue;
-                List<string> values = [name,Display.Num(r.PurchasedQty),Display.Num(r.SoldQty),string.Join(" / ",r.Tiers.Select(t=>Display.Num(t.Price))),Display.Num(r.SalesTotal),Display.Num(r.AvailableQty),r.Pallets is { } p?Display.Num(p):"—"];
+                List<string> values = [name,Display.Num(r.PurchasedQty),Display.Num(r.SoldQty),r.Tiers.Count==0?"—":string.Join("\n",r.Tiers.Select(t=>$"{Display.Num(t.Qty)} × {Display.Num(t.Price)} = {Display.Num(t.Total)}")),Display.Num(r.SalesTotal),Display.Num(r.AvailableQty),r.Pallets is { } p?Display.Num(p):"—"];
                 if(finance) values.AddRange([Display.Num(r.PurchasedQty>0?r.PurchaseTotal/r.PurchasedQty:0),Display.Num(r.PurchaseTotal),Display.Num(r.Balance),Display.Num(r.Profit)]);
                 list.Add(Make(values,false,list.Count%2==0));
+            }
+            if(report is not null && string.IsNullOrWhiteSpace(Search))
+            {
+                var all=report.Lines;
+                List<string> totals=["المجموع",Display.Num(all.Sum(r=>r.PurchasedQty)),Display.Num(all.Sum(r=>r.SoldQty)),"—",Display.Num(all.Sum(r=>r.SalesTotal)),Display.Num(all.Sum(r=>r.AvailableQty)),"—"];
+                if(finance) totals.AddRange(["—",Display.Num(all.Sum(r=>r.PurchaseTotal)),Display.Num(all.Sum(r=>r.Balance)),Display.Num(all.Sum(r=>r.Profit))]);
+                list.Add(Make(totals,true,false));
             }
             Rows.ReplaceAll(list); return;
         }

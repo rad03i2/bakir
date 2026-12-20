@@ -20,7 +20,7 @@
      <LayoutTransformControl x:Name="FrozenHost">
       <ItemsControl ItemsSource="{Binding Rows}">
        <ItemsControl.ItemTemplate><DataTemplate x:DataType="pages:TableLine">
-        <Border Classes="tableRow" Classes.head="{Binding Header}" Classes.alt="{Binding Alternate}" Height="55" Width="180" Padding="12,8" BorderBrush="{DynamicResource OutlineSoft}" BorderThickness="0,0,1,1">
+        <Border Classes="tableRow" Classes.head="{Binding Header}" Classes.alt="{Binding Alternate}" Height="{Binding RowHeight}" Width="180" Padding="12,8" BorderBrush="{DynamicResource OutlineSoft}" BorderThickness="0,0,1,1">
          <TextBlock Text="{Binding Product}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
         </Border>
        </DataTemplate></ItemsControl.ItemTemplate>
@@ -30,7 +30,7 @@
       <LayoutTransformControl x:Name="ZoomHost" HorizontalAlignment="Left">
        <ItemsControl ItemsSource="{Binding Rows}">
         <ItemsControl.ItemTemplate><DataTemplate x:DataType="pages:TableLine">
-         <Border Classes="tableRow" Classes.head="{Binding Header}" Classes.alt="{Binding Alternate}" Height="55" BorderBrush="{DynamicResource OutlineSoft}" BorderThickness="0,0,0,1">
+         <Border Classes="tableRow" Classes.head="{Binding Header}" Classes.alt="{Binding Alternate}" Height="{Binding RowHeight}" BorderBrush="{DynamicResource OutlineSoft}" BorderThickness="0,0,0,1">
           <ItemsControl ItemsSource="{Binding Values}">
            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
            <ItemsControl.ItemTemplate><DataTemplate x:DataType="pages:TableCell"><Border Width="{Binding Width}" Padding="10,8" BorderBrush="{DynamicResource OutlineSoft}" BorderThickness="0,0,1,0"><TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center"/></Border></DataTemplate></ItemsControl.ItemTemplate>

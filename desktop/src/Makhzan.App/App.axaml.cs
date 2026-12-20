@@ -50,6 +50,7 @@ public partial class App : Application
             var cloud = new SupabaseCloud(http, CloudConfig.Production, new DpapiSessionStore(dataDir));
             var updates = new WindowsUpdateService(http, () => desktop.Shutdown());
 
+            AppLockStore.Initialize(dataDir);
             ThemeService.LoadAndApply(dataDir); // يقرأ ui.json (المظهر والأصوات)
             var sounds = new WinSoundPlayer(on => UiPrefs.Set("sounds", on ? "on" : "off")) { Enabled = UiPrefs.Get("sounds") != "off" };
             _ = Task.Run(sounds.Preload);

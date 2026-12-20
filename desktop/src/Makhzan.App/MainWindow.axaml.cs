@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Makhzan.Presentation.Services;
+using Makhzan.App.Services;
 
 namespace Makhzan.App;
 
@@ -13,6 +14,19 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if(AppLockStore.Enabled) LockApp();
+        Opened += (_,_) => { if(LockPanel.IsVisible) LockPassword.Focus(); };
+        Deactivated += (_,_) => _backgroundAt=Environment.TickCount64;
+        Activated += (_,_) => {
+            if(AppLockStore.Enabled && _backgroundAt!=0 && Environment.TickCount64-_backgroundAt>=30_000L) LockApp();
+            if(LockPanel.IsVisible) LockPassword.Focus();
+        };
+        AddHandler(KeyDownEvent, (_,e)=>{
+            if(!LockPanel.IsVisible)return;
+            if(e.Key==Key.Enter){ Unlock();e.Handled=true; }
+            else if(e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key!=Key.A && e.Key!=Key.V && e.Key!=Key.C && e.Key!=Key.X) e.Handled=true;
+            else if(e.Key==Key.Escape || e.Key==Key.F5)e.Handled=true;
+        }, RoutingStrategies.Tunnel, handledEventsToo:true);
 
         // النقر على الخلفية المعتمة يلغي النافذة المفتوحة
         AddHandler(PointerPressedEvent, (_, e) =>
@@ -25,6 +39,31 @@ public partial class MainWindow : Window
 
         // صوت نقر موحّد لكل زر في النافذة (حتى لو عالج الزر الحدث): مفتاح التبديل يُصدر تشغيل/إيقاف، وأزرار الاختيار صوت اختيار
         AddHandler(Button.ClickEvent, OnAnyClick, RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    private long _backgroundAt;
+    private void LockApp()
+    {
+        MainContent.IsVisible=false;
+        MainContent.IsEnabled=false;
+        LockPanel.IsVisible=true;
+        LockPassword.Text="";
+        LockError.Text="";
+        LockPassword.Focus();
+    }
+    private void UnlockClicked(object? sender,RoutedEventArgs e)=>Unlock();
+    private void Unlock()
+    {
+        var error=AppLockStore.Verify(LockPassword.Text??"");
+        LockError.Text=error??"";
+        if(error is null)
+        {
+            LockPassword.Text="";
+            LockPanel.IsVisible=false;
+            MainContent.IsEnabled=true;
+            MainContent.IsVisible=true;
+            _backgroundAt=0;
+        }
     }
 
     private void OnAnyClick(object? sender, RoutedEventArgs e)
@@ -68,6 +107,7 @@ public partial class MainWindow : Window
         if (HideOnClose && !ExitRequested && DataContext is MainViewModel { ShowShell: true })
         {
             e.Cancel = true;
+            if(AppLockStore.Enabled)LockApp();
             Hide();
             return;
         }
