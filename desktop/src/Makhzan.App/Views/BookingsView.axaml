@@ -1,0 +1,118 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:c="using:Makhzan.App.Controls" xmlns:pages="using:Makhzan.Presentation.Pages" xmlns:model="using:Makhzan.Core.Model"
+ x:Class="Makhzan.App.Views.BookingsView" x:DataType="pages:BookingsViewModel">
+ <UserControl.Styles>
+  <Style Selector="Button.day"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="MinHeight" Value="62"/><Setter Property="Margin" Value="3"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/></Style>
+  <Style Selector="Button.day.selected"><Setter Property="Background" Value="{DynamicResource BrandSoft}"/><Setter Property="BorderBrush" Value="{DynamicResource Brand}"/><Setter Property="BorderThickness" Value="1"/></Style>
+ </UserControl.Styles>
+ <Grid Margin="30,6,30,24">
+  <Grid IsVisible="{Binding IsList}" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+   <Border Background="{DynamicResource HeroBrush}" CornerRadius="22" Padding="22">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+     <StackPanel Spacing="4"><TextBlock Text="تقويم الحجوزات" FontSize="26" FontWeight="Bold" Foreground="White"/><TextBlock Text="{Binding Summary}" Foreground="White"/></StackPanel>
+     <Button Grid.Column="1" Classes="mk primary" IsVisible="{Binding Access.CanCreateBookings}" Command="{Binding NewBookingCommand}" VerticalAlignment="Center"><StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus-circle" Size="22"/><TextBlock Text="حجز جديد"/></StackPanel></Button>
+    </Grid>
+   </Border>
+   <Grid Grid.Row="1" ColumnDefinitions="1.2*,1*" ColumnSpacing="15">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <Border Classes="card" Padding="19">
+      <StackPanel Spacing="13">
+       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+        <Button Classes="mk tonal" Command="{Binding PreviousMonthCommand}" Content="‹"/>
+        <TextBlock Grid.Column="1" Text="{Binding MonthText}" Classes="title" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <Button Grid.Column="2" Classes="mk tonal" Command="{Binding NextMonthCommand}" Content="›"/>
+       </Grid>
+       <UniformGrid Columns="7"><TextBlock Text="سبت" HorizontalAlignment="Center" Classes="caption"/><TextBlock Text="أحد" HorizontalAlignment="Center" Classes="caption"/><TextBlock Text="اثن" HorizontalAlignment="Center" Classes="caption"/><TextBlock Text="ثلا" HorizontalAlignment="Center" Classes="caption"/><TextBlock Text="أرب" HorizontalAlignment="Center" Classes="caption"/><TextBlock Text="خمي" HorizontalAlignment="Center" Classes="caption"/><TextBlock Text="جمع" HorizontalAlignment="Center" Classes="caption"/></UniformGrid>
+       <ItemsControl ItemsSource="{Binding Days}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="7"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate x:DataType="pages:BookingDay">
+         <Button Classes="day" Classes.selected="{Binding Selected}" IsEnabled="{Binding HasDate}" Command="{Binding $parent[ItemsControl].((pages:BookingsViewModel)DataContext).SelectDayCommand}" CommandParameter="{Binding}">
+          <StackPanel Spacing="3"><TextBlock Text="{Binding Label}" FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center"/><TextBlock Text="{Binding CountText}" FontSize="11" Foreground="{DynamicResource Brand}" HorizontalAlignment="Center"/></StackPanel>
+         </Button>
+        </DataTemplate></ItemsControl.ItemTemplate>
+       </ItemsControl>
+       <Button Classes="mk tonal" Command="{Binding AllDaysCommand}" Content="عرض كل أيام الشهر" HorizontalAlignment="Stretch"/>
+      </StackPanel>
+     </Border>
+    </ScrollViewer>
+    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="8">
+     <TextBox Classes="field" Watermark="بحث بالاسم أو الهاتف أو الموقع" Text="{Binding Search}"/>
+     <ComboBox Grid.Row="1" ItemsSource="{Binding StatusFilters}" SelectedIndex="{Binding StatusFilter}" HorizontalAlignment="Stretch"/>
+     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="10">
+       <Border IsVisible="{Binding !HasRows}" Classes="card" Padding="25">
+        <StackPanel Spacing="10" HorizontalAlignment="Center"><c:PhIcon Kind="calendar-blank" Size="42" Foreground="{DynamicResource Brand}" HorizontalAlignment="Center"/><TextBlock Text="لا توجد حجوزات" Classes="title" HorizontalAlignment="Center"/><TextBlock Text="اختر يوماً أو أضف حجزاً جديداً." Classes="caption" TextWrapping="Wrap"/></StackPanel>
+       </Border>
+       <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemTemplate><DataTemplate x:DataType="pages:BookingRow">
+         <Border Classes="card" Padding="15" Margin="0,0,0,9">
+          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+           <StackPanel Spacing="3"><TextBlock Text="{Binding Name}" FontSize="18" FontWeight="Bold" TextWrapping="Wrap"/><TextBlock Text="{Binding When}" Classes="caption num"/><TextBlock Text="{Binding Model.Location}" Classes="caption" TextWrapping="Wrap"/></StackPanel>
+           <Border Grid.Column="1" Background="{DynamicResource BrandSoft}" CornerRadius="11" Padding="10" VerticalAlignment="Top"><TextBlock Text="{Binding Status}" Foreground="{DynamicResource Brand}" FontWeight="SemiBold"/></Border>
+           <TextBlock Grid.Row="1" Text="{Binding TotalText}" FontSize="18" FontWeight="Bold"/><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SyncText}" Classes="caption" VerticalAlignment="Center"/>
+           <Button Grid.Row="2" Grid.ColumnSpan="2" Classes="mk tonal" HorizontalAlignment="Stretch" Content="عرض الحجز" Command="{Binding $parent[ItemsControl].((pages:BookingsViewModel)DataContext).OpenRowCommand}" CommandParameter="{Binding}"/>
+          </Grid>
+         </Border>
+        </DataTemplate></ItemsControl.ItemTemplate>
+       </ItemsControl>
+      </StackPanel>
+     </ScrollViewer>
+    </Grid>
+   </Grid>
+  </Grid>
+  <ScrollViewer IsVisible="{Binding IsDetails}" VerticalScrollBarVisibility="Auto">
+   <StackPanel MaxWidth="940" Spacing="13">
+    <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="title" Text="تفاصيل الحجز" VerticalAlignment="Center"/><Button Grid.Column="1" Classes="mk tonal" Content="رجوع" Command="{Binding BackCommand}"/></Grid>
+    <Border Background="{DynamicResource HeroBrush}" CornerRadius="22" Padding="24">
+     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <StackPanel Spacing="8"><TextBlock Text="{Binding Detail.Name}" Foreground="White" FontSize="30" FontWeight="Bold"/><TextBlock Text="{Binding Detail.When}" Foreground="White" FontSize="21"/><TextBlock Text="{Binding Detail.Status}" Foreground="White" FontSize="16"/></StackPanel>
+      <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center"><TextBlock Text="إجمالي الطلب" Foreground="White"/><TextBlock Text="{Binding Detail.TotalText}" Foreground="White" FontSize="28" FontWeight="Bold"/><TextBlock Text="{Binding Detail.PaymentText}" Foreground="White"/></StackPanel>
+     </Grid>
+    </Border>
+    <Border Classes="card" Padding="20"><Grid ColumnDefinitions="*,*" ColumnSpacing="16"><StackPanel Spacing="6"><TextBlock Classes="caption" Text="رقم الهاتف"/><TextBlock Text="{Binding Detail.Model.Phone}" FontSize="19"/><TextBlock Classes="caption" Text="موقع التسليم"/><TextBlock Text="{Binding Detail.Model.Location}" TextWrapping="Wrap" FontSize="17"/></StackPanel><StackPanel Grid.Column="1" Spacing="6"><TextBlock Classes="caption" Text="التذكيرات"/><TextBlock Text="{Binding Detail.ReminderText}" TextWrapping="Wrap"/><TextBlock Classes="caption" Text="آخر تعديل بواسطة"/><TextBlock Text="{Binding Detail.Model.Actor}"/><TextBlock Text="{Binding Detail.SyncText}" Classes="caption"/></StackPanel></Grid></Border>
+    <Border Classes="card" Padding="20"><StackPanel Spacing="12">
+     <TextBlock Classes="title" Text="المنتجات المطلوبة"/>
+     <Grid ColumnDefinitions="2*,*,*,*" ColumnSpacing="8"><TextBlock Text="المنتج" Classes="caption"/><TextBlock Grid.Column="1" Text="العدد" Classes="caption"/><TextBlock Grid.Column="2" Text="السعر" Classes="caption"/><TextBlock Grid.Column="3" Text="المجموع" Classes="caption"/></Grid>
+     <ItemsControl ItemsSource="{Binding Detail.Model.Lines}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="model:BookingLine"><Border Background="{DynamicResource SurfaceAlt}" CornerRadius="10" Padding="12" Margin="0,0,0,6"><Grid ColumnDefinitions="2*,*,*,*" ColumnSpacing="8"><TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{Binding Qty}"/><TextBlock Grid.Column="2" Text="{Binding Price}"/><TextBlock Grid.Column="3" Text="{Binding Total}" FontWeight="Bold"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+    </StackPanel></Border>
+    <Border Classes="card" Padding="18" IsVisible="{Binding CanRecordSale}"><StackPanel Spacing="11"><TextBlock Text="الحجز لا يخصم المخزون ولا يضيف ديناً. عند التسليم افتح البيع؛ ستنتقل المنتجات والكميات والأسعار وطريقة الدفع." Classes="caption" TextWrapping="Wrap"/><Button Classes="mk sale" Content="تسجيل البيع من الحجز" Command="{Binding RecordSaleCommand}" HorizontalAlignment="Stretch"/></StackPanel></Border><Border Classes="card" Padding="18" IsVisible="{Binding CanChange}"><StackPanel Spacing="11"><TextBlock Text="بعد تسجيل البيع الفعلي أكد التسليم لإيقاف التذكيرات." Classes="caption" TextWrapping="Wrap"/><Grid ColumnDefinitions="*,*,*" ColumnSpacing="10"><Button Classes="mk primary" Content="تم التسليم" Command="{Binding ChangeStatusCommand}" CommandParameter="delivered" HorizontalAlignment="Stretch"/><Button Grid.Column="1" Classes="mk tonal" Content="تعديل الحجز" Command="{Binding EditCommand}" HorizontalAlignment="Stretch"/><Button Grid.Column="2" Classes="mk outline" Content="إلغاء الحجز" Command="{Binding ChangeStatusCommand}" CommandParameter="cancelled" HorizontalAlignment="Stretch"/></Grid></StackPanel></Border>
+   </StackPanel>
+  </ScrollViewer>
+  <Grid IsVisible="{Binding IsEditing}" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+   <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding EditorTitle}" Classes="title" FontSize="24" LineHeight="36" VerticalAlignment="Center"/><Button Grid.Column="1" Classes="mk tonal" Content="رجوع" Command="{Binding BackCommand}"/></Grid>
+   <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="14" MaxWidth="1000">
+     <Border Classes="card" Padding="20"><StackPanel Spacing="12">
+      <TextBlock Classes="title" Text="الزبون ومكان التسليم"/>
+      <ComboBox ItemsSource="{Binding CustomerModes}" SelectedIndex="{Binding CustomerMode}" HorizontalAlignment="Stretch"/>
+      <StackPanel IsVisible="{Binding Existing}" Spacing="7">
+       <TextBox Classes="field" Text="{Binding CustomerSearch}" Watermark="ابحث عن زبون بالاسم أو الرقم"/>
+       <ComboBox ItemsSource="{Binding MatchingCustomers}" SelectedItem="{Binding SelectedCustomer}" PlaceholderText="اختر الزبون" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate x:DataType="model:Customer"><StackPanel><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Phone}" Classes="caption"/></StackPanel></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+      </StackPanel>
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="12"><StackPanel Spacing="6"><TextBlock Text="اسم الزبون *"/><TextBox Classes="field" Text="{Binding Name}" IsReadOnly="{Binding Existing}" Watermark="الاسم الكامل"/></StackPanel><StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="رقم الهاتف *"/><TextBox Classes="field" Text="{Binding Phone}" Watermark="07…"/></StackPanel></Grid>
+      <TextBlock Text="موقع التسليم *"/><TextBox Classes="field" Text="{Binding Location}" Watermark="المنطقة، القاعة أو العنوان"/>
+     </StackPanel></Border>
+     <Border Classes="card" Padding="20"><StackPanel Spacing="12"><TextBlock Classes="title" Text="موعد الوصول والدفع"/>
+      <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12"><StackPanel Spacing="6"><TextBlock Text="التاريخ *"/><CalendarDatePicker Classes="field" SelectedDate="{Binding Date}" HorizontalAlignment="Stretch"/></StackPanel><StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="ساعة الوصول * (24 ساعة)"/><TextBox Classes="field" Text="{Binding Time}" Watermark="18:30"/></StackPanel><StackPanel Grid.Column="2" Spacing="6"><TextBlock Text="طريقة الدفع *"/><ComboBox ItemsSource="{Binding PaymentModes}" SelectedIndex="{Binding PaymentMode}" PlaceholderText="اختر" HorizontalAlignment="Stretch"/></StackPanel></Grid>
+      <TextBlock Classes="caption" Text="جميع المواعيد بتوقيت بغداد."/>
+     </StackPanel></Border>
+     <Border Classes="card" Padding="20"><StackPanel Spacing="12">
+      <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="title" Text="المنتجات المطلوبة *" VerticalAlignment="Center"/><Button Grid.Column="1" Classes="mk tonal" Content="+ إضافة منتج" Command="{Binding AddLineCommand}"/></Grid>
+      <ItemsControl ItemsSource="{Binding Lines}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="pages:BookingLineEditor">
+       <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="12" Padding="12" Margin="0,0,0,9"><Grid ColumnDefinitions="2*,*,*,Auto" ColumnSpacing="10">
+        <StackPanel Spacing="5"><TextBlock Classes="caption" Text="المنتج"/><ComboBox ItemsSource="{Binding Products}" SelectedItem="{Binding Product}" PlaceholderText="اختر المنتج" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate x:DataType="model:Product"><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox></StackPanel>
+        <StackPanel Grid.Column="1" Spacing="5"><TextBlock Classes="caption" Text="العدد"/><TextBox Classes="field" Text="{Binding Quantity}" Watermark="0"/></StackPanel>
+        <StackPanel Grid.Column="2" Spacing="5"><TextBlock Classes="caption" Text="سعر الوحدة"/><TextBox Classes="field" Text="{Binding Price}" Watermark="0"/></StackPanel>
+        <Button Grid.Column="3" Classes="mk outline" Command="{Binding RemoveCommand}" Content="حذف" VerticalAlignment="Bottom"/>
+       </Grid></Border>
+      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+     </StackPanel></Border>
+     <Border Classes="card" Padding="20"><StackPanel Spacing="12"><TextBlock Classes="title" Text="تذكير الفريق *"/><TextBlock Classes="caption" Text="حدد موعداً واحداً أو أكثر. يصل التذكير إلى الإشعارات ومحادثة الفريق." TextWrapping="Wrap"/>
+      <UniformGrid Columns="3"><CheckBox IsChecked="{Binding AtTime}" Content="عند الموعد"/><CheckBox IsChecked="{Binding Before30}" Content="قبل نصف ساعة"/><CheckBox IsChecked="{Binding Before60}" Content="قبل ساعة"/><CheckBox IsChecked="{Binding Before120}" Content="قبل ساعتين"/><CheckBox IsChecked="{Binding BeforeDay}" Content="قبل يوم"/><CheckBox IsChecked="{Binding BeforeTwoDays}" Content="قبل يومين"/></UniformGrid>
+     </StackPanel></Border>
+    </StackPanel>
+   </ScrollViewer>
+   <Border Grid.Row="2" Classes="card" Padding="14"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><StackPanel Spacing="4"><TextBlock Classes="caption" Text="إجمالي الحجز"/><TextBlock Text="{Binding Total}" FontSize="24" FontWeight="Bold"/><TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource Neg}"/></StackPanel><Button Grid.Column="1" Classes="mk primary" Content="حفظ الحجز" Command="{Binding SaveCommand}" IsEnabled="{Binding !Saving}" MinWidth="160" VerticalAlignment="Center"/></Grid></Border>
+  </Grid>
+ </Grid>
+</UserControl>

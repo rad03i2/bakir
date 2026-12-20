@@ -47,6 +47,7 @@ public static class DatabaseMerger
             Customers = MergeList(l.Customers, r.Customers, c => c.Id, c => c.UpdatedAt, id => F(Tables.Customers, id), ref added, ref updated),
             Payments = MergeList(l.Payments, r.Payments, p => p.Id, p => p.UpdatedAt, id => F(Tables.Payments, id), ref added, ref updated),
             Trucks = MergeList(l.Trucks, r.Trucks, t => t.Id, t => t.UpdatedAt, id => F(Tables.Trucks, id), ref added, ref updated),
+            Bookings = BookingRules.Merge(l.Bookings, r.Bookings),
             Messages = MergeList(l.Messages, r.Messages, m => m.Id, m => m.UpdatedAt, id => F(Tables.Messages, id), ref added, ref updated),
         };
         return new MergeResult(merged, added, updated);

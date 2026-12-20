@@ -45,6 +45,45 @@ public class ScreenshotTests
     }
 
     [AvaloniaFact]
+    public async Task Booking_calendar_editor_and_details()
+    {
+        using var h = await Harness.OpenAsync();
+        await h.GoAsync(PageId.Bookings);
+        var page = Assert.IsType<BookingsViewModel>(h.Main.Shell!.CurrentPage);
+        Assert.NotEmpty(page.Days);
+        AssertDrawn(await h.ShotAsync("win-booking-calendar"));
+        page.NewBookingCommand.Execute(null);
+        page.CustomerMode = 1;
+        page.Name = "حجز حفل زفاف";
+        page.Phone = "07701234567";
+        page.Location = "قاعة الزفاف";
+        page.Date = new DateTime(2026, 12, 20);
+        page.Time = "17:30";
+        page.PaymentMode = 1;
+        page.Lines[0].Product = page.Lines[0].Products[0];
+        page.Lines[0].Quantity = "10";
+        page.Lines[0].Price = "1500";
+        page.AddLineCommand.Execute(null);
+        page.Lines[1].Product = page.Lines[1].Products[1];
+        page.Lines[1].Quantity = "5";
+        page.Lines[1].Price = "1000";
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-booking-editor"));
+        // Existing phone must be rejected, then a unique synthetic customer can be saved.
+        await page.SaveCommand.ExecuteAsync(null);
+        Assert.Contains("الرقم مسجل", page.Error, StringComparison.Ordinal);
+        page.Phone = "07709983124";
+        await page.SaveCommand.ExecuteAsync(null);
+        Assert.Equal("", page.Error);
+        var row = Assert.IsType<BookingRow>(page.Detail);
+        Assert.Equal(20000m, row.Model.Total);
+        h.Main.Shell!.OpenNotice("booking:" + row.Model.Id);
+        Assert.Equal(row.Model.Id, page.Detail?.Model.Id);
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-booking-details"));
+    }
+
+    [AvaloniaFact]
     public async Task Follow_up_and_full_inventory_table()
     {
         using var h = await Harness.OpenAsync();

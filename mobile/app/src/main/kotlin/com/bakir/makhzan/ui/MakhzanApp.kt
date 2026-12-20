@@ -118,7 +118,7 @@ import com.bakir.makhzan.ui.theme.Ph
 private sealed interface Overlay {
     data object QuickAdd : Overlay
     data class ProductEditor(val editing: Product?) : Overlay
-    data class TransactionEditor(val type: TransactionType, val productId: String?, val editing: Transaction?, val customerId: String? = null, val truckId: String? = null) : Overlay
+    data class TransactionEditor(val type: TransactionType, val productId: String?, val editing: Transaction?, val customerId: String? = null, val truckId: String? = null, val booking:com.bakir.makhzan.core.model.Booking?=null) : Overlay
     data class CustomerEditor(val editing: Customer?) : Overlay
     data class PaymentEditor(val customerId: String, val kind: PaymentKind, val editing: Payment?) : Overlay
     data class TruckEditor(val editing: Truck?) : Overlay
@@ -138,6 +138,7 @@ private sealed interface Page {
     data class CustomerDetail(val id: String) : Page
     data object Reminders : Page
     data object FollowUp : Page
+    data class Bookings(val id:String?=null) : Page
     data object Reports : Page
     data object InventoryTable : Page
     data class TrailerTable(val id: String) : Page
@@ -302,6 +303,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         overlay = null
         when (t.kind) {
             "chat" -> { pages.clear(); pages.add(Page.Chat(t.id.ifEmpty { null })) }
+            "booking" -> if(acc.canViewBookings){pages.clear();pages.add(Page.Bookings(t.id.ifBlank{null}))}
             NoticeTarget.CUSTOMER -> if (acc.canViewCustomers && current.customer(t.id) != null) {
                 pages.clear(); tabName = Tab.Customers.name; pages.add(Page.CustomerDetail(t.id))
             }
@@ -402,6 +404,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             onSeeCustomers = { go(Tab.Customers) }, onSeeTrucks = { pages.add(Page.Trucks) },
             onFollowUp = { pages.add(Page.FollowUp) }, onInventory = { pages.add(Page.Reports) },
             onNotifications = { pages.add(Page.Notifications) }, onChat = { pages.add(Page.Chat()) },
+            onBookings={pages.add(Page.Bookings())},
         )
     }
 
@@ -517,11 +520,16 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
                         onCustomer = { pages.add(Page.CustomerDetail(it)) },
                         onSend = ::sendDirect, onSettings = { pages.add(Page.Reminders) })
+                    is Page.Bookings -> com.bakir.makhzan.ui.screens.BookingsScreen(vm,state,target.id,onSale={ b ->
+                        if(!vm.allow(Perm.SALES_CREATE,"تسجيل البيع")) Unit
+                        else if(b.lines.isEmpty() || b.lines.any{current.product(it.productId)==null} || b.customerId?.let{current.customer(it)}==null) vm.notify("راجع الزبون والمنتجات في الحجز قبل البيع",isError=true)
+                        else overlay=Overlay.TransactionEditor(TransactionType.Sell,b.lines.first().productId,null,b.customerId,booking=b)
+                    }){if(pages.isNotEmpty())pages.removeAt(pages.lastIndex)}
                     Page.Reports -> com.bakir.makhzan.ui.screens.ReportsScreen(state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     is Page.TrailerTable -> com.bakir.makhzan.ui.screens.InventoryTableScreen(state, target.id) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     Page.InventoryTable -> com.bakir.makhzan.ui.screens.InventoryTableScreen(state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     Page.Notifications -> com.bakir.makhzan.ui.screens.ActivityScreen(vm, state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
-                    is Page.Chat -> com.bakir.makhzan.ui.screens.ChatScreen(vm, state, target.peer) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
+                    is Page.Chat -> com.bakir.makhzan.ui.screens.ChatScreen(vm, state, target.peer, onBooking={pages.add(Page.Bookings(it))}) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     Page.Users -> UsersScreen(
                         usersUi,
                         UsersActions(
@@ -568,10 +576,16 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         )
         is Overlay.TransactionEditor -> {
             val truck = o.truckId?.takeIf { o.type == TransactionType.Buy }?.let { state.truck(it) }
+            val bookingForms=o.booking?.let{b->b.lines.map{line->
+                TransactionFormLogic.newForm(state,TransactionType.Sell,line.productId,vm.today,b.customerId).copy(
+                    qty=com.bakir.makhzan.core.logic.Numbers.plain(line.qty),price=com.bakir.makhzan.core.logic.Numbers.plain(line.price),
+                    note="حجز ${b.name} · ${b.date} ${b.time}")
+            }}.orEmpty()
             TransactionSheet(
                 title = if (truck != null) (if (o.editing == null) "إضافة منتج للتريلة" else "تعديل منتج") else if (o.editing == null) "تسجيل بيع" else "تعديل حركة",
                 state = state, editing = o.editing, strictSale = o.editing == null && o.type == TransactionType.Sell,
-                initial = o.editing?.let(TransactionFormLogic::fromTransaction) ?: TransactionFormLogic.newForm(state, o.type, o.productId, vm.today, o.customerId, truck),
+                initial = bookingForms.firstOrNull() ?: o.editing?.let(TransactionFormLogic::fromTransaction) ?: TransactionFormLogic.newForm(state, o.type, o.productId, vm.today, o.customerId, truck),
+                initialExtras=bookingForms.drop(1), initialDebt=o.booking?.let{it.payment=="debt"},
                 onSave = { form, receipt ->
                     vm.saveTransaction(form, o.editing) { tx ->
                         if (receipt && tx.customerId != null) overlay = Overlay.Message(vm.saleReceipt(tx))

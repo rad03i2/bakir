@@ -56,6 +56,9 @@ public sealed class Access(MeInfo? me)
     /// <summary>قائمة الحركات: من يرى مبيعاً أو شراءً أو تريلات.</summary>
     public bool CanViewTransactions => Can(Perm.SalesView) || Can(Perm.PurchasesView) || Can(Perm.TrucksView);
 
+    public bool CanViewBookings => Can(Perm.SalesView) && CanViewCustomers && CanViewProducts;
+    public bool CanCreateBookings => CanViewBookings && Can(Perm.SalesCreate);
+    public bool CanEditBookings => CanViewBookings && Can(Perm.SalesEdit);
     public bool CanSell => Can(Perm.SalesCreate);
     public bool CanBuy => Can(Perm.PurchasesCreate);
     public bool CanFollowUp => CanViewCustomers && CanViewProducts && CanViewPayments;

@@ -93,6 +93,7 @@ class HomeActions(
     val onInventory: () -> Unit = {},
     val onNotifications: () -> Unit = {},
     val onChat: () -> Unit = {},
+    val onBookings: () -> Unit = {},
 )
 
 private val HPad = 18.dp
@@ -228,7 +229,7 @@ private fun QuickActions(state: AppState, actions: HomeActions, modifier: Modifi
         if (a.canFollowUp) add(Triple("المتابعة", Ph.CalendarBlank, actions.onFollowUp) to (c.neg to c.negSoft))
         if (a.canSeeFinance && a.canViewReports) add(Triple("التقارير", Ph.ChartLineUp, actions.onInventory) to (c.brand to c.brandSoft))
         if (a.canViewTransactions) add(Triple("الحركات", Ph.ArrowsLeftRight, actions.onSeeTransactions) to (c.purchase to c.purchaseSoft))
-        if (a.canCreateTrucks) add(Triple("وصول تريلة", Ph.PlusCircle, actions.onNewTruck) to (c.sale to c.saleSoft))
+        if (a.canViewBookings) add(Triple("الحجوزات", Ph.CalendarBlank, actions.onBookings) to (c.sale to c.saleSoft))
     }
     if (items.isEmpty()) return
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {

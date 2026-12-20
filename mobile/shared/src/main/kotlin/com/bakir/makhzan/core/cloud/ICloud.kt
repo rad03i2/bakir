@@ -23,6 +23,7 @@ data class CloudConfig(val url: String, val key: String) {
 
 /** واجهة الخادم السحابي بأنواع قوية. كل الأخطاء تُرمى [CloudException]. */
 interface ICloud {
+    suspend fun syncBookings(pending: List<com.bakir.makhzan.core.model.Booking>): List<com.bakir.makhzan.core.model.Booking> = emptyList()
     suspend fun teamInbox(after: String?): ChatInbox = ChatInbox(after.orEmpty(), emptyList())
     suspend fun teamMembers(): List<TeamMember> = emptyList()
     suspend fun teamMessages(peer: String?, before: String? = null): List<TeamMessage> = emptyList()

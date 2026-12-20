@@ -33,6 +33,7 @@
         <DataTemplate DataType="pages:InventoryTableViewModel"><v:InventoryTableView/></DataTemplate>
         <DataTemplate DataType="pages:ActivityViewModel"><v:ActivityView/></DataTemplate>
         <DataTemplate DataType="pages:ChatViewModel"><v:ChatView/></DataTemplate>
+        <DataTemplate DataType="pages:BookingsViewModel"><v:BookingsView/></DataTemplate>
     </UserControl.DataTemplates>
 
     <Grid ColumnDefinitions="260,*">

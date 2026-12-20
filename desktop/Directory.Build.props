@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>0.9.3</Version>
+    <Version>0.9.4</Version>
     <Authors>Makhzan</Authors>
     <Product>مخزن ئاڤا</Product>
     <AnalysisLevel>latest-recommended</AnalysisLevel>

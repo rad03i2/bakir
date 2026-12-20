@@ -223,11 +223,16 @@ class SupabaseCloud(
     }
 
     // ------------------------------------------------------------------------------------------ الواجهة
+    override suspend fun syncBookings(pending: List<com.bakir.makhzan.core.model.Booking>): List<com.bakir.makhzan.core.model.Booking> {
+        val serializer = ListSerializer(com.bakir.makhzan.core.model.Booking.serializer())
+        val codec = com.bakir.makhzan.core.storage.MakhzanJson.format
+        return codec.decodeFromJsonElement(serializer, rpc("api_bookings_sync",buildJsonObject { put("p_items",codec.encodeToJsonElement(serializer,pending)) }))
+    }
     override suspend fun teamInbox(after: String?): ChatInbox {
         val r = rpc("api_chat_inbox", buildJsonObject { put("p_after", after) }).jsonObject
         return ChatInbox(r.str("cursor"), r.getValue("items").jsonArray.map {
             val o = it.jsonObject
-            ChatInboxMessage(o.str("id"), o.str("sender"), o.str("name"), o.getValue("group").jsonPrimitive.booleanOrNull ?: false)
+            ChatInboxMessage(o.str("id"), o.str("sender"), o.str("name"), o.getValue("group").jsonPrimitive.booleanOrNull ?: false,o.str("booking_id"),o.str("booking_kind"),o.str("summary"))
         })
     }
     override suspend fun teamMembers(): List<TeamMember> = rpc("api_chat_members").jsonArray.map {
@@ -235,7 +240,7 @@ class SupabaseCloud(
     }
     override suspend fun teamMessages(peer: String?, before: String?): List<TeamMessage> =
         rpc("api_chat_read", buildJsonObject { put("p_peer", peer); put("p_before", before) }).jsonArray.map {
-            val o = it.jsonObject; TeamMessage(o.str("id"), o.str("sender"), o.str("name"), o.str("body"), o.str("at"), o.str("cursor"))
+            val o = it.jsonObject; TeamMessage(o.str("id"), o.str("sender"), o.str("name"), o.str("body"), o.str("at"), o.str("cursor"),false,o.str("booking_id"),o.str("booking_kind"))
         }
     override suspend fun sendTeamMessage(id: String, peer: String?, body: String) {
         rpc("api_chat_send", buildJsonObject { put("p_id", id); put("p_peer", peer); put("p_body", body) })

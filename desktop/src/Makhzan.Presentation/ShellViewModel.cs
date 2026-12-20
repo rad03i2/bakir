@@ -19,6 +19,8 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
 {
     private readonly AppModel _app;
     private readonly ISoundPlayer _sounds;
+    private readonly ICloud _bookingCloud;
+    private readonly BookingReminderTracker _bookingReminders;
     private readonly INotificationService _chatNotify;
     private readonly ISystemNotifier? _chatSystem;
     private bool _navReady;
@@ -40,6 +42,8 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         ISoundPlayer? sounds = null)
     {
         _app = app;
+        _bookingCloud = cloud;
+        _bookingReminders = new BookingReminderTracker(info.DataPath);
         _chatNotify = notify;
         _chatSystem = systemNotifier;
         _sounds = sounds ?? NoSounds.Instance;
@@ -74,7 +78,8 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
             [PageId.FollowUp] = new FollowUpViewModel(app, _flows, this),
             [PageId.InventoryTable] = new InventoryTableViewModel(app),
             [PageId.Activity] = new ActivityViewModel(app, cloud),
-            [PageId.Chat] = new ChatViewModel(app, cloud, new TeamOutbox(info.DataPath)),
+            [PageId.Chat] = new ChatViewModel(app, cloud, new TeamOutbox(info.DataPath), this),
+            [PageId.Bookings] = new BookingsViewModel(app, dialogs, notify, _flows),
         };
         // الصفحات المخفية لا تعيد بناء نفسها مع كل تعديل؛ الحالية فقط (RebuildNav يفعّلها)
         foreach (var page in _pages.Values.OfType<PageViewModel>())
@@ -85,6 +90,8 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         RebuildNav();
         _navReady = true;
         _ = DrainChatAsync();
+        _ = DrainBookingsAsync();
+        _ = TickBookingsAsync();
         app.Changed += OnAppChanged;
         sync.ChangesReceived += (changes, by) =>
         {
@@ -133,10 +140,64 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
             {
                 foreach (var message in inbox.Items)
                 {
+                    if (message.BookingId.Length > 0)
+                    {
+                        if (!message.BookingKind.StartsWith("reminder:", StringComparison.Ordinal))
+                        {
+                            _chatNotify.Show(message.Summary, cue: SoundCue.Notify);
+                            _chatSystem?.Notify("الحجوزات", message.Summary, new NoticeTarget("booking",message.BookingId).Key);
+                        }
+                        continue;
+                    }
                     var title = "رسالة من " + message.Name;
                     var detail = message.Group ? "محادثة الفريق" : "رسالة خاصة";
                     _chatNotify.Show(title, cue: SoundCue.Notify);
                     _chatSystem?.Notify(title, detail, new NoticeTarget("chat",message.Group ? "" : message.Sender).Key);
+                }
+            }
+            await Task.Delay(5000).ConfigureAwait(true);
+        }
+    }
+
+    private async Task DrainBookingsAsync()
+    {
+        while (!_disposed)
+        {
+            if (_app.Access.CanViewBookings && _app.Me?.UserId is { } user)
+            {
+                try
+                {
+                    var pending = _app.Db.Bookings.Where(b => b.Pending).Take(100).ToArray();
+                    var remote = await _bookingCloud.SyncBookingsAsync(pending).ConfigureAwait(true);
+                    if (!_disposed && _app.Me?.UserId == user && _app.Access.CanViewBookings &&
+                        BookingRules.Changed(_app.Db.Bookings, BookingRules.Merge(_app.Db.Bookings, remote)))
+                        await _app.ApplyRemoteAsync(db => db with { Bookings = BookingRules.Merge(db.Bookings, remote) }).ConfigureAwait(true);
+                }
+                catch (Exception ex) when (ex is CloudException or NotSupportedException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ObjectDisposedException) { }
+            }
+            await Task.Delay(5000).ConfigureAwait(true);
+        }
+    }
+
+    private async Task TickBookingsAsync()
+    {
+        while (!_disposed)
+        {
+            if (_app.Access.CanViewBookings && _app.Me?.UserId is { } user)
+            {
+                var now = DateTimeOffset.UtcNow;
+                foreach (var booking in _app.Db.Bookings.Where(b => b.Status == "confirmed" && b.Arrival.HasValue))
+                {
+                    foreach (var offset in booking.Reminders)
+                    {
+                        var due = booking.Arrival.GetValueOrDefault().AddMinutes(-offset);
+                        if (due > now || due < now.AddHours(-24) || due < DateTimeOffset.FromUnixTimeMilliseconds(booking.UpdatedAt).AddMinutes(-1)) continue;
+                        if (!_bookingReminders.TryMark(user, booking.Id, booking.UpdatedAt, offset)) continue;
+                        var title = offset == 0 ? "حان موعد تسليم الحجز" : $"تذكير الحجز قبل {offset} دقيقة";
+                        var summary = $"{booking.Name} · {booking.Date} {booking.Time} · {booking.Location}";
+                        _chatNotify.Show(title + ": " + summary, cue: SoundCue.Notify);
+                        _chatSystem?.Notify(title, summary, new NoticeTarget("booking",booking.Id).Key);
+                    }
                 }
             }
             await Task.Delay(5000).ConfigureAwait(true);
@@ -169,6 +230,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         PageId.Inventory or PageId.Products or PageId.InventoryTable => _app.Access.CanViewProducts,
         PageId.Transactions => _app.Access.CanViewTransactions && _app.Access.CanViewProducts,
         PageId.Customers => _app.Access.CanViewCustomers,
+        PageId.Bookings => _app.Access.CanViewBookings,
         PageId.FollowUp => _app.Access.CanFollowUp,
         PageId.Reports => _app.Access.CanSeeFinance && _app.Access.CanViewReports,
         PageId.Trucks => _app.Access.CanViewTrucks,
@@ -242,7 +304,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         }
         else if (_pages.ContainsKey(page) && Visible(page))
         {
-            var title = page switch { PageId.InventoryTable => "جدول المنتجات", PageId.Activity => "الإشعارات", PageId.Chat => "الرسائل", PageId.Products => "المنتجات", _ => "" };
+            var title = page switch { PageId.InventoryTable => "جدول المنتجات", PageId.Activity => "الإشعارات", PageId.Chat => "الرسائل", PageId.Bookings => "الحجوزات", PageId.Products => "المنتجات", _ => "" };
             if (title.Length > 0) { Selected = null; OnSelectedChanged(new NavItem(page, title, "", "")); }
         }
     }
@@ -251,6 +313,13 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
     {
         GoTo(PageId.Customers);
         _customers.OpenById(customerId);
+    }
+
+    public void OpenBooking(string bookingId)
+    {
+        if (!_app.Access.CanViewBookings) return;
+        GoTo(PageId.Bookings);
+        ((BookingsViewModel)_pages[PageId.Bookings]).Open(bookingId);
     }
 
     public void OpenTruck(string truckId)
@@ -269,6 +338,9 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
 
         switch (t.Kind)
         {
+            case "booking":
+                OpenBooking(t.Id);
+                break;
             case "chat":
                 GoTo(PageId.Chat);
                 ((ChatViewModel)_pages[PageId.Chat]).OpenPeer(t.Id);

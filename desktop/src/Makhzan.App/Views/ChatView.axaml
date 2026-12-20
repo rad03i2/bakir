@@ -24,7 +24,7 @@
     <ListBox x:Name="MessagesList" Grid.Row="2" ItemsSource="{Binding Rows}" Background="Transparent">
      <ListBox.ItemTemplate><DataTemplate x:DataType="pages:ChatBubble">
       <Border Classes="bubble" Classes.mine="{Binding IsMine}" CornerRadius="17" Padding="15,10" Margin="0,5" MaxWidth="540">
-       <StackPanel Spacing="6"><TextBlock Text="{Binding Name}" Foreground="{DynamicResource Brand}" FontWeight="Bold"/><TextBlock Text="{Binding Body}" TextWrapping="Wrap" FontSize="16"/><TextBlock Text="{Binding At}" Classes="caption num" FontSize="11"/></StackPanel>
+       <StackPanel Spacing="6"><TextBlock Text="{Binding Name}" Foreground="{DynamicResource Brand}" FontWeight="Bold"/><TextBlock Text="{Binding Body}" TextWrapping="Wrap" FontSize="16"/><Button Classes="mk tonal" IsVisible="{Binding HasBooking}" Content="عرض الحجز" Command="{Binding $parent[ListBox].((pages:ChatViewModel)DataContext).OpenBookingCommand}" CommandParameter="{Binding}"/><TextBlock Text="{Binding At}" Classes="caption num" FontSize="11"/></StackPanel>
       </Border>
      </DataTemplate></ListBox.ItemTemplate>
     </ListBox>
