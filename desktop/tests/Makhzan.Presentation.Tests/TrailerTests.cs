@@ -50,6 +50,7 @@ public class TrailerTests
         Assert.Equal(100m,reports.First(x=>x.TruckId=="A").Lines.Single().AvailableQty);
         Assert.Equal(30m,reports.First(x=>x.TruckId=="B").Lines.Single().AvailableQty);
         Assert.Equal(120m,reports.First(x=>x.TruckId=="B").Lines.Single().Profit);
+        Assert.Equal(120m,PeriodReports.Compute(next,sale.Date,sale.Date).GrossProfit);
         Assert.False(Ledger.TrailerReservationValid(next,sale with { Id="more",Qty=31 }));
         Assert.False(Ledger.TrailerReservationValid(next,next.Transactions.Single(x=>x.Id=="bb") with { Deleted=true }));
     }

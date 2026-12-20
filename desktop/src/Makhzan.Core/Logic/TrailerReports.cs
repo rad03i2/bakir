@@ -69,7 +69,7 @@ public static class TrailerReports
     }
 
     /// <summary>تقارير كل التريلات غير المحذوفة بترتيبها في قاعدة البيانات.</summary>
-    public static IReadOnlyList<TrailerReport> Compute(Database db, DateOnly asOf)
+    public static IReadOnlyList<TrailerReport> Compute(Database db, DateOnly asOf, Dictionary<string, (decimal Qty, decimal Cost)>? saleCosts = null)
     {
         var trucks = new Dictionary<string, Truck>(StringComparer.Ordinal);
         foreach (var t in db.Trucks.Where(t => !t.Deleted))
@@ -138,6 +138,11 @@ public static class TrailerReports
                     if (avail <= 0) continue;
                     var take = Math.Min(rem, avail);
                     lot.Allocs.Add((sale.Date, take, sale.Price));
+                    if (saleCosts is not null)
+                    {
+                        var prior = saleCosts.GetValueOrDefault(sale.Id);
+                        saleCosts[sale.Id] = (prior.Qty + take, prior.Cost + take * lot.Price);
+                    }
                     lot.Sold += take;
                     rem -= take;
                 }

@@ -12,16 +12,6 @@
             <Grid ColumnDefinitions="*,*" ColumnSpacing="20" MaxWidth="1240" VerticalAlignment="Top">
                 <!-- ===== العمود الأول ===== -->
                 <StackPanel Spacing="20">
-                    <Border Classes="card" Padding="20">
-                        <StackPanel Spacing="8">
-                            <TextBlock Classes="title" Text="إعدادات إضافية"/>
-                            <TextBlock Classes="caption" Text="طريقة البيع: المنتجات / التريلات"/>
-                            <ToggleSwitch IsChecked="{Binding SellFromTrailers}" OnContent="من التريلات" OffContent="من المنتجات"/>
-                            <Button Classes="mk tonal" HorizontalAlignment="Stretch" Click="LockSettingsClicked">
-                                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="lock-key" Size="20"/><TextBlock Text="قفل التطبيق"/></StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </Border>
                     <Border Classes="card" Padding="26">
                         <StackPanel Spacing="16">
                             <Border Background="{DynamicResource HeroBrush}" CornerRadius="20" Padding="20">
@@ -46,21 +36,11 @@
                                     <TextBlock Classes="sub" Text="أصوات التطبيق"/>
                                     <TextBlock Classes="caption" Text="نقرات ونجاح العمليات والإضافة والإشعارات" TextWrapping="Wrap" MaxWidth="320" HorizontalAlignment="Left"/>
                                 </StackPanel>
-                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding SoundsEnabled}" OnContent="" OffContent=""/>
+                                <ToggleSwitch x:Name="SoundsSwitch" Grid.Column="1" IsChecked="{Binding SoundsEnabled}" OnContent="" OffContent=""/>
                             </Grid>
                         </StackPanel>
                     </Border>
 
-                    <Border Classes="card" Padding="20">
-                        <StackPanel Spacing="8">
-                            <TextBlock Classes="title" Text="إعدادات إضافية"/>
-                            <TextBlock Classes="caption" Text="طريقة البيع: المنتجات / التريلات"/>
-                            <ToggleSwitch IsChecked="{Binding SellFromTrailers}" OnContent="من التريلات" OffContent="من المنتجات"/>
-                            <Button Classes="mk tonal" HorizontalAlignment="Stretch" Click="LockSettingsClicked">
-                                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="lock-key" Size="20"/><TextBlock Text="قفل التطبيق"/></StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </Border>
                     <Border Classes="card" Padding="26">
                         <StackPanel Spacing="16">
                             <StackPanel Orientation="Horizontal" Spacing="12">
@@ -118,6 +98,16 @@
                                 <TextBlock Grid.Row="3" Classes="soft" Text="آخر مزامنة"/>
                                 <TextBlock Grid.Row="3" Grid.Column="1" Classes="num" Text="{Binding Sync.LastSyncText}" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                             </Grid>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card" Padding="20">
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="title" Text="إعدادات إضافية"/>
+                            <TextBlock Classes="caption" Text="طريقة البيع: المنتجات / التريلات"/>
+                            <ToggleSwitch IsChecked="{Binding SellFromTrailers}" OnContent="من التريلات" OffContent="من المنتجات"/>
+                            <Button Classes="mk tonal" HorizontalAlignment="Stretch" Click="LockSettingsClicked">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="lock-key" Size="20"/><TextBlock Text="قفل التطبيق"/></StackPanel>
+                            </Button>
                         </StackPanel>
                     </Border>
                 </StackPanel>

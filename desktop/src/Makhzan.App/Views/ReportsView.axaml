@@ -24,7 +24,7 @@
     </StackPanel></DataTemplate></ItemsControl.ItemTemplate>
    </ItemsControl>
   </StackPanel></Border>
-  <TextBlock Classes="caption" Text="مجمل الربح = المبيعات − تكلفة المباع بمتوسط الشراء حتى نهاية الفترة، قبل الإيجار والمصروفات." TextWrapping="Wrap"/>
+  <TextBlock Classes="caption" Text="مجمل الربح = المبيعات − تكلفة الدفعات المباعة (قبل المصروفات). للحركات القديمة غير المغطاة يُستخدم متوسط الشراء." TextWrapping="Wrap"/>
  </StackPanel>
  </ScrollViewer>
 </UserControl>

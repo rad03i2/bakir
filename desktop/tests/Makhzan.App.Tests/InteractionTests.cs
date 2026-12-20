@@ -94,7 +94,7 @@ public class InteractionTests
         Assert.False(h.Main.Shell!.Refresh.Refreshing);
 
         await h.GoAsync(PageId.More);
-        var toggle = h.Window.GetVisualDescendants().OfType<ToggleSwitch>().First(t => t.IsEffectivelyVisible);
+        var toggle = h.Window.GetVisualDescendants().OfType<ToggleSwitch>().Single(t => t.Name == "SoundsSwitch" && t.IsEffectivelyVisible);
         Assert.True(toggle.IsChecked);
         await Click(h, toggle);
         Assert.False(h.Sounds.Enabled);

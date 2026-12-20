@@ -68,6 +68,7 @@ class TrailerPresentationTest {
         assertEquals(0,BigDecimal(100).compareTo(reports.first{it.truckId=="A"}.lines.single().availableQty))
         assertEquals(0,BigDecimal(30).compareTo(reports.first{it.truckId=="B"}.lines.single().availableQty))
         assertEquals(0,BigDecimal(120).compareTo(reports.first{it.truckId=="B"}.lines.single().profit))
+        assertEquals(0,BigDecimal(120).compareTo(PeriodReports.compute(next,today,today).grossProfit))
         assertFalse(ledger.trailerReservationValid(next,sale.copy(id="more",qty=BigDecimal(31))))
         assertFalse(ledger.trailerReservationValid(next,next.transactions.first{it.id=="bb"}.copy(deleted=true)))
     }

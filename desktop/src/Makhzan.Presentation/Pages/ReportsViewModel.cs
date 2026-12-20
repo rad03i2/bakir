@@ -15,11 +15,18 @@ public static class PeriodReports
     {
         var history = db.Transactions.Where(t => !t.Deleted && t.Date <= end).ToArray();
         var cost = InventoryCalculator.Compute(db with { Transactions = history, Products = db.Products.Select(p => p with { Deleted = false }).ToArray() }).Rows.ToDictionary(r => r.Id, r => r.AvgBuy);
+        var allocations = new Dictionary<string, (decimal Qty, decimal Cost)>(StringComparer.Ordinal);
+        TrailerReports.Compute(db with { Transactions = history }, end, allocations);
+        decimal CostOf(Transaction t)
+        {
+            var allocated = allocations.GetValueOrDefault(t.Id);
+            return allocated.Cost + Math.Max(0,t.Qty-allocated.Qty)*cost.GetValueOrDefault(t.ProductId);
+        }
         var rows = history.Where(t => t.Date >= start).ToArray();
         var sales = rows.Where(t => t.Type == TransactionType.Sell).ToArray();
         var names = db.Products.GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First().Name);
         var products = sales.GroupBy(t => t.ProductId).Select(g => new ReportProduct(names.GetValueOrDefault(g.Key, "منتج"), g.Sum(t => t.Total))).OrderByDescending(p => p.Amount).ToArray();
-        return new(sales.Sum(t => t.Total), rows.Where(t => t.Type == TransactionType.Buy).Sum(t => t.Total), sales.Sum(t => t.Total - cost.GetValueOrDefault(t.ProductId) * t.Qty), sales.Sum(t => t.Qty), rows.Length, products);
+        return new(sales.Sum(t => t.Total), rows.Where(t => t.Type == TransactionType.Buy).Sum(t => t.Total), sales.Sum(t => t.Total - CostOf(t)), sales.Sum(t => t.Qty), rows.Length, products);
     }
 }
 public sealed record ReportBar(string Label, double Ratio, string Value);

@@ -100,7 +100,7 @@ object TrailerReports {
     }
 
     /** تقارير كل التريلات غير المحذوفة بترتيبها في قاعدة البيانات. */
-    fun compute(db: Database, asOf: LocalDate): List<TrailerReport> {
+    fun compute(db: Database, asOf: LocalDate, saleCosts: MutableMap<String, Pair<BigDecimal, BigDecimal>>? = null): List<TrailerReport> {
         val trucks = HashMap<String, Truck>()
         for (t in db.trucks) if (!t.deleted) trucks[t.id] = t
         val products = HashMap<String, Product>()
@@ -138,6 +138,10 @@ object TrailerReports {
                     if (avail.signum() <= 0) continue
                     val take = rem.min(avail)
                     lot.allocs.add(Alloc(sale.date, take, sale.price))
+                    if (saleCosts != null) {
+                        val prior = saleCosts[sale.id] ?: (BigDecimal.ZERO to BigDecimal.ZERO)
+                        saleCosts[sale.id] = (prior.first + take) to (prior.second + take * lot.price)
+                    }
                     lot.sold = lot.sold.add(take)
                     rem = rem.subtract(take)
                 }

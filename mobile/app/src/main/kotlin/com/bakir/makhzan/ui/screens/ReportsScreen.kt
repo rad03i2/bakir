@@ -57,6 +57,6 @@ fun ReportsScreen(state: AppState, back: () -> Unit) {
                 }
             }
         } } }
-        item { Text("مجمل الربح = المبيعات − تكلفة المباع بمتوسط الشراء حتى نهاية الفترة، قبل الإيجار والمصروفات.",Modifier.padding(horizontal=18.dp),color=c.inkSoft,style=MaterialTheme.typography.bodySmall) }
+        item { Text("مجمل الربح = المبيعات − تكلفة الدفعات المباعة (قبل المصروفات). للحركات القديمة غير المغطاة يُستخدم متوسط الشراء.",Modifier.padding(horizontal=18.dp),color=c.inkSoft,style=MaterialTheme.typography.bodySmall) }
     }
 }
