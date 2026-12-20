@@ -6,7 +6,7 @@
 | المنصة | اللغة والتقنية | الملف |
 |---|---|---|
 | **ويندوز** 10/11 (64 بت) | C# · .NET 10 · Avalonia | **مثبّت** [`Makhzan-win-Setup.exe`](https://github.com/rad03i2/bakir/releases/latest/download/Makhzan-win-Setup.exe) — يُثبَّت بشكل طبيعي (اختصارات سطح المكتب وقائمة ابدأ) ويتحدّث تلقائياً |
-| **أندرويد** 10+ | Kotlin · Jetpack Compose | [`Makhzan-0.7.0.apk`](https://github.com/rad03i2/bakir/releases/latest) من صفحة الإصدارات |
+| **أندرويد** 10+ | Kotlin · Jetpack Compose | [`Makhzan-0.9.2.apk`](https://github.com/rad03i2/bakir/releases/latest) من صفحة الإصدارات |
 
 يُثبَّت الإصدار الجديد فوق القديم وتبقى بياناته. عند أول دخول يُسأل المستخدم عن رفع بياناته المحلية القديمة إلى السحابة.
 زر **«تحديث التطبيق»** في «المزيد» (التطبيقان) يبحث عن أحدث Release على GitHub:
