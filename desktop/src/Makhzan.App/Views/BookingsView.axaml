@@ -79,7 +79,7 @@
    </StackPanel>
   </ScrollViewer>
   <Grid IsVisible="{Binding IsEditing}" RowDefinitions="Auto,*,Auto" RowSpacing="10">
-   <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding EditorTitle}" Classes="title" FontSize="24" VerticalAlignment="Center"/><Button Grid.Column="1" Classes="mk tonal" Content="رجوع" Command="{Binding BackCommand}"/></Grid>
+   <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding EditorTitle}" Classes="title" FontSize="24" LineHeight="36" VerticalAlignment="Center"/><Button Grid.Column="1" Classes="mk tonal" Content="رجوع" Command="{Binding BackCommand}"/></Grid>
    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
     <StackPanel Spacing="14" MaxWidth="1000">
      <Border Classes="card" Padding="20"><StackPanel Spacing="12">
