@@ -2,6 +2,7 @@ package com.bakir.makhzan
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -50,7 +51,12 @@ object ReceiptImage {
         val fonts = Fonts(context)
         val height = Painter(null, fonts).draw(card)
         val bmp = Bitmap.createBitmap(W, height, Bitmap.Config.ARGB_8888)
-        Painter(Canvas(bmp), fonts).draw(card)
+        val logo = BitmapFactory.decodeResource(context.resources, R.drawable.ava_logo)
+        try {
+            Painter(Canvas(bmp), fonts, logo).draw(card)
+        } finally {
+            logo?.recycle()
+        }
         return bmp
     }
 
@@ -66,7 +72,7 @@ object ReceiptImage {
         return file
     }
 
-    private class Painter(private val canvas: Canvas?, private val fonts: Fonts) {
+    private class Painter(private val canvas: Canvas?, private val fonts: Fonts, private val logo: Bitmap? = null) {
         private val right = W - PAD - IN // حافة النص اليمنى داخل البطاقة
         private val left = PAD + IN
         private val inner = right - left
@@ -116,10 +122,11 @@ object ReceiptImage {
                 it.drawCircle(cardLeft + 90f, y + 60f, 190f, deco)
                 it.drawCircle(cardLeft + 330f, y + headerH + 30f, 130f, deco)
                 it.restore()
-                // شعار: دائرة بيضاء + قطرة ماء
-                val cx = right - 62f; val cy = y + 100f
-                it.drawCircle(cx, cy, 62f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-                drop(it, cx, cy + 4f, 34f)
+                // شعار المخزن (نفس الصورة في الواجهة والويندوز).
+                logo?.let { image ->
+                    it.drawBitmap(image, null, RectF(right - 124f, y + 38f, right, y + 162f),
+                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                }
             }
             text(card.brand, tp(Color.WHITE, 66f, fonts.bold), left, y + 62f, inner - 150f)
             text("توزيع المياه والمشروبات", tp(Color.argb(210, 255, 255, 255), 30f, fonts.regular), left, y + 144f, inner - 150f)
@@ -137,18 +144,6 @@ object ReceiptImage {
 
             body(card, bodyTop, measureOnly = false)
             return (cardBottom + PAD).toInt()
-        }
-
-        private fun drop(c: Canvas, cx: Float, cy: Float, r: Float) {
-            val p = Path().apply {
-                moveTo(cx, cy - r * 1.45f)
-                cubicTo(cx + r * 0.2f, cy - r * 1.0f, cx + r * 1.0f, cy - r * 0.35f, cx + r * 1.0f, cy + r * 0.25f)
-                cubicTo(cx + r * 1.0f, cy + r * 0.85f, cx + r * 0.55f, cy + r * 1.2f, cx, cy + r * 1.2f)
-                cubicTo(cx - r * 0.55f, cy + r * 1.2f, cx - r * 1.0f, cy + r * 0.85f, cx - r * 1.0f, cy + r * 0.25f)
-                cubicTo(cx - r * 1.0f, cy - r * 0.35f, cx - r * 0.2f, cy - r * 1.0f, cx, cy - r * 1.45f)
-                close()
-            }
-            c.drawPath(p, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(cx, cy - r, cx, cy + r * 1.2f, TEAL_B, TEAL_A, Shader.TileMode.CLAMP) })
         }
 
         /** جسم البطاقة تحت الرأس؛ يعيد ارتفاعه. [measureOnly] يقيس بلا رسم. */

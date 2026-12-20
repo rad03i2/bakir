@@ -14,18 +14,19 @@ android {
         applicationId = "com.bakir.makhzan"
         minSdk = 29
         targetSdk = 35
-        versionCode = 14
-        versionName = "0.9.0"
+        versionCode = 15
+        versionName = "0.9.1"
     }
 
     // مفتاح تجريبي لتثبيت الـ APK مباشرة (نفس مفتاح الإصدار القديم فيُثبَّت فوقه وتبقى البيانات).
     // للنشر العام أنشئ مفتاحاً خاصاً بك.
     signingConfigs {
+        val standardDebug = getByName("debug")
         create("sideload") {
             storeFile = file("sideload.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            storePassword = standardDebug.storePassword
+            keyAlias = standardDebug.keyAlias
+            keyPassword = standardDebug.keyPassword
         }
     }
 

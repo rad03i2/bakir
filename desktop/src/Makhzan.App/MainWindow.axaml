@@ -54,9 +54,9 @@
         <!-- شاشة التحميل (تظهر النافذة فوراً ثم تُقرأ البيانات) -->
         <Border IsVisible="{Binding IsLoading}" Background="{DynamicResource Bg}">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="18">
-                <Border Width="76" Height="76" CornerRadius="24" Background="{DynamicResource HeroBrush}" HorizontalAlignment="Center"
+                <Border Width="76" Height="76" CornerRadius="14" Background="Transparent" HorizontalAlignment="Center"
                         BoxShadow="{DynamicResource FloatShadow}">
-                    <c:PhIcon Kind="storefront-fill" Size="40" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Image Source="avares://Makhzan/Assets/logo.png" Width="76" Height="76" Stretch="Uniform" FlowDirection="LeftToRight"/>
                 </Border>
                 <TextBlock Classes="title soft" Text="جارٍ تحميل البيانات…" HorizontalAlignment="Center"/>
             </StackPanel>

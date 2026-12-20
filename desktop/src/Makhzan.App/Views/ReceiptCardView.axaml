@@ -28,8 +28,8 @@
                         </LinearGradientBrush>
                     </Border.Background>
                     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" RowSpacing="14">
-                        <Border Width="62" Height="62" CornerRadius="31" Background="White" VerticalAlignment="Top">
-                            <c:PhIcon Kind="drop-fill" Size="38" Foreground="#0F766E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border Width="62" Height="62" CornerRadius="11" Background="Transparent" VerticalAlignment="Top">
+                            <Image Source="avares://Makhzan/Assets/logo.png" Width="62" Height="62" Stretch="Uniform" FlowDirection="LeftToRight"/>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Brand}" FontSize="33" FontWeight="Bold" Foreground="White"/>

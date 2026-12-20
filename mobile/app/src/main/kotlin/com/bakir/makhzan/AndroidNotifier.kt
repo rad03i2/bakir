@@ -76,7 +76,7 @@ object AndroidNotifier {
         val nm = context.getSystemService(NotificationManager::class.java)
         val id = synchronized(recent) { nextId++ }
         val n = NotificationCompat.Builder(context, CHANNEL_CHANGES)
-            .setSmallIcon(R.drawable.ph_storefront_fill)
+            .setSmallIcon(R.drawable.ava_notification)
             .setColor(BRAND)
             .setContentTitle(title)
             .setContentText(body)
@@ -103,7 +103,7 @@ object AndroidNotifier {
         nm.notify(
             SUMMARY_ID,
             NotificationCompat.Builder(context, CHANNEL_CHANGES)
-                .setSmallIcon(R.drawable.ph_storefront_fill)
+                .setSmallIcon(R.drawable.ava_notification)
                 .setColor(BRAND)
                 .setContentTitle("مخزن ئاڤا")
                 .setContentText("تغييرات جديدة في المحل")

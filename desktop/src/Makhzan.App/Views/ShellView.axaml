@@ -35,8 +35,8 @@
         <Border Grid.Column="0" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource OutlineSoft}" BorderThickness="0,0,1,0">
             <Grid RowDefinitions="Auto,*,Auto" Margin="18,26,18,20">
                 <StackPanel Orientation="Horizontal" Spacing="14" Margin="6,0,6,26">
-                    <Border Width="48" Height="48" CornerRadius="15" Background="{DynamicResource HeroBrush}" BoxShadow="0 6 16 -4 #550F766E">
-                        <c:PhIcon Kind="storefront-fill" Size="26" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border Width="48" Height="48" CornerRadius="9" Background="Transparent" BoxShadow="0 6 16 -4 #550F766E">
+                        <Image Source="avares://Makhzan/Assets/logo.png" Width="48" Height="48" Stretch="Uniform" FlowDirection="LeftToRight"/>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Classes="title" Text="{Binding ShopName}" MaxWidth="150" TextTrimming="CharacterEllipsis"/>

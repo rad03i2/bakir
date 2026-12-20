@@ -2,6 +2,7 @@ package com.bakir.makhzan.ui.screens
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import com.bakir.makhzan.R
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -131,7 +134,7 @@ fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier
 private fun HomeHeader(shop: String, today: LocalDate, onSettings: () -> Unit, sync: SyncUi) {
     val c = Mk.c
     Row(Modifier.statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconTile(Ph.StorefrontFill, c.brand, c.brandSoft, size = 48.dp, radius = 16.dp, iconSize = 25.dp)
+        Image(painterResource(R.drawable.ava_logo), contentDescription = null, modifier = Modifier.size(48.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(shop, style = MaterialTheme.typography.titleLarge, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

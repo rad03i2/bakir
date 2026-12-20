@@ -2,6 +2,7 @@ package com.bakir.makhzan.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import com.bakir.makhzan.R
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -54,7 +57,7 @@ import com.bakir.makhzan.ui.theme.Mk
 import com.bakir.makhzan.ui.theme.Ph
 
 /**
- * شاشة الدخول (إلزامية عند أول تشغيل ولكل مدير أو مشرف): رأس بتدرّج الهوية وشعار القطرة واسم «مخزن ئاڤا»، وتحته بطاقة بحقلين:
+ * شاشة الدخول (إلزامية عند أول تشغيل ولكل مدير أو مشرف): رأس بتدرّج الهوية وشعار المخزن واسم «مخزن ئاڤا»، وتحته بطاقة بحقلين:
  * اسم المستخدم (أو البريد) وكلمة المرور مع عين لإظهارها. لا تسجيل خروج في التطبيق، والحسابات يُنشئها المالك (باكر) فقط.
  * ≡ LoginView.axaml في ويندوز.
  */
@@ -83,9 +86,11 @@ fun LoginScreen(message: String?, busy: Boolean, onLogin: (String, String) -> Un
                     Modifier.fillMaxWidth().statusBarsPadding().padding(top = 36.dp, bottom = 78.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Box(Modifier.size(92.dp).shadow(18.dp, CircleShape, ambientColor = Color.Black, spotColor = Color.Black).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                        Ic(Ph.DropFill, size = 52.dp, tint = c.heroMid)
-                    }
+                    Image(
+                        painterResource(R.drawable.ava_logo),
+                        contentDescription = null,
+                        modifier = Modifier.size(92.dp).shadow(18.dp, RoundedCornerShape(16.dp), ambientColor = Color.Black, spotColor = Color.Black),
+                    )
                     Spacer(Modifier.height(4.dp))
                     Text(ReceiptBrand.NAME, style = MaterialTheme.typography.headlineLarge, color = Color.White, fontWeight = FontWeight.Bold)
                     Text("توزيع المياه والمشروبات", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))

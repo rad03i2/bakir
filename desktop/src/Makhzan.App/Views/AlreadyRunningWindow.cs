@@ -11,6 +11,8 @@ public sealed class AlreadyRunningWindow : Window
     public AlreadyRunningWindow()
     {
         Title = "مخزن ئاڤا";
+        using (var stream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://Makhzan/Assets/logo.png")))
+            Icon = new WindowIcon(stream);
         Width = 440;
         Height = 190;
         CanResize = false;
