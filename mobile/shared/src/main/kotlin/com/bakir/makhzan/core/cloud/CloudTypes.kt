@@ -19,6 +19,8 @@ data class ReminderSettings(
     val repeatEveryDays: Int = 7,
     val hourLocal: Int = 9,
     val template: String = "",
+    val statementTemplate: String = "",
+    val daysTemplate: String = "",
 )
 
 @Serializable

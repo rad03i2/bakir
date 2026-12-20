@@ -115,21 +115,27 @@ fun FollowUpScreen(state: AppState, onBack: () -> Unit, onCustomer: (String) -> 
 fun FollowUpTemplatesScreen(state: AppState, onBack: () -> Unit, onSave: (com.bakir.makhzan.core.cloud.ReminderSettings) -> Unit) {
     val cfg = state.me?.reminders ?: com.bakir.makhzan.core.cloud.ReminderSettings()
     val c = Mk.c
-    var template by remember(cfg) { mutableStateOf(cfg.template.ifBlank { Messaging.DEFAULT_TEMPLATE }) }
-    val presets = listOf(
-        "تذكير ودي" to Messaging.DEFAULT_TEMPLATE,
-        "تجاوز المهلة" to "السلام عليكم {name}، نذكّركم بأن مهلة التسديد تجاوزت {days} يوم. رصيدكم المستحق {amount} {currency} لدى {shop}. شكراً لكم.",
-        "كشف الحساب" to "السلام عليكم {name}، رصيد حسابكم الحالي لدى {shop} هو {amount} {currency}. يرجى مراجعة الحساب."
-    )
+    val defaults = listOf(Messaging.DEFAULT_TEMPLATE,
+        "السلام عليكم {name}، نرفق لكم كشف حسابكم لدى {shop}. الرصيد الحالي {amount} {currency}.",
+        "السلام عليكم {name}، نذكّركم بأن مهلة التسديد تجاوزت {days} يوم. رصيدكم المستحق {amount} {currency} لدى {shop}. شكراً لكم.")
+    val values = remember(cfg) { mutableStateListOf(cfg.template.ifBlank { defaults[0] }, cfg.statementTemplate.ifBlank { defaults[1] }, cfg.daysTemplate) }
+    var selected by remember { mutableStateOf(0) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { ScreenHeader("نصوص التذكير", "تخصيص الرسالة قبل الإرسال", Modifier.statusBarsPadding(), onBack = onBack) }
         item { SurfaceCard(Modifier.padding(horizontal = 18.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("نماذج جاهزة", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                presets.forEach { (label, value) -> OutlinedButton({ template = value }, Modifier.fillMaxWidth()) { Text(label) } }
-                OutlinedTextField(template, { template = it }, Modifier.fillMaxWidth(), label = { Text("نص الرسالة") }, minLines = 5)
-                Text("{name} الاسم، {amount} المبلغ، {currency} العملة، {shop} المخزن، {days} أيام التأخير", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
-                Button({ onSave(cfg.copy(template = if ("{name}" in template) template.trim() else "{name}،\n" + template.trim())); onBack() }, Modifier.fillMaxWidth(), enabled = template.isNotBlank()) { Text("حفظ النص") }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("التذكير", "كشف الحساب", "تجاوز المهلة").forEachIndexed { index, label -> FilterPill(label,selected==index,{selected=index}) }
+                }
+                OutlinedButton({ values[selected] = defaults[selected] }, Modifier.fillMaxWidth()) { Text("استعادة النموذج الجاهز") }
+                OutlinedTextField(values[selected], { values[selected] = it.take(970) }, Modifier.fillMaxWidth(), label = { Text("نص الرسالة") }, minLines = 5)
+                Text("{name} الاسم، {amount} المبلغ، {currency} العملة، {shop} المخزن، {days} أيام التأخير — اترك نص المهلة فارغاً لاستخدام التذكير المعتاد.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
+                Button({
+                    fun named(v:String) = if (v.isBlank() || "{name}" in v) v.trim() else "{name}،\n" + v.trim()
+                    onSave(cfg.copy(template=named(values[0]),statementTemplate=named(values[1]),daysTemplate=named(values[2])))
+                    onBack()
+                }, Modifier.fillMaxWidth(), enabled = values[0].isNotBlank()) { Text("حفظ النصوص") }
             }
         } }
     }

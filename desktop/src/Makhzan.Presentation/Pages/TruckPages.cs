@@ -21,7 +21,7 @@ public sealed partial class TrucksViewModel : PageViewModel
     private TruckDetailViewModel? _detail;
 
     /// <summary>صفحة التفاصيل المُغلَقة تُلغى كي لا تبقى مشتركة في كل تغيير بعدها.</summary>
-    partial void OnDetailChanged(TruckDetailViewModel? oldValue, TruckDetailViewModel? newValue) => oldValue?.Dispose();
+    partial void OnDetailChanged(TruckDetailViewModel? oldValue, TruckDetailViewModel? newValue) { oldValue?.Table.Dispose(); oldValue?.Dispose(); }
 
     [ObservableProperty]
     private bool _hasAny;

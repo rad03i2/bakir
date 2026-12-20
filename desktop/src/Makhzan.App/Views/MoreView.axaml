@@ -68,6 +68,7 @@
                                 <TextBlock Classes="title" Text="تحديث التطبيق" VerticalAlignment="Center"/>
                             </StackPanel>
                             <TextBlock Classes="soft" Text="{Binding Update.CurrentVersion, StringFormat='النسخة الحالية: {0}'}"/>
+                            <TextBlock Classes="caption" Text="برمجة وتصميم رضوان عبد الهادي"/>
                             <TextBlock Text="{Binding Update.Message}" TextWrapping="Wrap" FontWeight="Medium" IsVisible="{Binding Update.Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                             <ProgressBar Minimum="0" Maximum="1" Value="{Binding Update.Progress}" IsVisible="{Binding Update.IsDownloading}" Height="8"/>
                             <StackPanel Orientation="Horizontal" Spacing="10">

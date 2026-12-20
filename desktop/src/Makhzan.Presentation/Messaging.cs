@@ -51,7 +51,7 @@ public sealed class Messaging(AppModel app, ILauncher launcher)
     public ComposedMessage ReminderFor(Customer c)
     {
         var a = app.AccountOf(c.Id);
-        var tpl = app.Me?.Reminders.Template is { Length: > 0 } t ? t : DefaultTemplate;
+        var tpl = a.OverdueDays > 0 && app.Me?.Reminders.DaysTemplate is { Length: > 0 } d ? d : app.Me?.Reminders.Template is { Length: > 0 } t ? t : DefaultTemplate;
         var text = Receipts.RenderTemplate(tpl, c.Name, Receipts.Money(a.Balance), Money.Symbol, app.ShopName, a.OverdueDays);
         var card = ReceiptCards.Reminder(Brand, c, a.Balance, a.OverdueDays, app.Clock.Today);
         return new ComposedMessage(OutboundMessage.Reminder, "تذكير بالدين", text, BestPhone(c), c.Id, null, null, a.Balance, card);
@@ -64,7 +64,8 @@ public sealed class Messaging(AppModel app, ILauncher launcher)
         var today = app.Clock.Today;
         List<string> lines = [$"*{app.ShopName}*", "كشف حساب: " + c.Name, "التاريخ: " + Display.Date(today), $"الرصيد الحالي: {Receipts.Money(a.Balance)} {Money.Symbol}"];
         var card = ReceiptCards.Statement(Brand, app.Db, c, a.Balance, today);
-        return new ComposedMessage(OutboundMessage.Statement, "كشف حساب", string.Join('\n', lines), BestPhone(c), c.Id, null, null, a.Balance, card);
+        var text = app.Me?.Reminders.StatementTemplate is { Length: > 0 } t ? Receipts.RenderTemplate(t,c.Name,Receipts.Money(a.Balance),Money.Symbol,app.ShopName,a.OverdueDays) : string.Join('\n',lines);
+        return new ComposedMessage(OutboundMessage.Statement, "كشف حساب", text, BestPhone(c), c.Id, null, null, a.Balance, card);
     }
 
     public bool CanRecord(string kind) =>
