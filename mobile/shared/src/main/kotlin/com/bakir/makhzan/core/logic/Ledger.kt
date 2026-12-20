@@ -43,4 +43,19 @@ object Ledger {
         }
         return null
     }
+
+    fun trailerAvailable(db: Database, truckId: String, productId: String, excludeId: String? = null): BigDecimal =
+        TrailerReports.forTruck(db.copy(transactions=db.transactions.filter { it.id!=excludeId }),truckId,java.time.LocalDate.now())?.lines?.firstOrNull { it.productId==productId }?.availableQty ?: BigDecimal.ZERO
+
+    fun trailerReservationValid(db: Database, candidate: Transaction): Boolean {
+        val list=db.transactions.filter { !it.deleted && it.id!=candidate.id } + listOf(candidate).filter { !it.deleted }
+        val old=db.transactions.firstOrNull { it.id==candidate.id }
+        val keys=listOfNotNull(candidate.truckId?.let { it to candidate.productId },old?.truckId?.let { it to old.productId }).distinct()
+        return keys.all { (tid,pid) ->
+            val rows=list.filter { it.truckId==tid && it.productId==pid }
+            val buys=rows.filter { it.type==TransactionType.Buy }.fold(BigDecimal.ZERO){a,t->a+t.qty}
+            val sales=rows.filter { it.type==TransactionType.Sell }.fold(BigDecimal.ZERO){a,t->a+t.qty}
+            sales<=buys
+        }
+    }
 }

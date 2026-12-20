@@ -70,6 +70,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
             [PageId.Trucks] = _trucks,
             [PageId.Users] = _users,
             [PageId.More] = new MoreViewModel(app, sync, Update, dialogs, info, startup, sounds),
+            [PageId.Reports] = new ReportsViewModel(app),
             [PageId.FollowUp] = new FollowUpViewModel(app, _flows, this),
             [PageId.InventoryTable] = new InventoryTableViewModel(app),
             [PageId.Activity] = new ActivityViewModel(app, cloud),
@@ -106,14 +107,15 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
 
     public string ShopName => _app.ShopName;
 
-    public string PageTitle => Selected?.Title ?? "";
+    private NavItem? _secondary;
+    public string PageTitle => _secondary?.Title ?? Selected?.Title ?? "";
 
     public string DateLine => ArabicDates.DateLine(_app.Clock.Today);
 
     public Access Access => _app.Access;
 
     /// <summary>الصفحة الحالية مختارة (لتلوين عنصر القائمة).</summary>
-    public PageId CurrentId => Selected?.Id ?? PageId.Dashboard;
+    public PageId CurrentId => _secondary?.Id ?? Selected?.Id ?? PageId.Dashboard;
 
     /// <summary>هذه النسخة أقدم من الحد الأدنى المسموح به من الخادم: يلزم التحديث.</summary>
     public bool UpdateRequired =>
@@ -154,15 +156,12 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         (PageId.Dashboard, "الرئيسية", "house"),
         (PageId.Inventory, "المخزن", "package"),
         (PageId.Transactions, "الحركات", "arrows-left-right"),
-        (PageId.Products, "المنتجات", "tag"),
         (PageId.Customers, "الزبائن", "users"),
         (PageId.Trucks, "التريلات", "truck-trailer"),
         (PageId.Users, "المستخدمون", "user-gear"),
-        (PageId.More, "المزيد", "gear-six"),
         (PageId.FollowUp, "المتابعة", "calendar-blank"),
-        (PageId.InventoryTable, "جدول المنتجات", "inventory-table"),
-        (PageId.Activity, "الإشعارات", "bell"),
-        (PageId.Chat, "الرسائل", "team-chat"),
+        (PageId.Reports, "التقارير", "chart-line-up"),
+        (PageId.More, "المزيد", "gear-six"),
     ];
 
     private bool Visible(PageId id) => id switch
@@ -171,6 +170,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         PageId.Transactions => _app.Access.CanViewTransactions && _app.Access.CanViewProducts,
         PageId.Customers => _app.Access.CanViewCustomers,
         PageId.FollowUp => _app.Access.CanFollowUp,
+        PageId.Reports => _app.Access.CanSeeFinance && _app.Access.CanViewReports,
         PageId.Trucks => _app.Access.CanViewTrucks,
         PageId.Users => _app.Access.CanManageUsers,
         _ => true,
@@ -202,6 +202,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
             return;
         }
 
+        _secondary = Items.Contains(value) ? null : value;
         // الصفحة السابقة تُخفى (لا تعيد البناء مع التعديلات) والجديدة تُفعَّل فتُحدَّث إن تغيّرت بياناتها وهي مخفية، قبل ظهورها
         var next = _pages[value.Id];
         if (CurrentPage is PageViewModel previous && !ReferenceEquals(previous, next))
@@ -236,7 +237,13 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
     {
         if (Items.FirstOrDefault(i => i.Id == page) is { } item)
         {
-            Selected = item;
+            if (Selected == item && _secondary is not null) OnSelectedChanged(item);
+            else Selected = item;
+        }
+        else if (_pages.ContainsKey(page) && Visible(page))
+        {
+            var title = page switch { PageId.InventoryTable => "جدول المنتجات", PageId.Activity => "الإشعارات", PageId.Chat => "الرسائل", PageId.Products => "المنتجات", _ => "" };
+            if (title.Length > 0) { Selected = null; OnSelectedChanged(new NavItem(page, title, "", "")); }
         }
     }
 

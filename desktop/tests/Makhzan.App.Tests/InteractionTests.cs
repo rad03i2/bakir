@@ -94,7 +94,7 @@ public class InteractionTests
         Assert.False(h.Main.Shell!.Refresh.Refreshing);
 
         await h.GoAsync(PageId.More);
-        var toggle = h.Window.GetVisualDescendants().OfType<ToggleSwitch>().First(t => t.IsEffectivelyVisible);
+        var toggle = h.Window.GetVisualDescendants().OfType<ToggleSwitch>().Single(t => t.Name == "SoundsSwitch" && t.IsEffectivelyVisible);
         Assert.True(toggle.IsChecked);
         await Click(h, toggle);
         Assert.False(h.Sounds.Enabled);
@@ -106,7 +106,7 @@ public class InteractionTests
     {
         using var h = await Harness.OpenAsync();
         // المدير: الرئيسية، المخزن، الحركات، المنتجات، الزبائن، التريلات، المستخدمون، المزيد
-        var expected = new[] { PageId.Inventory, PageId.Transactions, PageId.Products, PageId.Customers, PageId.Trucks, PageId.Users, PageId.More, PageId.Dashboard };
+        var expected = new[] { PageId.Inventory, PageId.Transactions, PageId.Customers, PageId.Trucks, PageId.Users, PageId.FollowUp, PageId.Reports, PageId.Dashboard };
         var keys = new[] { PhysicalKey.Digit2, PhysicalKey.Digit3, PhysicalKey.Digit4, PhysicalKey.Digit5, PhysicalKey.Digit6, PhysicalKey.Digit7, PhysicalKey.Digit8, PhysicalKey.Digit1 };
         for (var i = 0; i < keys.Length; i++)
         {

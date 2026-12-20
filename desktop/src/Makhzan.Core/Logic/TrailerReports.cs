@@ -60,7 +60,7 @@ public static class TrailerReports
         public readonly List<(DateOnly Date, decimal Qty, decimal Price)> Allocs = [];
     }
 
-    private sealed record Sale(string Id, DateOnly Date, decimal Qty, decimal Price);
+    private sealed record Sale(string Id, DateOnly Date, decimal Qty, decimal Price, string? TruckId);
 
     private sealed class Slot
     {
@@ -69,7 +69,7 @@ public static class TrailerReports
     }
 
     /// <summary>تقارير كل التريلات غير المحذوفة بترتيبها في قاعدة البيانات.</summary>
-    public static IReadOnlyList<TrailerReport> Compute(Database db, DateOnly asOf)
+    public static IReadOnlyList<TrailerReport> Compute(Database db, DateOnly asOf, Dictionary<string, (decimal Qty, decimal Cost)>? saleCosts = null)
     {
         var trucks = new Dictionary<string, Truck>(StringComparer.Ordinal);
         foreach (var t in db.Trucks.Where(t => !t.Deleted))
@@ -116,7 +116,7 @@ public static class TrailerReports
             }
             else
             {
-                SlotOf(t.ProductId).Sales.Add(new Sale(t.Id, t.Date, t.Qty, t.Price));
+                SlotOf(t.ProductId).Sales.Add(new Sale(t.Id, t.Date, t.Qty, t.Price, t.TruckId));
             }
         }
 
@@ -126,29 +126,25 @@ public static class TrailerReports
             slot.Lots.Sort(static (a, b) => CompareLots(a, b));
             slot.Sales.Sort(static (a, b) => CompareSales(a, b));
 
-            // FIFO: كل بيع يستهلك الدفعات الأقدم أولاً
-            var li = 0;
-            foreach (var sale in slot.Sales)
+            // Explicit trailer reservations first, then FIFO for unassigned sales.
+            foreach (var sale in slot.Sales.Where(s => s.TruckId is not null).Concat(slot.Sales.Where(s => s.TruckId is null)))
             {
                 var rem = sale.Qty;
-                while (rem > 0 && li < slot.Lots.Count)
+                foreach (var lot in slot.Lots)
                 {
-                    var lot = slot.Lots[li];
+                    if (rem <= 0) break;
+                    if (sale.TruckId is not null && lot.TruckId != sale.TruckId) continue;
                     var avail = lot.Qty - lot.Sold;
-                    if (avail <= 0)
-                    {
-                        li++;
-                        continue;
-                    }
-
+                    if (avail <= 0) continue;
                     var take = Math.Min(rem, avail);
                     lot.Allocs.Add((sale.Date, take, sale.Price));
+                    if (saleCosts is not null)
+                    {
+                        var prior = saleCosts.GetValueOrDefault(sale.Id);
+                        saleCosts[sale.Id] = (prior.Qty + take, prior.Cost + take * lot.Price);
+                    }
                     lot.Sold += take;
                     rem -= take;
-                    if (lot.Qty - lot.Sold <= 0)
-                    {
-                        li++;
-                    }
                 }
             }
 

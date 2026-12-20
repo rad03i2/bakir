@@ -39,6 +39,23 @@ public class TrailerTests
     }
 
     [Fact]
+    public async Task Explicit_sale_uses_named_trailer_and_does_not_consume_fifo_lot()
+    {
+        var t=await SeedAsync();
+        var db=t.App.Db with { Transactions=t.App.Db.Transactions.Where(x=>x.Type==TransactionType.Buy).ToArray() };
+        var sale=new Transaction {Id="explicit",Type=TransactionType.Sell,ProductId="p1",TruckId="B",Qty=20,Price=18,Date=new DateOnly(2026,12,2),UpdatedAt=1};
+        Assert.True(Ledger.TrailerReservationValid(db,sale));
+        var next=db with {Transactions=db.Transactions.Append(sale).ToArray()};
+        var reports=TrailerReports.Compute(next,new DateOnly(2026,12,2));
+        Assert.Equal(100m,reports.First(x=>x.TruckId=="A").Lines.Single().AvailableQty);
+        Assert.Equal(30m,reports.First(x=>x.TruckId=="B").Lines.Single().AvailableQty);
+        Assert.Equal(120m,reports.First(x=>x.TruckId=="B").Lines.Single().Profit);
+        Assert.Equal(120m,PeriodReports.Compute(next,sale.Date,sale.Date).GrossProfit);
+        Assert.False(Ledger.TrailerReservationValid(next,sale with { Id="more",Qty=31 }));
+        Assert.False(Ledger.TrailerReservationValid(next,next.Transactions.Single(x=>x.Id=="bb") with { Deleted=true }));
+    }
+
+    [Fact]
     public async Task List_shows_each_trailer_with_status_dates_and_its_own_profit()
     {
         var t = await SeedAsync();

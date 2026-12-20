@@ -19,6 +19,7 @@ public static class Normalizer
         {
             ShopName = Or(raw.Settings?.ShopName, "المخزن"),
             UpdatedAt = raw.Settings?.UpdatedAt ?? 0,
+            SellFromTrailers = raw.Settings?.SellFromTrailers ?? false,
         };
 
         var products = (raw.Products ?? [])

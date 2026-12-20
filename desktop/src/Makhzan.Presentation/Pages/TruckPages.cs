@@ -21,7 +21,7 @@ public sealed partial class TrucksViewModel : PageViewModel
     private TruckDetailViewModel? _detail;
 
     /// <summary>صفحة التفاصيل المُغلَقة تُلغى كي لا تبقى مشتركة في كل تغيير بعدها.</summary>
-    partial void OnDetailChanged(TruckDetailViewModel? oldValue, TruckDetailViewModel? newValue) => oldValue?.Dispose();
+    partial void OnDetailChanged(TruckDetailViewModel? oldValue, TruckDetailViewModel? newValue) { oldValue?.Table.Dispose(); oldValue?.Dispose(); }
 
     [ObservableProperty]
     private bool _hasAny;
@@ -189,9 +189,13 @@ public sealed partial class TruckDetailViewModel : PageViewModel
         _flows = flows;
         _close = close;
         Id = truck.Id;
+        Table = new InventoryTableViewModel(app, Id);
         Refresh();
     }
 
+    public InventoryTableViewModel Table { get; }
+    [ObservableProperty] private bool _showTable;
+    [RelayCommand] private void ToggleTable() => ShowTable = !ShowTable;
     public string Id { get; }
 
     public ObservableCollection<TruckItemRow> Items { get; } = [];

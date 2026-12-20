@@ -166,6 +166,7 @@ class TruckDetailActions(
     val onClose: () -> Unit = {},
     /** إلغاء الانتهاء اليدوي. */
     val onReopen: () -> Unit = {},
+    val onTable: () -> Unit = {},
 )
 
 @Composable
@@ -181,6 +182,7 @@ fun TruckDetailScreen(state: AppState, truckId: String, actions: TruckDetailActi
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             ScreenHeader(it.title, it.periodText, Modifier.statusBarsPadding(), onBack = actions.onBack) {
+                RoundIconButton(com.bakir.makhzan.R.drawable.inventory_table, "جدول التريلة", actions.onTable)
                 if (state.access.canEditTrucks) RoundIconButton(Ph.PencilSimple, "تعديل", actions.onEdit)
             }
         }

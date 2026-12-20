@@ -28,6 +28,7 @@
         <DataTemplate DataType="pages:TrucksViewModel"><v:TrucksView/></DataTemplate>
         <DataTemplate DataType="pages:UsersViewModel"><v:UsersView/></DataTemplate>
         <DataTemplate DataType="pages:MoreViewModel"><v:MoreView/></DataTemplate>
+        <DataTemplate DataType="pages:ReportsViewModel"><v:ReportsView/></DataTemplate>
         <DataTemplate DataType="pages:FollowUpViewModel"><v:FollowUpView/></DataTemplate>
         <DataTemplate DataType="pages:InventoryTableViewModel"><v:InventoryTableView/></DataTemplate>
         <DataTemplate DataType="pages:ActivityViewModel"><v:ActivityView/></DataTemplate>
@@ -48,7 +49,7 @@
                     </StackPanel>
                 </StackPanel>
 
-                <ListBox Grid.Row="1" Classes="nav" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
+                <ListBox Grid.Row="1" Classes="nav" ScrollViewer.VerticalScrollBarVisibility="Hidden" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:NavItem">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">

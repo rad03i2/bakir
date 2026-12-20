@@ -11,7 +11,8 @@ public static class CustomerIcons
     private static string? Match(string text)
     {
         bool Has(params string[] words) => words.Any(word => text.Contains(word, StringComparison.OrdinalIgnoreCase));
-        if (Has("كافتيريا", "كافتريا", "كافيتيريا", "كافيه", "كافي", "مقهى", "شيخانة", "شايخانة", "چايخانة", "چايخانه", "قهوة")) return "customer-cafe";
+        if (Has("شيخانة", "شيخانه", "شايخانة", "شايخانه", "چايخانة", "چايخانه")) return "customer-tea";
+        if (Has("كافتيريا", "كافتريا", "كافيتيريا", "كافيه", "كافي", "مقهى", "قهوة")) return "customer-cafe";
         if (Has("تدريب", "جيم", "كمال", "لياقة", "نادي رياضي")) return "customer-gym";
         if (Has("ملعب", "كرة قدم")) return "customer-field";
         if (Has("مسبح", "سباحة")) return "customer-pool";

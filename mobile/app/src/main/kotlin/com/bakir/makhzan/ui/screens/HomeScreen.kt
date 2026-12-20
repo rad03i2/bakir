@@ -226,7 +226,7 @@ private fun QuickActions(state: AppState, actions: HomeActions, modifier: Modifi
         if (a.canCreatePayments && a.canViewCustomers) add(Triple("تسديد", Ph.Receipt, actions.onPayment) to (c.brand to c.brandSoft))
         if (a.canCreateCustomers) add(Triple("زبون جديد", Ph.UserPlus, actions.onNewProduct) to (c.warn to c.warnSoft))
         if (a.canFollowUp) add(Triple("المتابعة", Ph.CalendarBlank, actions.onFollowUp) to (c.neg to c.negSoft))
-        if (a.canViewProducts) add(Triple("المخزن", Ph.Package, actions.onInventory) to (c.brand to c.brandSoft))
+        if (a.canSeeFinance && a.canViewReports) add(Triple("التقارير", Ph.ChartLineUp, actions.onInventory) to (c.brand to c.brandSoft))
         if (a.canViewTransactions) add(Triple("الحركات", Ph.ArrowsLeftRight, actions.onSeeTransactions) to (c.purchase to c.purchaseSoft))
         if (a.canCreateTrucks) add(Triple("وصول تريلة", Ph.PlusCircle, actions.onNewTruck) to (c.sale to c.saleSoft))
     }

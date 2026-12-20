@@ -30,19 +30,7 @@ public sealed partial class IntakeRowViewModel : ObservableObject
         return q is > 0 and <= 1_000_000_000m && p is > 0 and <= 1_000_000_000m ? q * p : 0;
     }
     partial void OnSelectedSuggestionChanged(string? value) { if (value is not null) Name = value; }
-    partial void OnNameChanged(string value)
-    {
-        var p = _parent.FindProduct(value);
-        var s = ProductCatalog.Suggestions.FirstOrDefault(x => string.Equals(x.Name, value.Trim(), StringComparison.OrdinalIgnoreCase));
-        if (p is not null)
-        {
-            BuyPrice = ShowFinance && p.BuyPrice > 0 ? Numbers.Plain(p.BuyPrice) : "";
-            SellPrice = p.SellPrice > 0 ? Numbers.Plain(p.SellPrice) : "";
-            PerPallet = p.PerPallet > 0 ? Numbers.Plain(p.PerPallet) : "";
-        }
-        else if (s is not null) PerPallet = s.PerPalletText;
-        _parent.Changed();
-    }
+    partial void OnNameChanged(string value) => _parent.Changed();
     partial void OnQuantityChanged(string value) => Changed();
     partial void OnBuyPriceChanged(string value) => Changed();
     partial void OnSellPriceChanged(string value) => Changed();
@@ -60,7 +48,7 @@ public sealed partial class TruckIntakeViewModel : EditorViewModel
     {
         _app = app;
         _truck = truck;
-        Suggestions = [.. app.ActiveProducts.Select(p => p.Name).Concat(ProductCatalog.Suggestions.Select(s => s.Name)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x)];
+        Suggestions = [.. app.Db.Products.Select(p => p.Name.Trim()).Where(n => n.Length > 0).Concat(ProductCatalog.Suggestions.Select(s => s.Name)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x)];
         AddRow();
     }
     public override string Title => "إضافة منتجات التريلة";

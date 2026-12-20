@@ -67,7 +67,7 @@ class Messaging(private val appState: () -> AppState, private val newId: () -> S
     fun reminderFor(c: Customer): ComposedMessage {
         val s = state
         val a = s.accountOf(c.id)
-        val tpl = s.me?.reminders?.template?.takeIf { it.isNotEmpty() } ?: DEFAULT_TEMPLATE
+        val tpl = s.me?.reminders?.let { cfg -> if (a.overdueDays > 0 && cfg.daysTemplate.isNotBlank()) cfg.daysTemplate else cfg.template }?.takeIf { it.isNotEmpty() } ?: DEFAULT_TEMPLATE
         val text = Receipts.renderTemplate(tpl, c.name, Receipts.money(a.balance), Money.SYMBOL, s.shopName, a.overdueDays)
         val card = ReceiptCards.reminder(brand, c, a.balance, a.overdueDays, s.today)
         return ComposedMessage(OutboundMessage.REMINDER, "تذكير بالدين", text, bestPhone(c), c.id, null, null, a.balance, card)
@@ -79,7 +79,8 @@ class Messaging(private val appState: () -> AppState, private val newId: () -> S
         val a = s.accountOf(c.id)
         val lines = listOf("*${s.shopName}*", "كشف حساب: ${c.name}", "التاريخ: ${Display.date(today)}", "الرصيد الحالي: ${Receipts.money(a.balance)} ${Money.SYMBOL}")
         val card = ReceiptCards.statement(brand, s.db, c, a.balance, today)
-        return ComposedMessage(OutboundMessage.STATEMENT, "كشف حساب", lines.joinToString("\n"), bestPhone(c), c.id, null, null, a.balance, card)
+        val text = s.me?.reminders?.statementTemplate?.takeIf { it.isNotBlank() }?.let { Receipts.renderTemplate(it, c.name, Receipts.money(a.balance), Money.SYMBOL, s.shopName, a.overdueDays) } ?: lines.joinToString("\n")
+        return ComposedMessage(OutboundMessage.STATEMENT, "كشف حساب", text, bestPhone(c), c.id, null, null, a.balance, card)
     }
 
     fun canRecord(kind: String): Boolean {

@@ -3,6 +3,8 @@ package com.bakir.makhzan.ui.sheets
 import com.bakir.makhzan.ui.components.LocalTapCue
 import com.bakir.makhzan.presentation.SoundCue
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.clickable
@@ -79,6 +81,7 @@ fun CustomerSheet(
     onSave: (CustomerForm) -> CustomerFormResult,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    categories: List<String> = emptyList(),
 ) {
     val tapCue = LocalTapCue.current
     val c = Mk.c
@@ -95,9 +98,16 @@ fun CustomerSheet(
     ) {
         MkField(form.name, { form = form.copy(name = it); res = res.copy(nameError = null) }, "اسم الزبون", error = res.nameError, leading = Ph.User, placeholder = "مثال: مطعم الرافدين")
         MkField(form.phone, { form = form.copy(phone = it); res = res.copy(phoneError = null) }, "رقم الهاتف (واتساب)", error = res.phoneError, keyboard = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone), numeric = true, leading = Ph.WhatsappLogo, placeholder = "0770 123 4567")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MkField(form.area, { form = form.copy(area = it) }, "المنطقة", Modifier.weight(1f))
-            MkField(form.category, { form = form.copy(category = it) }, "التصنيف", Modifier.weight(1f), placeholder = "مطعم، محل…")
+        ContactPhonePicker { number -> form = form.copy(phone = number); res = res.copy(phoneError = null) }
+        MkField(form.area, { form = form.copy(area = it) }, "المنطقة")
+        MkField(form.category, { form = form.copy(category = it) }, "التصنيف", placeholder = "مطعم، محل…")
+        val matches = categories.filter { it.contains(form.category.trim(), ignoreCase = true) && it != form.category }.take(6)
+        if (matches.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                matches.forEach { label ->
+                    androidx.compose.material3.AssistChip(onClick = { form = form.copy(category = label) }, label = { Text(label) })
+                }
+            }
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surfaceAlt).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("الدين السابق (قبل استعمال البرنامج)", style = MaterialTheme.typography.titleSmall, color = c.ink)

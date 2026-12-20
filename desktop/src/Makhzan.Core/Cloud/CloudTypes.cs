@@ -13,7 +13,9 @@ public sealed record ReminderSettings(
     int MinDays = 7,
     int RepeatEveryDays = 7,
     int HourLocal = 9,
-    string Template = "");
+    string Template = "",
+    string StatementTemplate = "",
+    string DaysTemplate = "");
 
 public sealed record ReceiptSettings(string Footer = "شكراً لتعاملكم", bool ShowBalance = true);
 

@@ -45,7 +45,8 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
             notify.Show(type == TransactionType.Buy ? "تم تسجيل الشراء" : "تم تسجيل البيع", cue: SoundCue.Add);
             if (editor.OpenReceiptAfterSave && editor.Saved is { } tx)
             {
-                await ShowSaleReceiptAsync(tx).ConfigureAwait(true);
+                if(editor.SavedLines.Count>1 && tx.CustomerId is { } cid && app.FindCustomer(cid) is { } c) await ShowStatementAsync(c).ConfigureAwait(true);
+                else await ShowSaleReceiptAsync(tx).ConfigureAwait(true);
             }
         }
     }
@@ -58,7 +59,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
             return;
         }
 
-        var truck = tx.TruckId is { } tid ? app.FindTruck(tid) : null;
+        var truck = tx.Type==TransactionType.Buy && tx.TruckId is { } tid ? app.FindTruck(tid) : null;
         var editor = new TransactionEditorViewModel(app, tx.Type, tx.ProductId, tx, truck: truck);
         if (await dialogs.ShowEditorAsync(editor).ConfigureAwait(true))
         {
@@ -79,6 +80,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         }
 
         var gone = tx with { Deleted = true };
+        if (!Ledger.TrailerReservationValid(app.Db,gone)) { notify.Show("لا يمكن حذف شراء مرتبط بمبيعات من التريلة",isError:true); return; }
         if (Ledger.ProductGoingNegative(app.Db, gone) is { } pid)
         {
             var name = app.FindProduct(pid)?.Name ?? "؟";

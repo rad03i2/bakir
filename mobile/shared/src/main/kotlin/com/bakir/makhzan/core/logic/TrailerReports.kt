@@ -92,7 +92,7 @@ object TrailerReports {
         val left: BigDecimal get() = qty.subtract(sold)
     }
 
-    private class Sale(val id: String, val date: LocalDate, val qty: BigDecimal, val price: BigDecimal)
+    private class Sale(val id: String, val date: LocalDate, val qty: BigDecimal, val price: BigDecimal, val truckId: String?)
 
     private class Slot {
         val lots = ArrayList<Lot>()
@@ -100,7 +100,7 @@ object TrailerReports {
     }
 
     /** تقارير كل التريلات غير المحذوفة بترتيبها في قاعدة البيانات. */
-    fun compute(db: Database, asOf: LocalDate): List<TrailerReport> {
+    fun compute(db: Database, asOf: LocalDate, saleCosts: MutableMap<String, Pair<BigDecimal, BigDecimal>>? = null): List<TrailerReport> {
         val trucks = HashMap<String, Truck>()
         for (t in db.trucks) if (!t.deleted) trucks[t.id] = t
         val products = HashMap<String, Product>()
@@ -118,7 +118,7 @@ object TrailerReports {
                 val tr = t.truckId?.let { trucks[it] }
                 slot.lots.add(Lot(tr?.id, tr?.arrivedOn ?: t.date, if (tr == null) "" else tr.arrivedTime ?: "", t.date, t.id, t.qty, t.price))
             } else {
-                slot.sales.add(Sale(t.id, t.date, t.qty, t.price))
+                slot.sales.add(Sale(t.id, t.date, t.qty, t.price, t.truckId))
             }
         }
 
@@ -127,22 +127,23 @@ object TrailerReports {
             slot.lots.sortWith(compareBy<Lot>({ it.k1 }, { it.k2 }, { it.k3 }, { it.id }))
             slot.sales.sortWith(compareBy<Sale>({ it.date }, { it.id }))
 
-            // FIFO: كل بيع يستهلك الدفعات الأقدم أولاً
-            var li = 0
-            for (sale in slot.sales) {
+            // حجوزات التريلات الصريحة أولاً ثمّ FIFO للحركات القديمة أو البيع من المنتجات.
+            val ordered = slot.sales.filter { it.truckId != null } + slot.sales.filter { it.truckId == null }
+            for (sale in ordered) {
                 var rem = sale.qty
-                while (rem.signum() > 0 && li < slot.lots.size) {
-                    val lot = slot.lots[li]
+                for (lot in slot.lots) {
+                    if (rem.signum() <= 0) break
+                    if (sale.truckId != null && lot.truckId != sale.truckId) continue
                     val avail = lot.left
-                    if (avail.signum() <= 0) {
-                        li++
-                        continue
-                    }
+                    if (avail.signum() <= 0) continue
                     val take = rem.min(avail)
                     lot.allocs.add(Alloc(sale.date, take, sale.price))
+                    if (saleCosts != null) {
+                        val prior = saleCosts[sale.id] ?: (BigDecimal.ZERO to BigDecimal.ZERO)
+                        saleCosts[sale.id] = (prior.first + take) to (prior.second + take * lot.price)
+                    }
                     lot.sold = lot.sold.add(take)
                     rem = rem.subtract(take)
-                    if (lot.left.signum() <= 0) li++
                 }
             }
 

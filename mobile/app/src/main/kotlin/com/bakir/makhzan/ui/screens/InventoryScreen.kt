@@ -40,6 +40,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.bakir.makhzan.presentation.TrailerInventory
 import com.bakir.makhzan.presentation.ProductCatalog
 import com.bakir.makhzan.presentation.AppState
 import com.bakir.makhzan.presentation.Display
@@ -78,9 +79,11 @@ private val HPad = 18.dp
 fun InventoryScreen(state: AppState, actions: InventoryActions, modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState()) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(StockFilter.All) }
-    val counts = remember(state) { InventoryList.counts(state) }
-    val rows = remember(state, query, filter) { InventoryList.rows(state, query, filter) }
-    val t = state.report.totals
+    var truckId by rememberSaveable { mutableStateOf<String?>(null) }
+    val scoped = remember(state, truckId) { TrailerInventory.filtered(state, truckId?.takeIf { state.truck(it) != null }) }
+    val counts = remember(scoped) { InventoryList.counts(scoped) }
+    val rows = remember(scoped, query, filter) { InventoryList.rows(scoped, query, filter) }
+    val t = scoped.report.totals
     val finance = state.access.canSeeFinance
 
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -98,6 +101,14 @@ fun InventoryScreen(state: AppState, actions: InventoryActions, modifier: Modifi
             }
             return@LazyColumn
         }
+        item {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = HPad), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterPill("كل التريلات",truckId == null,{ truckId=null })
+                state.db.trucks.filter { !it.deleted }.forEach { truck ->
+                    FilterPill(truck.truckNo.ifBlank { Display.date(truck.arrivedOn) },truckId==truck.id,{truckId=truck.id})
+                }
+            }
+        }
         item { SearchField(query, { query = it }, "ابحث عن منتج…", Modifier.padding(horizontal = HPad)) }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = HPad), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -113,7 +124,7 @@ fun InventoryScreen(state: AppState, actions: InventoryActions, modifier: Modifi
         items(rows, key = { it.productId }) { r ->
             InventoryCard(r, state.currency, finance, false, state.access.canSell, actions, Modifier.padding(horizontal = HPad))
         }
-        if (finance) item { TotalsCard(state, Modifier.padding(horizontal = HPad)) }
+        if (finance) item { TotalsCard(scoped, Modifier.padding(horizontal = HPad)) }
     }
 }
 

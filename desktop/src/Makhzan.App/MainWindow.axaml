@@ -48,6 +48,7 @@
     </Window.DataTemplates>
 
     <Grid>
+      <Grid x:Name="MainContent">
         <Panel IsVisible="{Binding ShowShell}"><v:ShellView DataContext="{Binding Shell}"/></Panel>
         <Panel IsVisible="{Binding ShowLogin}"><v:LoginView DataContext="{Binding Login}"/></Panel>
 
@@ -96,5 +97,20 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+      </Grid>
+      <Border x:Name="LockPanel" Background="{DynamicResource Bg}" IsVisible="False">
+        <Border Classes="card" Padding="36" Width="430" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <StackPanel Spacing="16">
+            <Border Classes="iconTile" Tag="brand" Width="72" Height="72" CornerRadius="24" HorizontalAlignment="Center">
+              <c:PhIcon Kind="lock-key" Size="35" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <TextBlock Classes="h1" Text="التطبيق مقفل" HorizontalAlignment="Center"/>
+            <TextBlock Classes="soft" Text="أدخل كلمة المرور أو الرقم السري الذي أنشأته على هذا الجهاز." TextWrapping="Wrap" TextAlignment="Center"/>
+            <TextBox x:Name="LockPassword" Classes="field" PasswordChar="●" Watermark="كلمة المرور أو الرقم السري" MaxLength="128"/>
+            <TextBlock x:Name="LockError" Foreground="{DynamicResource Neg}" TextWrapping="Wrap"/>
+            <Button Classes="mk primary" Click="UnlockClicked" Content="فتح التطبيق" HorizontalAlignment="Stretch"/>
+          </StackPanel>
+        </Border>
+      </Border>
     </Grid>
 </Window>

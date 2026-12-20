@@ -7,6 +7,25 @@ namespace Makhzan.Presentation.Editors;
 
 /// <summary>خيار في قائمة الزبائن داخل نموذج البيع (الأول «زبون نقدي» بلا حساب).</summary>
 public sealed record CustomerChoice(string? Id, string Name);
+public sealed record TrailerChoice(string Id,string Name,bool Available) { public override string ToString()=>Name; }
+
+public sealed partial class AdditionalSaleLine : ObservableObject
+{
+    private readonly TransactionEditorViewModel _parent;
+    public AdditionalSaleLine(TransactionEditorViewModel parent) => _parent=parent;
+    public IReadOnlyList<Product> Products=>_parent.Products;
+    public bool TrailerMode=>_parent.TrailerMode;
+    public BulkObservableCollection<TrailerChoice> Trailers { get; }=[];
+    [ObservableProperty] private Product? _product;
+    [ObservableProperty] private TrailerChoice? _trailer;
+    [ObservableProperty] private string _quantity="";
+    [ObservableProperty] private string _price="";
+    public decimal Total=>Numbers.R2(Numbers.Parse(Quantity)*Numbers.Parse(Price));
+    partial void OnProductChanged(Product? value) { Price=value is null?"":Numbers.Plain(value.SellPrice); Trailer=null; Trailers.ReplaceAll(_parent.ChoicesFor(value)); _parent.LinesChanged(); }
+    partial void OnQuantityChanged(string value)=>_parent.LinesChanged();
+    partial void OnPriceChanged(string value)=>_parent.LinesChanged();
+    [RelayCommand] private void Remove()=>_parent.RemoveLine(this);
+}
 
 /// <summary>
 /// شراء أو بيع. في البيع يمكن اختيار زبون مسجَّل ودفع جزء من الإجمالي (الباقي دين عليه).
@@ -20,9 +39,39 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     private readonly bool _initializing = true;
     private bool _syncingPaid;
     private readonly bool _strictSale;
+    public BulkObservableCollection<TrailerChoice> TrailerChoices { get; } = [];
+    [ObservableProperty] private TrailerChoice? _selectedTrailer;
+    public bool TrailerMode => !IsBuy && ((_editing is null && _app.Db.Settings.SellFromTrailers)||_editing?.TruckId is not null);
+    partial void OnSelectedTrailerChanged(TrailerChoice? value) => Refresh();
+    private void RefreshTrailers()
+    {
+        if(!TrailerMode || SelectedProduct is null) return;
+        var prev=SelectedTrailer?.Id??_editing?.TruckId;
+        var reports=TrailerReports.Compute(_app.Db with { Transactions=_app.Db.Transactions.Where(t=>t.Id!=_editing?.Id).ToArray() },_app.Clock.Today);
+        var list=_app.Db.Trucks.Where(t=>!t.Deleted).Select(t=>{
+            var qty=reports.FirstOrDefault(r=>r.TruckId==t.Id)?.Lines.FirstOrDefault(l=>l.ProductId==SelectedProduct.Id)?.AvailableQty??0;
+            return new TrailerChoice(t.Id,(string.IsNullOrWhiteSpace(t.TruckNo)?Display.Date(t.ArrivedOn):t.TruckNo)+" — "+Display.Num(qty),qty>0);
+        }).ToArray();
+        TrailerChoices.ReplaceAll(list);
+        SelectedTrailer=list.FirstOrDefault(t=>t.Id==prev && t.Available);
+    }
     private bool? _saleDebt;
     [ObservableProperty] private string? _customerError;
     [ObservableProperty] private string? _modeError;
+    public System.Collections.ObjectModel.ObservableCollection<AdditionalSaleLine> AdditionalLines { get; }=[];
+    [RelayCommand] private void AddLine() { AdditionalLines.Add(new AdditionalSaleLine(this)); LinesChanged(); }
+    internal void RemoveLine(AdditionalSaleLine line) { AdditionalLines.Remove(line); LinesChanged(); }
+    internal void LinesChanged()=>Refresh();
+    internal IReadOnlyList<TrailerChoice> ChoicesFor(Product? product)
+    {
+        if(!TrailerMode||product is null) return [];
+        var reports=TrailerReports.Compute(_app.Db,_app.Clock.Today);
+        return _app.Db.Trucks.Where(t=>!t.Deleted).Select(t=>{
+            var qty=reports.FirstOrDefault(r=>r.TruckId==t.Id)?.Lines.FirstOrDefault(l=>l.ProductId==product.Id)?.AvailableQty??0;
+            return new TrailerChoice(t.Id,(string.IsNullOrWhiteSpace(t.TruckNo)?Display.Date(t.ArrivedOn):t.TruckNo)+" — "+Display.Num(qty),qty>0);
+        }).ToArray();
+    }
+    public IReadOnlyList<Transaction> SavedLines {get;private set;}=[];
     public bool StrictSale => _strictSale;
     public string SaleDateText => Display.Date(_app.Clock.Today);
     public bool SaleCash { get => _saleDebt == false; set { if (value) SetSaleMode(false); } }
@@ -127,6 +176,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
         }
 
         _initializing = false;
+        RefreshTrailers();
         Refresh();
     }
 
@@ -187,6 +237,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     {
         ApplyDefaultPrice();
         ProductError = null;
+        RefreshTrailers();
         Refresh();
     }
 
@@ -245,7 +296,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     {
         var qty = Numbers.Parse(QtyText);
         var price = Numbers.Parse(PriceText);
-        var total = Numbers.R2(qty * price);
+        var total = Numbers.R2(qty * price) + AdditionalLines.Sum(l=>l.Total);
         TotalText = Display.Num(total);
 
         // المدفوع: يتبع الإجمالي حتى يكتب المستخدم قيمة
@@ -275,7 +326,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
             return;
         }
 
-        var available = Ledger.AvailableFor(_app.Db, SelectedProduct.Id, _editing?.Id);
+        var available = TrailerMode && SelectedTrailer is { } tr ? Ledger.TrailerAvailable(_app.Db,tr.Id,SelectedProduct.Id,_editing?.Id) : Ledger.AvailableFor(_app.Db, SelectedProduct.Id, _editing?.Id);
         AvailableText = $"المتوفر حالياً: {Display.Num(available)} {SelectedProduct.Unit}";
         IsOverdraw = !IsBuy && qty > available;
     }
@@ -346,12 +397,15 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
             Note = Note.Trim(),
             CustomerId = customerId,
             PaidAmount = paidAmount,
-            TruckId = _truck?.Id ?? (_editing?.TruckId),
+            TruckId = IsBuy ? _truck?.Id ?? _editing?.TruckId : SelectedTrailer?.Id,
             ReceiptNo = receipt,
             DeviceId = _editing?.DeviceId,
             UpdatedAt = _app.Now,
         };
 
+        if(TrailerMode && (SelectedTrailer is not { Available:true } selected || qty>Ledger.TrailerAvailable(_app.Db,selected.Id,SelectedProduct.Id,_editing?.Id)))
+        { QtyError="اختر تريلة فيها كمية كافية"; return false; }
+        if(!Ledger.TrailerReservationValid(_app.Db,tx)) { QtyError="التعديل يتجاوز الكمية المحجوزة للتريلة"; return false; }
         if (Ledger.ProductGoingNegative(_app.Db, tx, _editing?.ProductId) is { } pid)
         {
             var p = _app.FindProduct(pid);
@@ -368,13 +422,33 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
             return false;
         }
 
-        await _app.CommitAsync(db => db with
+        var batch = new List<Transaction>{tx};
+        var staged = _app.Db with { Transactions = _app.Db.Transactions.Where(t=>t.Id!=tx.Id).Append(tx).ToArray() };
+        foreach(var row in AdditionalLines)
         {
-            Transactions = _editing is null
-                ? [.. db.Transactions, tx]
-                : [.. db.Transactions.Select(t => t.Id == tx.Id ? tx : t)],
+            var q=Numbers.Parse(row.Quantity);var p=Numbers.Parse(row.Price);
+            if(!StrictSale||row.Product is null||q<=0||q>1_000_000_000||string.IsNullOrWhiteSpace(row.Price)||p<0||p>1_000_000_000)
+            { ProductError="تحقق من بيانات المنتجات الإضافية"; return false; }
+            if(TrailerMode && (row.Trailer is not { Available:true } tr || q>Ledger.TrailerAvailable(staged,tr.Id,row.Product.Id)))
+            { ProductError="اختر تريلة فيها كمية كافية لكل منتج"; return false; }
+            var additional=tx with { Id=Guid.NewGuid().ToString(),ProductId=row.Product.Id,Qty=q,Price=p,TruckId=TrailerMode?row.Trailer?.Id:null,ReceiptNo=_app.NextReceiptNo(),UpdatedAt=_app.Now };
+            if(Ledger.ProductGoingNegative(staged,additional)!=null || !Ledger.TrailerReservationValid(staged,additional))
+            { ProductError="الكمية المطلوبة للمنتجات أكبر من المتوفر"; return false; }
+            staged=staged with { Transactions=staged.Transactions.Append(additional).ToArray() };batch.Add(additional);
+        }
+        bool accepted=false;
+        await _app.CommitAsync(db=>{
+            var next=db;
+            foreach(var row in batch)
+            {
+                if(Ledger.ProductGoingNegative(next,row,_editing?.ProductId)!=null || !Ledger.TrailerReservationValid(next,row)) return db;
+                if(row.Type==TransactionType.Sell && row.TruckId is { } tid && row.Qty>Ledger.TrailerAvailable(next,tid,row.ProductId,row.Id)) return db;
+                next=next with { Transactions=next.Transactions.Where(t=>t.Id!=row.Id).Append(row).ToArray() };
+            }
+            accepted=true; return next;
         }).ConfigureAwait(true);
-        Saved = tx;
+        if(!accepted) { ProductError="تغيّر المخزون، أعد المحاولة"; return false; }
+        Saved=tx;SavedLines=batch;
         return true;
     }
 }

@@ -58,6 +58,22 @@ class TrailerPresentationTest {
     private fun state(db: Database = db(), me: MeInfo = manager) = AppState.of(db, Access(me), today)
 
     @Test
+    fun `explicit sale is taken from selected trailer`() {
+        val db=db().let { it.copy(transactions=it.transactions.filter{t->t.type==TransactionType.Buy}) }
+        val sale=Transaction(id="explicit",type=TransactionType.Sell,productId="p1",truckId="B",qty=BigDecimal(20),price=BigDecimal(18),date=today,updatedAt=1)
+        val ledger=com.bakir.makhzan.core.logic.Ledger
+        assertTrue(ledger.trailerReservationValid(db,sale))
+        val next=db.copy(transactions=db.transactions+sale)
+        val reports=com.bakir.makhzan.core.logic.TrailerReports.compute(next,today)
+        assertEquals(0,BigDecimal(100).compareTo(reports.first{it.truckId=="A"}.lines.single().availableQty))
+        assertEquals(0,BigDecimal(30).compareTo(reports.first{it.truckId=="B"}.lines.single().availableQty))
+        assertEquals(0,BigDecimal(120).compareTo(reports.first{it.truckId=="B"}.lines.single().profit))
+        assertEquals(0,BigDecimal(120).compareTo(PeriodReports.compute(next,today,today).grossProfit))
+        assertFalse(ledger.trailerReservationValid(next,sale.copy(id="more",qty=BigDecimal(31))))
+        assertFalse(ledger.trailerReservationValid(next,next.transactions.first{it.id=="bb"}.copy(deleted=true)))
+    }
+
+    @Test
     fun `list shows each trailer with status dates and its own profit`() {
         val s = state()
         val rows = TruckList.rows(s.db, "", true, today)

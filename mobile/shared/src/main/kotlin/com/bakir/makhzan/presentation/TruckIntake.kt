@@ -47,7 +47,7 @@ object TruckIntake {
                 if (!access.canCreateProducts) return error("تحتاج صلاحية إنشاء المنتجات الجديدة")
                 val suggestion = ProductCatalog.suggestions.firstOrNull { it.name.equals(name, ignoreCase = true) }
                 product = Product(id = id(), name = name, unit = suggestion?.unit ?: "قطعة",
-                    perPallet = if (pallet.signum() > 0) pallet else BigDecimal(suggestion?.perPallet ?: 0),
+                    perPallet = pallet,
                     buyPrice = if (access.canSeeFinance) buy else BigDecimal.ZERO, sellPrice = sell, updatedAt = now())
                 products.add(product)
             } else {

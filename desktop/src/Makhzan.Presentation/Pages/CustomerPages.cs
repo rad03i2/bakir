@@ -518,7 +518,7 @@ public sealed partial class RemindersViewModel : PageViewModel
                 Enabled, AutoSend, Math.Max(0, Numbers.Parse(MinBalanceText)), (int)Math.Clamp(Numbers.Parse(MinDaysText), 0, 365),
                 (int)Math.Clamp(Numbers.Parse(RepeatText), 1, 90), (int)Math.Clamp(Numbers.Parse(HourText), 0, 23),
                 string.IsNullOrWhiteSpace(Template) ? Messaging.DefaultTemplate : Template.Trim());
-            await _cloud.UpdateShopAsync(new ShopPatch(Reminders: cfg)).ConfigureAwait(true);
+            await _cloud.UpdateShopAsync(new ShopPatch(Reminders: cfg with { StatementTemplate = _app.Me?.Reminders.StatementTemplate ?? "", DaysTemplate = _app.Me?.Reminders.DaysTemplate ?? "" })).ConfigureAwait(true);
             await _resync().ConfigureAwait(true);
             _notify.Show("تم حفظ إعدادات التذكير");
         }

@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:pages="using:Makhzan.Presentation.Pages" x:Class="Makhzan.App.Views.ReportsView" x:DataType="pages:ReportsViewModel">
+ <ScrollViewer Classes="page">
+ <StackPanel Margin="36,6,36,28" MaxWidth="1240" Spacing="16">
+  <Grid ColumnDefinitions="*,Auto">
+   <StackPanel><TextBlock Classes="h2" Text="تحليل الأداء المالي"/><TextBlock Classes="caption" Text="{Binding Dates}"/></StackPanel>
+   <ComboBox Grid.Column="1" ItemsSource="{Binding Periods}" SelectedIndex="{Binding SelectedPeriod}" MinWidth="180"/>
+  </Grid>
+  <Border Classes="card" Background="{DynamicResource BrandSoft}" Padding="24">
+   <StackPanel Spacing="8"><TextBlock Classes="caption" Text="مجمل ربح الفترة"/><TextBlock Classes="num bold" FontSize="36" Text="{Binding Profit}"/>
+   <TextBlock Classes="caption" Text="{Binding PreviousProfit, StringFormat='ربح الفترة السابقة: {0}'}"/></StackPanel>
+  </Border>
+  <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+   <Border Classes="card" Padding="20"><StackPanel><TextBlock Classes="caption" Text="المبيعات"/><TextBlock Classes="num bold" FontSize="24" Text="{Binding Sales}"/></StackPanel></Border>
+   <Border Grid.Column="1" Classes="card" Padding="20"><StackPanel><TextBlock Classes="caption" Text="المشتريات"/><TextBlock Classes="num bold" FontSize="24" Text="{Binding Purchases}"/></StackPanel></Border>
+   <Border Grid.Column="2" Classes="card" Padding="20"><StackPanel><TextBlock Classes="caption" Text="الكمية المباعة"/><TextBlock Classes="num bold" FontSize="24" Text="{Binding Units}"/></StackPanel></Border>
+  </Grid>
+  <Border Classes="card" Padding="24"><StackPanel Spacing="15">
+   <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="h2" Text="المبيعات حسب المنتج"/><TextBlock Grid.Column="1" Classes="caption" Text="{Binding PreviousSales, StringFormat='مبيعات الفترة السابقة: {0}'}"/></Grid>
+   <ItemsControl ItemsSource="{Binding Bars}">
+    <ItemsControl.ItemTemplate><DataTemplate x:DataType="pages:ReportBar"><StackPanel Spacing="7" Margin="0,0,0,16">
+     <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Classes="num bold" Text="{Binding Value}"/></Grid>
+     <ProgressBar Minimum="0" Maximum="1" Value="{Binding Ratio}" Height="9" Foreground="{DynamicResource Sale}"/>
+    </StackPanel></DataTemplate></ItemsControl.ItemTemplate>
+   </ItemsControl>
+  </StackPanel></Border>
+  <TextBlock Classes="caption" Text="مجمل الربح = المبيعات − تكلفة الدفعات المباعة (قبل المصروفات). للحركات القديمة غير المغطاة يُستخدم متوسط الشراء." TextWrapping="Wrap"/>
+ </StackPanel>
+ </ScrollViewer>
+</UserControl>

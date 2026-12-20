@@ -417,6 +417,8 @@ class MakhzanViewModel(private val application: Application) {
 
     // ------------------------------------------------------------ الحركات (بيع/شراء/منتجات التريلات)
     /** يُرجع النتيجة، ويُرجع الحركة المحفوظة عبر [onSaved] (لعرض الوصل). */
+    fun setSaleMode(fromTrailers:Boolean) { commit { it.copy(settings=it.settings.copy(sellFromTrailers=fromTrailers)) } }
+
     fun saveTransaction(form: TransactionForm, editing: Transaction?, onSaved: (Transaction) -> Unit = {}): TransactionFormResult {
         val m = model ?: return TransactionFormResult()
         if (editing == null && form.type == com.bakir.makhzan.core.model.TransactionType.Buy && form.truckId == null) return TransactionFormResult(errors = com.bakir.makhzan.presentation.TransactionFormErrors(product = "سجّل الوارد من التريلات"))
@@ -428,7 +430,7 @@ class MakhzanViewModel(private val application: Application) {
             notify(
                 when {
                     editing != null -> "تم تحديث الحركة"
-                    tx.truckId != null -> "أُضيف المنتج وزاد المخزون"
+                    tx.truckId != null && tx.type == com.bakir.makhzan.core.model.TransactionType.Buy -> "أُضيف المنتج وزاد المخزون"
                     tx.type == com.bakir.makhzan.core.model.TransactionType.Buy -> "تم تسجيل الشراء"
                     else -> "تم تسجيل البيع"
                 },
@@ -436,6 +438,34 @@ class MakhzanViewModel(private val application: Application) {
             )
         }
         return r
+    }
+
+    fun saveSalesBatch(forms: List<TransactionForm>, onSaved: (List<Transaction>) -> Unit): TransactionFormResult {
+        val m=model ?: return TransactionFormResult()
+        if(forms.isEmpty() || access?.can(Perm.SALES_CREATE)!=true) return TransactionFormResult()
+        val saved=mutableListOf<Transaction>()
+        var staged=m.db
+        for((index,form) in forms.withIndex()) {
+            if(form.type!=com.bakir.makhzan.core.model.TransactionType.Sell || form.customerId?.let { m.state.value.customer(it) }==null)
+                return TransactionFormResult(errors=com.bakir.makhzan.presentation.TransactionFormErrors(product="اختر الزبون والمنتج"))
+            val r=TransactionFormLogic.validate(com.bakir.makhzan.presentation.AppState.of(staged,m.state.value.access,today),form.copy(date=today),null,m.now(),::newId){m.nextReceiptNo()}
+            val tx=r.transaction ?: return TransactionFormResult(errors=com.bakir.makhzan.presentation.TransactionFormErrors(product="المنتج ${index+1}: "+(r.errors.product?:r.errors.qty?:r.errors.price?:"تحقق من البيانات")))
+            saved.add(tx); staged=TransactionFormLogic.save(staged,tx)
+        }
+        var accepted=false
+        commitThen({ db ->
+            var next=db
+            for(tx in saved) {
+                val av=tx.truckId?.let { com.bakir.makhzan.core.logic.Ledger.trailerAvailable(next,it,tx.productId) } ?: com.bakir.makhzan.core.logic.Ledger.availableFor(next,tx.productId)
+                if(tx.qty>av || com.bakir.makhzan.core.logic.Ledger.productGoingNegative(next,tx)!=null || !com.bakir.makhzan.core.logic.Ledger.trailerReservationValid(next,tx)) return@commitThen db
+                next=TransactionFormLogic.save(next,tx)
+            }
+            accepted=true; next
+        }) {
+            if(accepted) { notify("تم تسجيل بيع ${saved.size} منتجات",cue=SoundCue.Add);onSaved(saved) }
+            else notify("تغيّر المخزون، أعد تسجيل البيع",true)
+        }
+        return TransactionFormResult(saved.first())
     }
 
     fun checkDeleteTransaction(tx: Transaction): DeleteCheck = model?.let { DeleteRules.checkTransaction(it.state.value, tx) } ?: DeleteCheck()
