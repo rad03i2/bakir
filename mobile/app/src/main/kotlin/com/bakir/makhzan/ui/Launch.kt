@@ -48,6 +48,11 @@ object Launch {
         return false
     }
 
+    fun sms(context: Context, digits: String, text: String): Boolean = try {
+        context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:+$digits")).putExtra("sms_body", text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: ActivityNotFoundException) { false }
+
     fun copy(context: Context, text: String) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("المخزن", text))

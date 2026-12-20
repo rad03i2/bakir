@@ -354,15 +354,50 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
     public Task ShowPaymentReceiptAsync(Payment p) =>
         Messaging.PaymentReceipt(p) is { } m ? ShowMessageAsync(m) : Task.CompletedTask;
 
+    public async Task SendFollowUpAsync(Customer c, bool statement, bool sms)
+    {
+        if (!app.Access.CanFollowUp || !app.Access.CanSendReminders) return;
+        var message = statement ? Messaging.Statement(c) : Messaging.ReminderFor(c);
+        var phone = Core.Logic.Phone.Normalize(message.Phone);
+        if (phone.Length == 0) { notify.Show("أضف رقم هاتف صالحاً", true); return; }
+        if (!sms && message.Card is { } card)
+        {
+            var copied = await launcher.CopyImageAsync(card).ConfigureAwait(true);
+            if (copied) notify.Show("الصق صورة الوصل في المحادثة ثم أرسلها");
+        }
+        var opened = sms
+            ? await launcher.OpenUrlAsync("sms:+" + phone + "?body=" + Uri.EscapeDataString(message.Text)).ConfigureAwait(true)
+            : await Messaging.SendWhatsAppAsync(message, message.Text, record: false).ConfigureAwait(true);
+        if (!opened)
+        {
+            if (sms)
+            {
+                await launcher.CopyTextAsync(message.Text).ConfigureAwait(true);
+                notify.Show("لا يوجد تطبيق SMS مرتبط بويندوز. نُسخ النص لإرساله من الهاتف.", cue: SoundCue.Warning);
+            }
+            else notify.Show("تعذّر فتح واتساب", true);
+            return;
+        }
+        if (await dialogs.ConfirmAsync("هل أرسلت الرسالة فعلاً؟ إذا لم ترسلها يبقى الحساب في المتابعة.", "نعم، أرسلتها").ConfigureAwait(true))
+        {
+            var queued = statement ? null : app.Db.Messages.FirstOrDefault(m => !m.Deleted && m.CustomerId == c.Id && m.Kind == "reminder" && m.Status == "queued");
+            await Messaging.RecordSentAsync(message with { Channel = sms ? "sms" : "whatsapp" }, message.Text, queued).ConfigureAwait(true);
+            notify.Show("تم تسجيل الإرسال");
+        }
+    }
+
     public Task ShowReminderAsync(Customer c) => ShowMessageAsync(Messaging.ReminderFor(c));
 
     public Task ShowStatementAsync(Customer c) => ShowMessageAsync(Messaging.Statement(c));
 
     public async Task ShowMessageAsync(ComposedMessage m, OutboundMessage? existing = null)
     {
-        if (await dialogs.ShowEditorAsync(new ReceiptViewModel(Messaging, m, launcher, notify, existing)).ConfigureAwait(true))
+        var editor = new ReceiptViewModel(Messaging, m, launcher, notify, existing);
+        if (await dialogs.ShowEditorAsync(editor).ConfigureAwait(true)
+            && await dialogs.ConfirmAsync("هل أرسلت الرسالة فعلاً؟", "نعم، أرسلتها").ConfigureAwait(true))
         {
-            notify.Show("فُتحت المحادثة في واتساب");
+            await Messaging.RecordSentAsync(m, editor.Text, existing).ConfigureAwait(true);
+            notify.Show("تم تسجيل الإرسال");
         }
     }
 }

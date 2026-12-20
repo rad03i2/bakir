@@ -81,7 +81,7 @@ public sealed record SoundCue(string Id, int Priority, int DurationMs, float Vol
         [Tap, Select, Tab, Open, Close, On, Off, Refresh, Synced, Success, Add, Payment, Delete, Error, Warning, Notify, Welcome, Logout];
 
     /// <summary>صوت الرسالة العابرة: الخطأ خطأ، وإلا نجاح ما لم يُحدَّد صوت أدق (إضافة/حذف/تسديد).</summary>
-    public static SoundCue ForNotice(bool isError, SoundCue? cue = null) => isError ? Error : cue ?? Success;
+    public static SoundCue ForNotice(bool isError, SoundCue? cue = null) => isError && cue != Warning ? Error : cue ?? Success;
 }
 
 /// <summary>مشغّل الأصوات الذي تنفّذه الواجهة (winmm في ويندوز). لا يرمي أبداً: فشل الصوت لا يوقف العمل.</summary>

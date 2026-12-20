@@ -189,6 +189,7 @@ public sealed record OutboundMessage
     public string Mode { get; init; } = "manual";
     /// <summary>queued | sending | sent | failed | skipped | cancelled.</summary>
     public string Status { get; init; } = "queued";
+    public string Channel { get; init; } = "whatsapp";
     public string? CustomerId { get; init; }
     public string PhoneWa { get; init; } = "";
     public string Body { get; init; } = "";

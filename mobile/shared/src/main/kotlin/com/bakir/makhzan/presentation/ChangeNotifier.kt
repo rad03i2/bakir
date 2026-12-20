@@ -114,6 +114,12 @@ object ChangeNotifier {
                 val x = db.products.firstOrNull { it.id == c.id } ?: return null
                 return ChangeNotice(if (c.deleted) "حذف منتج" else if (c.isNew) "منتج جديد" else "تعديل منتج", x.name, NoticeTarget.INVENTORY)
             }
+            Tables.MESSAGES -> {
+                val msg = db.messages.firstOrNull { it.id == c.id && it.status == "sent" } ?: return null
+                val name = msg.customerId?.let { state.customer(it)?.name } ?: "زبون"
+                return ChangeNotice(if (msg.channel == "sms") "رسالة SMS مرسلة" else "رسالة مرسلة", name,
+                    msg.customerId?.let { NoticeTarget.customer(it).key } ?: NoticeTarget.CUSTOMERS)
+            }
             else -> return null
         }
     }

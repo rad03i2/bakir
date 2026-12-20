@@ -63,9 +63,7 @@ public class InteractionTests
         using var h = await Harness.OpenAsync();
         h.Sounds.Played.Clear();
 
-        var refresh = h.Window.GetVisualDescendants().OfType<Button>().First(b => b.Name == "RefreshButton");
-        await Click(h, refresh);
-        Assert.Contains(SoundCue.Tap, h.Sounds.Played);
+        await Press(h, PhysicalKey.F5);
         Assert.Contains(SoundCue.Refresh, h.Sounds.Played);
         await h.SettleAsync(1400); // يبقى المؤشر حداً أدنى ثم تُعلن النتيجة
         Assert.Contains(SoundCue.Synced, h.Sounds.Played);
@@ -78,7 +76,7 @@ public class InteractionTests
 
         // زر يفتح نافذة: صوت الانبثاق وحده بلا صوت نقرة
         h.Sounds.Played.Clear();
-        var newCustomer = h.Window.GetVisualDescendants().OfType<Button>().First(b => b.Command == h.Main.Shell!.NewCustomerCommand);
+        var newCustomer = h.Window.GetVisualDescendants().OfType<Button>().First(b => b.Command == ((Makhzan.Presentation.Pages.DashboardViewModel)h.Main.Shell!.CurrentPage!).NewCustomerCommand);
         await Click(h, newCustomer);
         Assert.IsType<CustomerEditorViewModel>(h.Main.Dialogs.Current);
         Assert.Contains(SoundCue.Open, h.Sounds.Played);

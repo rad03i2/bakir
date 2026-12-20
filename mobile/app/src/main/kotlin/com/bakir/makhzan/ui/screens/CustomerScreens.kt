@@ -213,7 +213,7 @@ private fun CustomerCard(r: CustomerItem, actions: CustomerActions, modifier: Mo
     SurfaceCard(modifier, onClick = { actions.onOpen(r.id) }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ProductAvatar(r.initial, "#0f766e", size = 48.dp)
+                com.bakir.makhzan.ui.components.CustomerAvatar(r.model.category, r.name)
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(r.name, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

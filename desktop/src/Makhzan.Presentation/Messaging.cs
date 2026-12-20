@@ -7,7 +7,7 @@ using Makhzan.Presentation.Services;
 namespace Makhzan.Presentation;
 
 /// <summary>نص جاهز للإرسال مع رقم الزبون ومرجعه (لتسجيل الرسالة بعد الإرسال).</summary>
-public sealed record ComposedMessage(string Kind, string Title, string Text, string Phone, string? CustomerId, string? RefType, string? RefId, decimal? Balance, ReceiptCard? Card = null);
+public sealed record ComposedMessage(string Kind, string Title, string Text, string Phone, string? CustomerId, string? RefType, string? RefId, decimal? Balance, ReceiptCard? Card = null, string Channel = "whatsapp");
 
 /// <summary>يبني نصوص الوصولات والتذكيرات من البيانات وإعدادات المحل، ويسجّل الرسائل المرسلة في الطابور (لتزامن بين الأجهزة).</summary>
 public sealed class Messaging(AppModel app, ILauncher launcher)
@@ -71,7 +71,7 @@ public sealed class Messaging(AppModel app, ILauncher launcher)
         app.Access.CanSendReminders || (kind != OutboundMessage.Reminder && (app.Access.Can(Perm.SalesCreate) || app.Access.Can(Perm.PaymentsCreate)));
 
     /// <summary>يفتح واتساب بالنص ثم يسجّل الرسالة «مُرسلة» في الطابور. يُرجع false إن تعذّر فتح الرابط.</summary>
-    public async Task<bool> SendWhatsAppAsync(ComposedMessage m, string text, OutboundMessage? existing = null)
+    public async Task<bool> SendWhatsAppAsync(ComposedMessage m, string text, OutboundMessage? existing = null, bool record = true)
     {
         var link = Phone.WaLink(m.Phone, text);
         if (link.Length == 0 || !await launcher.OpenUrlAsync(link).ConfigureAwait(true))
@@ -79,10 +79,16 @@ public sealed class Messaging(AppModel app, ILauncher launcher)
             return false;
         }
 
-        if (!CanRecord(m.Kind))
+        if (record)
         {
-            return true;
+            await RecordSentAsync(m, text, existing).ConfigureAwait(true);
         }
+        return true;
+    }
+
+    public async Task RecordSentAsync(ComposedMessage m, string text, OutboundMessage? existing = null)
+    {
+        if (!CanRecord(m.Kind)) return;
 
         var sentAt = DateTimeOffset.UtcNow.ToString("o", CultureInfo.InvariantCulture);
         await app.CommitAsync(db => existing is null
@@ -95,16 +101,15 @@ public sealed class Messaging(AppModel app, ILauncher launcher)
                     {
                         Id = Guid.NewGuid().ToString(), Kind = m.Kind, Mode = "manual", Status = "sent", CustomerId = m.CustomerId,
                         PhoneWa = Phone.Normalize(m.Phone), Body = text, RefType = m.RefType, RefId = m.RefId, SentAt = sentAt, Attempts = 1,
-                        BalanceSnapshot = m.Balance, UpdatedAt = app.Now,
+                        BalanceSnapshot = m.Balance, UpdatedAt = app.Now, Channel = m.Channel,
                     },
                 ],
             }
             : db with
             {
                 Messages = [.. db.Messages.Select(x => x.Id == existing.Id
-                    ? x with { Status = "sent", SentAt = sentAt, Attempts = x.Attempts + 1, Body = text, UpdatedAt = app.Now }
+                    ? x with { Status = "sent", SentAt = sentAt, Attempts = x.Attempts + 1, Body = text, UpdatedAt = app.Now, Channel = m.Channel, BalanceSnapshot = m.Balance }
                     : x)],
             }).ConfigureAwait(true);
-        return true;
     }
 }

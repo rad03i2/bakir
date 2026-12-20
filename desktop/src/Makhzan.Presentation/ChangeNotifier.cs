@@ -157,6 +157,15 @@ public static class ChangeNotifier
                 return x is null ? null : new ChangeNotice(c.Deleted ? "حذف منتج" : c.IsNew ? "منتج جديد" : "تعديل منتج", x.Name, NoticeTarget.InventoryKind);
             }
 
+            case Tables.Messages:
+            {
+                var m = app.Db.Messages.FirstOrDefault(x => x.Id == c.Id);
+                if (m is null || m.Status != "sent") return null;
+                var name = m.CustomerId is { } cid ? app.FindCustomer(cid)?.Name ?? "زبون" : "زبون";
+                return new ChangeNotice(m.Channel == "sms" ? "رسالة SMS مرسلة" : "رسالة مرسلة", name,
+                    m.CustomerId is { } customerId ? NoticeTarget.ForCustomer(customerId).Key : NoticeTarget.CustomersKind);
+            }
+
             default:
                 return null;
         }

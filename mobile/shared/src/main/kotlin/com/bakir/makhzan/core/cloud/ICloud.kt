@@ -23,6 +23,10 @@ data class CloudConfig(val url: String, val key: String) {
 
 /** واجهة الخادم السحابي بأنواع قوية. كل الأخطاء تُرمى [CloudException]. */
 interface ICloud {
+    suspend fun teamMembers(): List<TeamMember> = emptyList()
+    suspend fun teamMessages(peer: String?, before: String? = null): List<TeamMessage> = emptyList()
+    suspend fun sendTeamMessage(id: String, peer: String?, body: String) { error("Messaging unavailable") }
+    suspend fun activityFeed(before: Long? = null): List<ActivityEntry> = emptyList()
     suspend fun me(): MeInfo
     suspend fun registerDevice(deviceId: String, name: String, platform: String, appVersion: String): DeviceInfo
     suspend fun pull(since: String?, limit: Int): PullPage

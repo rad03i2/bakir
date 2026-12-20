@@ -49,6 +49,7 @@ public sealed class CustomerItem(Customer customer, CustomerAccount account, int
     public bool HasPhone => Phone.Length > 0;
     public bool CanWhatsApp => Core.Logic.Phone.Normalize(Model.Phone).Length > 0 || Core.Logic.Phone.Normalize(Model.Phone2).Length > 0;
     public string Initial => Display.Initial(Model.Name);
+    public string CustomerIcon => CustomerIcons.Key(Model.Category, Model.Name);
     public string RankText => Rank > 0 ? "#" + Rank.ToString(CultureInfo.InvariantCulture) : "";
     public bool HasRank => Rank > 0;
     public string BalanceText => Display.Num(Account.Balance);

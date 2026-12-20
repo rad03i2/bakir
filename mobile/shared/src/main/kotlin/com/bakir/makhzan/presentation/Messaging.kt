@@ -28,6 +28,7 @@ data class ComposedMessage(
     val balance: BigDecimal?,
     /** محتوى وصل الصورة المرفق بالرسالة (null = نص فقط). */
     val card: ReceiptCard? = null,
+    val channel: String = "whatsapp",
 )
 
 /** يبني نصوص الوصولات والتذكيرات من البيانات وإعدادات المحل. مطابق لـ Makhzan.Presentation.Messaging. */
@@ -96,13 +97,13 @@ class Messaging(private val appState: () -> AppState, private val newId: () -> S
             db.copy(
                 messages = db.messages + OutboundMessage(
                     id = newId(), kind = m.kind, mode = "manual", status = "sent", customerId = m.customerId, phoneWa = Phone.normalize(m.phone),
-                    body = text, refType = m.refType, refId = m.refId, sentAt = sentAt, attempts = 1, balanceSnapshot = m.balance, updatedAt = now,
+                    body = text, refType = m.refType, refId = m.refId, sentAt = sentAt, attempts = 1, balanceSnapshot = m.balance, updatedAt = now, channel = m.channel,
                 ),
             )
         } else {
             db.copy(
                 messages = db.messages.map {
-                    if (it.id == existing.id) it.copy(status = "sent", sentAt = sentAt, attempts = it.attempts + 1, body = text, updatedAt = now) else it
+                    if (it.id == existing.id) it.copy(status = "sent", sentAt = sentAt, attempts = it.attempts + 1, body = text, updatedAt = now, channel = m.channel, balanceSnapshot = m.balance) else it
                 },
             )
         }

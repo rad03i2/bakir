@@ -13,6 +13,19 @@ namespace Makhzan.App.Controls;
 public sealed class PhIcon : Control
 {
     private static readonly Dictionary<string, Geometry?> Cache = [];
+    private static readonly Dictionary<string, string> CustomerPaths = new()
+    {
+        ["customer-cafe"] = "M4,7 H17 V17 Q17,21 13,21 H8 Q4,21 4,17 Z M17,9 H20 Q23,9 23,12 Q23,15 20,15 H17 M8,3 V5 M13,3 V5",
+        ["customer-gym"] = "M3,9 H6 V15 H3 Z M18,9 H21 V15 H18 Z M6,6 H9 V18 H6 Z M15,6 H18 V18 H15 Z M9,12 H15",
+        ["customer-field"] = "M3,4 H21 V20 H3 Z M12,4 V20 M3,8 H7 V16 H3 M21,8 H17 V16 H21 M12,9 A3,3 0 1,0 12,15 A3,3 0 1,0 12,9",
+        ["customer-pool"] = "M3,7 Q6,4 9,7 T15,7 T21,7 M3,12 Q6,9 9,12 T15,12 T21,12 M3,17 Q6,14 9,17 T15,17 T21,17",
+        ["customer-restaurant"] = "M5,3 V10 M8,3 V10 M11,3 V10 Q11,13 8,13 Q5,13 5,10 M8,13 V21 M18,3 Q14,5 14,11 H18 V21 M18,3 V11",
+        ["customer-hall"] = "M3,20 H21 M4,20 V9 L12,3 L20,9 V20 M9,20 V13 H15 V20 M7,10 H17",
+        ["customer-market"] = "M3,9 L5,4 H19 L21,9 M3,9 V12 Q5,15 8,12 Q12,15 16,12 Q19,15 21,12 V9 M5,14 V21 H19 V14 M9,21 V16 H15 V21",
+        ["customer-car"] = "M4,13 L6,7 H18 L20,13 M3,13 H21 V19 H3 Z M5,19 V21 M19,19 V21 M6,16 H8 M16,16 H18",
+        ["customer-factory"] = "M3,21 V10 L9,13 V9 L15,13 V4 H20 V21 Z M7,17 H9 M12,17 H14 M17,17 H19",
+        ["customer-person"] = "M12,3 A4,4 0 1,0 12,11 A4,4 0 1,0 12,3 M4,21 Q4,14 12,14 Q20,14 20,21 Z",
+    };
 
     public static readonly StyledProperty<string?> KindProperty = AvaloniaProperty.Register<PhIcon, string?>(nameof(Kind));
     public static readonly StyledProperty<double> SizeProperty = AvaloniaProperty.Register<PhIcon, double>(nameof(Size), 20);
@@ -56,6 +69,21 @@ public sealed class PhIcon : Control
         base.Render(context);
         if (Kind is not { Length: > 0 } kind || Foreground is null)
         {
+            return;
+        }
+
+        if (CustomerPaths.TryGetValue(kind, out var customerPath))
+        {
+            if (!Cache.TryGetValue(kind, out var custom))
+            {
+                custom = StreamGeometry.Parse(customerPath);
+                Cache[kind] = custom;
+            }
+            if (custom is null) return;
+            using (context.PushTransform(Matrix.CreateScale(Size / 24.0, Size / 24.0)))
+            {
+                context.DrawGeometry(null, new Pen(Foreground, 1.7), custom);
+            }
             return;
         }
 

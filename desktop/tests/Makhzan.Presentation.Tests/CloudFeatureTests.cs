@@ -504,11 +504,11 @@ public class ShellAndAccountTests
     public async Task Nav_follows_permissions_and_updates_when_they_change()
     {
         var t = await TestApp.CreateAsync();
-        Assert.Equal(["الرئيسية", "المخزن", "الحركات", "المنتجات", "الزبائن", "التريلات", "المستخدمون", "المزيد"], t.Shell.Items.Select(i => i.Title));
-        Assert.Equal("Ctrl+8", t.Shell.Items[^1].Hint);
+        Assert.Equal(["الرئيسية", "المخزن", "الحركات", "المنتجات", "الزبائن", "التريلات", "المستخدمون", "المزيد", "المتابعة", "جدول المنتجات", "الإشعارات", "الرسائل"], t.Shell.Items.Select(i => i.Title));
+        Assert.Equal("Ctrl+8", t.Shell.Items[7].Hint);
 
         var cashier = await TestApp.CreateAsync(me: InMemoryCloud.Supervisor("c@x", "products.view", "sales.view", "sales.create", "customers.view"));
-        Assert.Equal(["الرئيسية", "المخزن", "الحركات", "المنتجات", "الزبائن", "المزيد"], cashier.Shell.Items.Select(i => i.Title));
+        Assert.Equal(["الرئيسية", "المخزن", "الحركات", "المنتجات", "الزبائن", "المزيد", "جدول المنتجات", "الإشعارات", "الرسائل"], cashier.Shell.Items.Select(i => i.Title));
         cashier.Shell.GoTo(PageId.Trucks); // غير متاحة: لا تغيّر الصفحة
         Assert.Equal(PageId.Dashboard, cashier.Shell.Selected!.Id);
 

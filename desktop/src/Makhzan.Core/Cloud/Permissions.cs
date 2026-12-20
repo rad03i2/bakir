@@ -58,6 +58,7 @@ public sealed class Access(MeInfo? me)
 
     public bool CanSell => Can(Perm.SalesCreate);
     public bool CanBuy => Can(Perm.PurchasesCreate);
+    public bool CanFollowUp => CanViewCustomers && CanViewProducts && CanViewPayments;
     public bool CanSendReminders => Can(Perm.RemindersSend) || Can(Perm.RemindersManage);
     /// <summary>«المستخدمون والصلاحيات»: المالك وحده (خادم قديم بلا is_owner: كل مدير).</summary>
     public bool CanManageUsers => IsManager && (Me?.IsOwner ?? true);

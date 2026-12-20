@@ -83,6 +83,10 @@ public enum PageId
     Trucks,
     Users,
     More,
+    FollowUp,
+    InventoryTable,
+    Activity,
+    Chat,
 }
 
 public interface INavigator

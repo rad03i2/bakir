@@ -52,6 +52,7 @@ class Access(val me: MeInfo?) {
     val canViewTransactions get() = can(Perm.SALES_VIEW) || can(Perm.PURCHASES_VIEW) || can(Perm.TRUCKS_VIEW)
     val canSell get() = can(Perm.SALES_CREATE)
     val canBuy get() = can(Perm.PURCHASES_CREATE)
+    val canFollowUp get() = canViewCustomers && canViewProducts && canViewPayments
     val canSendReminders get() = can(Perm.REMINDERS_SEND) || can(Perm.REMINDERS_MANAGE)
     /** «المستخدمون والصلاحيات»: المالك وحده (خادم قديم بلا is_owner: كل مدير). */
     val canManageUsers get() = isManager && (me?.isOwner ?: true)

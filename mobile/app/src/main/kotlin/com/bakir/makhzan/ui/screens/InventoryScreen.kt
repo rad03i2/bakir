@@ -69,6 +69,7 @@ class InventoryActions(
     val onSell: (String) -> Unit,
     val onEdit: (String) -> Unit,
     val onNewProduct: () -> Unit,
+    val onTable: () -> Unit = {},
 )
 
 private val HPad = 18.dp
@@ -87,8 +88,7 @@ fun InventoryScreen(state: AppState, actions: InventoryActions, modifier: Modifi
             ScreenHeader(
                 "المخزن", "${Display.num(BigDecimal(counts.all))} منتج" + if (finance) " · قيمة المخزون ${Display.num(t.stockValue)} ${state.currency}" else "",
                 Modifier.statusBarsPadding(),
-            ) {
-            }
+            ) { RoundIconButton(Ph.Stack, "جدول المنتجات", actions.onTable) }
         }
         if (state.report.rows.isEmpty()) {
             item {
