@@ -110,7 +110,7 @@ public sealed partial class BookingsViewModel : PageViewModel
     [RelayCommand] private void AllDays() { SelectedDay = null; Refresh(); }
     [RelayCommand] private void SelectDay(BookingDay? day) { if (day?.Date is { } d) SelectedDay = d == SelectedDay ? null : d; }
     [RelayCommand] private void OpenRow(BookingRow? row) { if (row is not null) Open(row.Model.Id); }
-    public void Open(string id) { _focusId = id; IsEditing = false; Refresh(); if (Detail is null) _notify.Show("سيظهر الحجز عند اكتمال المزامنة"); }
+    public void Open(string id) { _focusId = id; IsEditing = false; Detail = null; Refresh(); if (Detail is null) _notify.Show("سيظهر الحجز عند اكتمال المزامنة"); }
     [RelayCommand] private void Back() { _focusId = null; IsEditing = false; Detail = null; Error = ""; Refresh(); }
     protected override void Refresh()
     {
