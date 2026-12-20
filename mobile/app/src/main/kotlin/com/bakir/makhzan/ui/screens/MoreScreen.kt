@@ -62,6 +62,7 @@ class MoreActions(
     val onAutostartSettings: () -> Unit = {},
     /** هل التطبيق مستثنى من توفير البطارية (شرط وصول الإشعارات والشاشة مغلقة)؟ */
     val batteryExempt: Boolean = true,
+    val onSaleMode: (Boolean) -> Unit = {},
 )
 
 private val HPad = 18.dp
@@ -87,6 +88,7 @@ fun MoreScreen(
     val me = state.me
     val acc = state.access
     var backgroundExpanded by remember { mutableStateOf(false) }
+    var additionalExpanded by remember { mutableStateOf(false) }
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { ScreenHeader("المزيد", state.shopName, Modifier.statusBarsPadding()) }
 
@@ -121,6 +123,18 @@ fun MoreScreen(
             }
         }
 
+        item {
+            SurfaceCard(Modifier.padding(horizontal=HPad)) {
+                NavRow("إعدادات إضافية",Ph.GearSix) { additionalExpanded=!additionalExpanded }
+                if(additionalExpanded) Column(Modifier.padding(16.dp)) {
+                    Text("طريقة البيع",style=MaterialTheme.typography.titleSmall,color=c.ink)
+                    androidx.compose.material3.RadioButton(selected=!state.db.settings.sellFromTrailers,onClick={actions.onSaleMode(false)})
+                    Text("من المنتجات",color=c.ink)
+                    androidx.compose.material3.RadioButton(selected=state.db.settings.sellFromTrailers,onClick={actions.onSaleMode(true)})
+                    Text("من التريلات",color=c.ink)
+                }
+            }
+        }
         // الإشعارات والعمل في الخلفية
         item {
             SurfaceCard(Modifier.padding(horizontal = HPad)) {

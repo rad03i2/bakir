@@ -475,7 +475,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                             onOpenUsers = { pages.add(Page.Users); if (!usersUi.loaded) vm.loadUsers() },
                             onOpenReminders = { pages.add(Page.FollowUp) },
                             onBackgroundSettings = { Launch.backgroundSettings(context) },
-                            onAutostartSettings = { Launch.autostartSettings(context) }, batteryExempt = batteryExempt,
+                            onAutostartSettings = { Launch.autostartSettings(context) }, batteryExempt = batteryExempt, onSaleMode = vm::setSaleMode,
                         ),
                         listState = moreList,
                     )
@@ -567,7 +567,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             suggestions = if (o.editing == null) ProductCatalog.available(state.db.products) else emptyList(),
         )
         is Overlay.TransactionEditor -> {
-            val truck = o.truckId?.let { state.truck(it) }
+            val truck = o.truckId?.takeIf { o.type == TransactionType.Buy }?.let { state.truck(it) }
             TransactionSheet(
                 title = if (truck != null) (if (o.editing == null) "إضافة منتج للتريلة" else "تعديل منتج") else if (o.editing == null) "تسجيل بيع" else "تعديل حركة",
                 state = state, editing = o.editing, strictSale = o.editing == null && o.type == TransactionType.Sell,
@@ -577,6 +577,9 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         if (receipt && tx.customerId != null) overlay = Overlay.Message(vm.saleReceipt(tx))
                     }
                 },
+                onSaveMany = { forms, receipt -> vm.saveSalesBatch(forms) { saved ->
+                    if(receipt) saved.firstOrNull()?.customerId?.let { cid -> current.customer(cid)?.let { c -> overlay=Overlay.Message(vm.statement(c)) } }
+                } },
                 onDismiss = { if (overlay is Overlay.TransactionEditor) overlay = null },
                 onDelete = o.editing?.let { tx -> { askDeleteTransaction(tx) } },
             )

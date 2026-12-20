@@ -45,6 +45,12 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                    <StackPanel IsVisible="{Binding TrailerMode}" Spacing="4" Margin="0,8,0,0">
+                        <TextBlock Classes="label" Text="التريلة"/>
+                        <ComboBox Classes="field" ItemsSource="{Binding TrailerChoices}" SelectedItem="{Binding SelectedTrailer}" PlaceholderText="اختر التريلة">
+                            <ComboBox.ItemTemplate><DataTemplate x:DataType="ed:TrailerChoice"><TextBlock Text="{Binding Name}" IsEnabled="{Binding Available}"/></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
                     <TextBlock Classes="error" Text="{Binding ProductError}" IsVisible="{Binding ProductError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     <TextBlock Classes="caption" Text="{Binding AvailableText}" Margin="4,6,0,0" Classes.warn="{Binding IsOverdraw}"
                                IsVisible="{Binding AvailableText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -63,6 +69,30 @@
                     </StackPanel>
                 </Grid>
 
+                <StackPanel IsVisible="{Binding StrictSale}" Spacing="8">
+                    <ItemsControl ItemsSource="{Binding AdditionalLines}">
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="ed:AdditionalSaleLine">
+                            <Border Classes="tile" Padding="12" Margin="0,0,0,8">
+                                <StackPanel Spacing="8">
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                        <ComboBox ItemsSource="{Binding Products}" SelectedItem="{Binding Product}" PlaceholderText="اختر المنتج">
+                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="m:Product"><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <ComboBox Grid.Column="1" IsVisible="{Binding TrailerMode}" ItemsSource="{Binding Trailers}" SelectedItem="{Binding Trailer}" PlaceholderText="اختر التريلة">
+                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="ed:TrailerChoice"><TextBlock Text="{Binding Name}" IsEnabled="{Binding Available}"/></DataTemplate></ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                        <TextBox Classes="field" Text="{Binding Quantity}" Watermark="الكمية"/>
+                                        <TextBox Grid.Column="1" Classes="field" Text="{Binding Price}" Watermark="سعر الوحدة"/>
+                                    </Grid>
+                                    <Button Classes="mk tonal" Content="إزالة المنتج" Command="{Binding RemoveCommand}"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="mk tonal" Content="+ إضافة منتج آخر" Command="{Binding AddLineCommand}"/>
+                </StackPanel>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="14" IsVisible="{Binding ShowDateParty}">
                     <StackPanel>
                         <TextBlock Classes="label" Text="التاريخ"/>

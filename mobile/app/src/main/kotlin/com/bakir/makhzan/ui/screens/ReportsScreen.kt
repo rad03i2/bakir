@@ -31,7 +31,7 @@ fun ReportsScreen(state: AppState, back: () -> Unit) {
     val previous = remember(state.db,start,end) { PeriodReports.compute(state.db,start.minusDays(days),start.minusDays(1)) }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { ScreenHeader("التقارير", Display.date(start) + " — " + Display.date(end), Modifier.statusBarsPadding(), onBack = back) }
-        if (!state.access.canSeeFinance) return@LazyColumn
+        if (!state.access.canSeeFinance || !state.access.canViewReports) return@LazyColumn
         item { Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal=18.dp), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             listOf("آخر 7 أيام","هذا الشهر","الشهر السابق","هذا العام").forEachIndexed { i,label -> FilterPill(label,period==i,{period=i}) }
         } }

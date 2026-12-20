@@ -390,7 +390,7 @@
           qty: t.qty, price: t.price, sold: 0, allocs: []
         });
       } else if (t.type === 'sell') {
-        slot(t.productId).sales.push({ id: t.id, date: t.date, qty: t.qty, price: t.price });
+        slot(t.productId).sales.push({ id: t.id, date: t.date, qty: t.qty, price: t.price, truckId: t.truckId || null });
       }
     });
     function cmp(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
@@ -398,18 +398,16 @@
       var s = by[pid];
       s.lots.sort(function (a, b) { return cmp(a.k1, b.k1) || cmp(a.k2, b.k2) || cmp(a.k3, b.k3) || cmp(a.id, b.id); });
       s.sales.sort(function (a, b) { return cmp(a.date, b.date) || cmp(a.id, b.id); });
-      var li = 0;
-      s.sales.forEach(function (sale) {
+      s.sales.filter(function(x){return !!x.truckId;}).concat(s.sales.filter(function(x){return !x.truckId;})).forEach(function (sale) {
         var rem = sale.qty;
-        while (rem > 0 && li < s.lots.length) {
-          var lot = s.lots[li];
+        s.lots.forEach(function(lot){
+          if (rem <= 0 || (sale.truckId && lot.truckId !== sale.truckId)) return;
           var avail = lot.qty - lot.sold;
-          if (avail <= 0) { li++; continue; }
-          var take = Math.min(rem, avail);
-          lot.allocs.push({ date: sale.date, qty: take, price: sale.price });
+          if (avail <= 0) return;
+          var take = Math.min(rem,avail);
+          lot.allocs.push({date:sale.date,qty:take,price:sale.price});
           lot.sold += take; rem -= take;
-          if (lot.qty - lot.sold <= 0) li++;
-        }
+        });
       });
     });
     var reports = [];

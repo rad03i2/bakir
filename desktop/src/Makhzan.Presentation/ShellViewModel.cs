@@ -170,7 +170,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         PageId.Transactions => _app.Access.CanViewTransactions && _app.Access.CanViewProducts,
         PageId.Customers => _app.Access.CanViewCustomers,
         PageId.FollowUp => _app.Access.CanFollowUp,
-        PageId.Reports => _app.Access.CanSeeFinance,
+        PageId.Reports => _app.Access.CanSeeFinance && _app.Access.CanViewReports,
         PageId.Trucks => _app.Access.CanViewTrucks,
         PageId.Users => _app.Access.CanManageUsers,
         _ => true,

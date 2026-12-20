@@ -260,7 +260,7 @@ class SupabaseCloud(
             timezone = s.str("timezone"),
             reminders = ReminderSettings(
                 rem.bool("enabled"), rem.bool("auto_send"), rem.dec("min_balance"), rem.dec("min_days").toInt(),
-                rem.dec("repeat_every_days").toInt(), rem.dec("hour_local").toInt(), rem.str("template"),
+                rem.dec("repeat_every_days").toInt(), rem.dec("hour_local").toInt(), rem.str("template"), rem.str("statement_template"), rem.str("days_template"),
             ),
             receipt = ReceiptSettings(rec.str("footer"), rec.bool("show_balance")),
             serverMs = r.getValue("server_ms").jsonPrimitive.long,
@@ -379,7 +379,7 @@ class SupabaseCloud(
                     buildJsonObject {
                         put("enabled", r.enabled); put("auto_send", r.autoSend)
                         put("min_balance", JsonPrimitive(r.minBalance)); put("min_days", r.minDays)
-                        put("repeat_every_days", r.repeatEveryDays); put("hour_local", r.hourLocal); put("template", r.template)
+                        put("repeat_every_days", r.repeatEveryDays); put("hour_local", r.hourLocal); put("template", r.template); put("statement_template",r.statementTemplate); put("days_template",r.daysTemplate)
                     },
                 )
             }

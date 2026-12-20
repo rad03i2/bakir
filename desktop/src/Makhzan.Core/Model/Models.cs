@@ -35,6 +35,7 @@ public static class Money
 public sealed record Settings
 {
     public string ShopName { get; init; } = "المخزن";
+    public bool SellFromTrailers { get; init; }
     public long UpdatedAt { get; init; }
 }
 

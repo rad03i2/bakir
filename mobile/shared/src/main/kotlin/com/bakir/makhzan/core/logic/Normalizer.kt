@@ -17,6 +17,7 @@ object Normalizer {
         val settings = Settings(
             shopName = raw.settings.shopName.ifBlank { "المخزن" },
             updatedAt = raw.settings.updatedAt,
+            sellFromTrailers = raw.settings.sellFromTrailers,
         )
         val products = raw.products.filter { it.id.isNotBlank() }.map {
             it.copy(

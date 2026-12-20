@@ -57,6 +57,7 @@ object Money {
 data class Settings(
     val shopName: String = "المخزن",
     @Serializable(with = LenientLongSerializer::class) val updatedAt: Long = 0,
+    val sellFromTrailers: Boolean = false,
 )
 
 /** منتج. الحذف "ناعم" ([deleted]) كي ينتشر الحذف عند الدمج. */

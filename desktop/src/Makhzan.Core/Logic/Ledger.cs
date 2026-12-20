@@ -74,4 +74,17 @@ public static class Ledger
 
         return null;
     }
+
+    public static decimal TrailerAvailable(Database db, string truckId, string productId, string? excludeId = null) =>
+        TrailerReports.For(db with { Transactions = db.Transactions.Where(t=>t.Id!=excludeId).ToArray() },truckId,DateOnly.FromDateTime(DateTime.Today))?.Lines.FirstOrDefault(l=>l.ProductId==productId)?.AvailableQty ?? 0;
+    public static bool TrailerReservationValid(Database db, Transaction candidate)
+    {
+        var list=db.Transactions.Where(t=>!t.Deleted && t.Id!=candidate.Id).Concat(candidate.Deleted?Array.Empty<Transaction>():new[]{candidate}).ToArray();
+        var old=db.Transactions.FirstOrDefault(t=>t.Id==candidate.Id);
+        var keys=new[]{(candidate.TruckId,candidate.ProductId),(old?.TruckId,old?.ProductId)}.Where(k=>k.Item1!=null&&k.Item2!=null).Distinct();
+        return keys.All(k => {
+            var rows=list.Where(t=>t.TruckId==k.Item1&&t.ProductId==k.Item2).ToArray();
+            return rows.Where(t=>t.Type==TransactionType.Sell).Sum(t=>t.Qty)<=rows.Where(t=>t.Type==TransactionType.Buy).Sum(t=>t.Qty);
+        });
+    }
 }

@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -232,6 +233,7 @@ fun TransactionSheet(
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
     strictSale: Boolean = false,
+    onSaveMany: ((List<TransactionForm>, Boolean) -> TransactionFormResult)? = null,
 ) {
     val c = Mk.c
     var form by remember { mutableStateOf(initial) }
@@ -239,12 +241,15 @@ fun TransactionSheet(
     var debtMode by remember { mutableStateOf<Boolean?>(null) }
     var saleError by remember { mutableStateOf<String?>(null) }
     var paidTouched by remember { mutableStateOf(initial.paid.isNotBlank()) }
+    val extras = remember { androidx.compose.runtime.mutableStateListOf<TransactionForm>() }
+    val batchTotal = TransactionFormLogic.total(form) + extras.fold(java.math.BigDecimal.ZERO){sum,line -> sum + TransactionFormLogic.total(line)}
 
     val truck = form.truckId?.let { state.truck(it) }
     val product = form.productId?.let { state.product(it) }
     val available = TransactionFormLogic.available(state.db, form, editing?.id)
     val overdraw = TransactionFormLogic.isOverdraw(state.db, form, editing?.id)
     val isBuy = form.type == TransactionType.Buy
+    val trailerMode = !isBuy && ((editing==null && state.db.settings.sellFromTrailers) || editing?.truckId!=null)
     val accent = if (isBuy) c.purchase else c.sale
     val showPrice = TransactionFormLogic.showPrice(state, form)
     val showCustomer = strictSale || TransactionFormLogic.showCustomer(state, form)
@@ -260,14 +265,15 @@ fun TransactionSheet(
         if (strictSale && (form.customerId == null || state.customer(form.customerId!!) == null)) { saleError = "اختر الزبون المسجّل"; return }
         if (strictSale && debtMode == null) { saleError = "حدد البيع نقدي أو دين"; return }
         val actual = if (strictSale) form.copy(paid = if (debtMode == true) "0" else "") else form
-        val r = onSave(actual, receipt)
+        val batch = listOf(actual) + extras.map { it.copy(customerId=actual.customerId,date=actual.date,paid=actual.paid,note=actual.note) }
+        val r = if(batch.size>1 && onSaveMany!=null) onSaveMany(batch,receipt) else onSave(actual, receipt)
         if (r.ok) onDismiss() else errors = r.errors
     }
 
     EditorSheet(
         title,
         when {
-            truck != null -> "منتج من تريلة ${truck.truckNo.ifEmpty { Display.date(truck.arrivedOn) }} — يدخل المخزن تلقائياً"
+            truck != null && isBuy -> "منتج من تريلة ${truck.truckNo.ifEmpty { Display.date(truck.arrivedOn) }} — يدخل المخزن تلقائياً"
             isBuy -> "تسجيل شراء بضاعة جديدة"
             else -> "تسجيل عملية بيع"
         },
@@ -338,8 +344,24 @@ fun TransactionSheet(
                     DropdownMenuItem(
                         text = { Text(p.name) },
                         leadingIcon = { ProductAvatar(Display.initial(p.name), p.color, size = 32.dp, icon = ProductCatalog.iconKey(p.name)) },
-                        onClick = { form = repriced(form.copy(productId = p.id)); errors = errors.copy(product = null); menu = false },
+                        onClick = { form = repriced(form.copy(productId = p.id, truckId = if(trailerMode) null else form.truckId)); errors = errors.copy(product = null); menu = false },
                     )
+                }
+            }
+        }
+        if (trailerMode) {
+            var truckMenu by remember { mutableStateOf(false) }
+            val reports = remember(state.db,form.productId,editing?.id) {
+                com.bakir.makhzan.core.logic.TrailerReports.compute(state.db.copy(transactions=state.db.transactions.filter { it.id != editing?.id }),state.today)
+            }
+            Box {
+                OutlinedButton({truckMenu=true},Modifier.fillMaxWidth()) { Text(truck?.let { it.truckNo.ifBlank { Display.date(it.arrivedOn) } } ?: "اختر التريلة") }
+                DropdownMenu(truckMenu,{truckMenu=false}) {
+                    state.db.trucks.filter{!it.deleted}.forEach { t ->
+                        val available=reports.firstOrNull{it.truckId==t.id}?.lines?.firstOrNull{it.productId==form.productId}?.availableQty ?: java.math.BigDecimal.ZERO
+                        DropdownMenuItem(text={ Text(t.truckNo.ifBlank{Display.date(t.arrivedOn)}+" — "+Display.num(available)) },
+                            onClick={form=form.copy(truckId=t.id);truckMenu=false;errors=errors.copy(product=null,qty=null)},enabled=available.signum()>0)
+                    }
                 }
             }
         }
@@ -352,6 +374,16 @@ fun TransactionSheet(
             }
         }
 
+        if(strictSale && onSaveMany!=null) {
+            extras.forEachIndexed { index,line ->
+                androidx.compose.runtime.key(index) {
+                    ExtraSaleRow(state,line,trailerMode,
+                        onChange={extras[index]=it},
+                        onRemove={extras.removeAt(index)})
+                }
+            }
+            TextButton({ extras.add(TransactionForm(type=TransactionType.Sell,date=form.date)) },Modifier.fillMaxWidth()) { Text("+ إضافة منتج آخر") }
+        }
         // الإجمالي
         if (showPrice) {
             val totalBg = if (overdraw) c.negSoft else if (isBuy) c.purchaseSoft else c.saleSoft
@@ -364,7 +396,7 @@ fun TransactionSheet(
                     Text("الإجمالي", style = MaterialTheme.typography.labelMedium, color = totalFg.copy(alpha = 0.8f))
                     if (overdraw) Text("أكبر من المتوفر", style = MaterialTheme.typography.labelSmall, color = c.neg)
                 }
-                NumText(Display.num(TransactionFormLogic.total(form)), color = totalFg, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
+                NumText(Display.num(batchTotal), color = totalFg, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.width(6.dp))
                 Text(state.currency, color = totalFg.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
             }
@@ -402,12 +434,12 @@ fun TransactionSheet(
                         contentAlignment = Alignment.Center) { Text(label, fontWeight = FontWeight.Bold, color = if (selected) c.brand else c.ink) }
                 }
             }
-            Text("الدين المضاف: ${Display.num(if (debtMode == true) TransactionFormLogic.total(form) else java.math.BigDecimal.ZERO)} ${state.currency}", color = c.inkSoft)
+            Text("الدين المضاف: ${Display.num(if (debtMode == true) batchTotal else java.math.BigDecimal.ZERO)} ${state.currency}", color = c.inkSoft)
             Text("التاريخ التلقائي: ${Display.date(form.date)}", color = c.inkSoft, style = MaterialTheme.typography.bodySmall)
             saleError?.let { Text(it, color = c.neg, style = MaterialTheme.typography.bodySmall) }
             warning?.let { Text(it, color = c.neg, style = MaterialTheme.typography.bodySmall) }
         }
-        if (truck == null && !strictSale) {
+        if ((!isBuy || truck == null) && !strictSale) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 DateField(form.date, { form = form.copy(date = it) }, "التاريخ", Modifier.weight(1f))
                 if (!customerPicked) MkField(form.party, { form = form.copy(party = it) }, TransactionFormLogic.partyLabel(form.type), Modifier.weight(1f), leading = Ph.User)
@@ -419,6 +451,37 @@ fun TransactionSheet(
             Spacer(Modifier.height(4.dp))
             DangerLink("حذف هذه الحركة", onDelete)
         }
+    }
+}
+
+@Composable
+private fun ExtraSaleRow(state:AppState,line:TransactionForm,trailerMode:Boolean,onChange:(TransactionForm)->Unit,onRemove:()->Unit) {
+    val c=Mk.c
+    var productsOpen by remember { mutableStateOf(false) }
+    var trucksOpen by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.surfaceAlt).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.weight(1f)) {
+                OutlinedButton({productsOpen=true},Modifier.fillMaxWidth()) { Text(line.productId?.let{state.product(it)?.name} ?: "اختر المنتج") }
+                DropdownMenu(productsOpen,{productsOpen=false}) {
+                    state.activeProducts.forEach { p->DropdownMenuItem(text={Text(p.name)},onClick={onChange(line.copy(productId=p.id,price=TransactionFormLogic.defaultPrice(state,p,TransactionType.Sell),truckId=null));productsOpen=false}) }
+                }
+            }
+            if(trailerMode) Box(Modifier.weight(1f)) {
+                OutlinedButton({trucksOpen=true},Modifier.fillMaxWidth()) { Text(line.truckId?.let{state.truck(it)?.truckNo} ?: "اختر التريلة") }
+                DropdownMenu(trucksOpen,{trucksOpen=false}) {
+                    state.db.trucks.filter{!it.deleted}.forEach { t->
+                        val qty=state.trailerReports.firstOrNull{it.truckId==t.id}?.lines?.firstOrNull{it.productId==line.productId}?.availableQty ?: java.math.BigDecimal.ZERO
+                        DropdownMenuItem(text={Text(t.truckNo.ifBlank{Display.date(t.arrivedOn)}+" — "+Display.num(qty))},enabled=qty.signum()>0,onClick={onChange(line.copy(truckId=t.id));trucksOpen=false})
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            MkField(line.qty,{onChange(line.copy(qty=it))},"الكمية",Modifier.weight(1f),keyboard=DecimalKeyboard,numeric=true)
+            MkField(line.price,{onChange(line.copy(price=it))},"سعر الوحدة",Modifier.weight(1f),keyboard=DecimalKeyboard,numeric=true)
+        }
+        TextButton(onRemove) { Text("إزالة المنتج",color=c.neg) }
     }
 }
 

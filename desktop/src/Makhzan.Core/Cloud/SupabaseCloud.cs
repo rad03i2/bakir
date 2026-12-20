@@ -304,7 +304,7 @@ public sealed class SupabaseCloud(HttpClient http, CloudConfig config, ISessionS
             Timezone = Str(s, "timezone"),
             Reminders = new ReminderSettings(
                 rem.GetProperty("enabled").GetBoolean(), rem.GetProperty("auto_send").GetBoolean(), Dec(rem, "min_balance"),
-                (int)Dec(rem, "min_days"), (int)Dec(rem, "repeat_every_days"), (int)Dec(rem, "hour_local"), Str(rem, "template")),
+                (int)Dec(rem, "min_days"), (int)Dec(rem, "repeat_every_days"), (int)Dec(rem, "hour_local"), Str(rem, "template"), Str(rem,"statement_template"), Str(rem,"days_template")),
             Receipt = new ReceiptSettings(Str(rec, "footer"), rec.GetProperty("show_balance").GetBoolean()),
             ServerMs = r.GetProperty("server_ms").GetInt64(),
             MinClientVersion = r.GetProperty("config").TryGetProperty("min_client_version", out var mv) ? mv.GetString() ?? "0.0.0" : "0.0.0",
@@ -451,6 +451,8 @@ public sealed class SupabaseCloud(HttpClient http, CloudConfig config, ISessionS
                 ["repeat_every_days"] = r.RepeatEveryDays,
                 ["hour_local"] = r.HourLocal,
                 ["template"] = r.Template,
+                ["statement_template"] = r.StatementTemplate,
+                ["days_template"] = r.DaysTemplate,
             };
         }
 

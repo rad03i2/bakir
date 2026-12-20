@@ -39,7 +39,7 @@ public sealed partial class ReportsViewModel : PageViewModel
     partial void OnSelectedPeriodChanged(int value) => Refresh();
     protected override void Refresh()
     {
-        if (!App.Access.CanSeeFinance) return;
+        if (!App.Access.CanSeeFinance || !App.Access.CanViewReports) return;
         var today = App.Clock.Today;
         var month = new DateOnly(today.Year,today.Month,1);
         var start = SelectedPeriod switch { 0 => today.AddDays(-6), 2 => month.AddMonths(-1), 3 => new DateOnly(today.Year,1,1), _ => month };

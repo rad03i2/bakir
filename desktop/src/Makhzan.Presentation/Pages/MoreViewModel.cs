@@ -41,6 +41,12 @@ public sealed partial class MoreViewModel : PageViewModel
         Refresh();
     }
 
+    public bool SellFromTrailers
+    {
+        get => _app.Db.Settings.SellFromTrailers;
+        set { if(value!=SellFromTrailers) _ = _app.CommitAsync(db=>db with { Settings=db.Settings with { SellFromTrailers=value } }); }
+    }
+
     public bool ShowStartup => _startup?.IsSupported == true;
 
     /// <summary>أصوات التطبيق (نقرات ونجاح وإضافة وإشعارات): تُحفظ بين التشغيلات. تُخفى إن لم يتوفر مشغّل صوت.</summary>
@@ -80,6 +86,7 @@ public sealed partial class MoreViewModel : PageViewModel
         AccountName = me?.FullName is { Length: > 0 } n ? n : "المستخدم";
         AccountSub = me is null ? "" : $"{(me.IsManager ? "مدير" : "مشرف")} · {Display.Login(me.Email)}";
         ShopName = _app.ShopName;
+        OnPropertyChanged(nameof(SellFromTrailers));
         OnPropertyChanged(nameof(DeviceCode));
         OnPropertyChanged(nameof(RejectionCount));
     }

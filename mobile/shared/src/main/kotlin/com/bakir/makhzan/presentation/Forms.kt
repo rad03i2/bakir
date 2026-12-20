@@ -135,7 +135,7 @@ object TransactionFormLogic {
 
     /** عرض خانة الزبون/المدفوع: بيع لزبون مسجَّل ولمن يرى الزبائن. */
     fun showCustomer(state: AppState, form: TransactionForm): Boolean =
-        form.type == TransactionType.Sell && form.truckId == null && state.access.canViewCustomers && state.activeCustomers.isNotEmpty()
+        form.type == TransactionType.Sell && state.access.canViewCustomers && state.activeCustomers.isNotEmpty()
 
     fun customerChoices(state: AppState): List<CustomerChoice> =
         listOf(CustomerChoice(null, "زبون نقدي (بلا حساب)")) + state.activeCustomers.sortedBy { it.name.lowercase() }.map { CustomerChoice(it.id, it.name) }
@@ -150,7 +150,7 @@ object TransactionFormLogic {
     }
 
     fun available(db: Database, form: TransactionForm, editingId: String?): BigDecimal? =
-        form.productId?.let { Ledger.availableFor(db, it, editingId) }
+        form.productId?.let { pid -> if(form.type==TransactionType.Sell && form.truckId!=null) Ledger.trailerAvailable(db,form.truckId,pid,editingId) else Ledger.availableFor(db,pid,editingId) }
 
     fun isOverdraw(db: Database, form: TransactionForm, editingId: String?): Boolean {
         val av = available(db, form, editingId) ?: return false
@@ -173,7 +173,13 @@ object TransactionFormLogic {
 
         val total = Numbers.r2(qty * price)
         val truck = form.truckId?.let { state.truck(it) }
-        val customerId = if (form.type == TransactionType.Sell && truck == null) form.customerId else null
+        val customerId = if (form.type == TransactionType.Sell) form.customerId else null
+        val buyTruck = if(form.type==TransactionType.Buy) truck else null
+        if(form.type==TransactionType.Sell && (form.truckId!=null || (editing==null && db.settings.sellFromTrailers))) {
+            if(truck==null) return TransactionFormResult(errors=TransactionFormErrors(product="اختر التريلة"))
+            val available=Ledger.trailerAvailable(db,truck.id,product.id,editing?.id)
+            if(qty>available) return TransactionFormResult(errors=TransactionFormErrors(qty="متوفر التريلة: ${Display.num(available)} فقط"))
+        }
         var paidAmount: BigDecimal? = null
         if (customerId != null && form.paid.isNotBlank()) {
             val paid = Numbers.parse(form.paid)
@@ -185,11 +191,12 @@ object TransactionFormLogic {
         val receipt = editing?.receiptNo?.takeIf { it.isNotEmpty() } ?: if (form.type == TransactionType.Sell) newReceiptNo() else ""
         val tx = Transaction(
             id = editing?.id ?: newId(), type = form.type, productId = product.id, qty = qty, price = price,
-            date = truck?.purchaseDate ?: form.date,
-            party = if (truck != null) truck.supplier else customerName ?: form.party.trim(),
+            date = buyTruck?.purchaseDate ?: form.date,
+            party = if (buyTruck != null) buyTruck.supplier else customerName ?: form.party.trim(),
             note = form.note.trim(), customerId = customerId, paidAmount = paidAmount,
-            truckId = truck?.id ?: editing?.truckId, receiptNo = receipt, deviceId = editing?.deviceId, updatedAt = now,
+            truckId = if(form.type==TransactionType.Sell) truck?.id else truck?.id ?: editing?.truckId, receiptNo = receipt, deviceId = editing?.deviceId, updatedAt = now,
         )
+        if(!Ledger.trailerReservationValid(db,tx)) return TransactionFormResult(errors=TransactionFormErrors(qty="التعديل يتجاوز كمية التريلة المخصصة للبيع"))
         Ledger.productGoingNegative(db, tx, editing?.productId)?.let { pid ->
             val name = state.product(pid)?.name
             val av = Ledger.availableFor(db, pid, editing?.id)
@@ -217,6 +224,7 @@ data class DeleteCheck(val blockedReason: String? = null) {
 object DeleteRules {
     fun checkTransaction(state: AppState, tx: Transaction): DeleteCheck {
         val gone = tx.copy(deleted = true)
+        if(!Ledger.trailerReservationValid(state.db,gone)) return DeleteCheck("لا يمكن حذف شراء مرتبط بمبيعات من التريلة")
         val pid = com.bakir.makhzan.core.logic.Ledger.productGoingNegative(state.db, gone) ?: return DeleteCheck()
         val name = state.product(pid)?.name ?: "؟"
         return DeleteCheck("لا يمكن حذف هذه الحركة: سيصبح متوفر «$name» سالباً. احذف حركات البيع أولاً.")
