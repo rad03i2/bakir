@@ -143,6 +143,7 @@ class MakhzanViewModel(private val application: Application) {
     private val transport = UrlConnectionTransport()
     private val sessions = KeystoreSessionStore(dir)
     private val cloud = SupabaseCloud(transport, CloudConfig.PRODUCTION, sessions)
+    private val teamOutbox = TeamOutbox(application)
     private val syncStore = FileSyncStateStore(dir)
     val updates = UpdateController(AndroidUpdateService(application, transport))
 
@@ -165,6 +166,28 @@ class MakhzanViewModel(private val application: Application) {
     val deviceCode: String get() = model?.syncState?.deviceCode?.ifEmpty { null } ?: "-"
 
     init {
+        syncScope.launch {
+            while (true) {
+                val uid = model?.me?.userId
+                if (uid != null && _session.value == Session.SignedIn) {
+                    teamOutbox.flush(uid, cloud) { model?.me?.userId == uid && _session.value == Session.SignedIn }
+                    try {
+                        val inbox = cloud.teamInbox(teamOutbox.cursor(uid))
+                        if (model?.me?.userId == uid && _session.value == Session.SignedIn) {
+                            teamOutbox.cursor(uid,inbox.cursor)
+                            for (msg in inbox.items) {
+                                val target = com.bakir.makhzan.presentation.NoticeTarget("chat", if (msg.group) "" else msg.sender).key
+                                val detail = if (msg.group) "محادثة الفريق" else "رسالة خاصة"
+                                AndroidNotifier.change(application, "رسالة من ${msg.name}", detail, target)
+                                if (AppForeground.visible) notify("رسالة من ${msg.name}", cue = SoundCue.Notify)
+                            }
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: Exception) { /* poll again silently */ }
+                }
+                kotlinx.coroutines.delay(5000)
+            }
+        }
         scope.launch(Dispatchers.IO) {
             try {
                 // نفس المسار والصيغة في الإصدارات السابقة (files/data.json): التحديث فوقها يحفظ البيانات.
@@ -517,13 +540,26 @@ class MakhzanViewModel(private val application: Application) {
     fun recordSent(m: ComposedMessage, text: String, existing: OutboundMessage?) {
         val model = model ?: return
         if (!messaging.canRecord(m.kind)) return
-        commit { messaging.recordSent(it, m, text, existing, model.now()) }
+        commitThen({ messaging.recordSent(it, m, text, existing, model.now()) }) { notify("تم تسجيل الإرسال") }
     }
 
     fun skipReminder(messageId: String) {
         val m = model ?: return
         commit { Reminders.skip(it, messageId, m.now()) }
     }
+
+    suspend fun teamMembers() = withContext(Dispatchers.IO) { cloud.teamMembers() }
+    suspend fun teamMessages(peer: String?, before: String? = null) = withContext(Dispatchers.IO) {
+        val remote = cloud.teamMessages(peer, before)
+        if (before != null) remote else (remote + teamPending(peer)).distinctBy { it.id }.sortedBy { it.cursor }
+    }
+    fun teamPending(peer: String?) = model?.me?.userId?.let { teamOutbox.pending(it, peer) }.orEmpty()
+    suspend fun sendTeamMessage(id: String, peer: String?, body: String) = withContext(Dispatchers.IO) {
+        val uid = model?.me?.userId ?: error("سجّل الدخول أولاً")
+        teamOutbox.queue(uid,id,peer,body)
+        teamOutbox.flush(uid,cloud) { model?.me?.userId == uid && _session.value == Session.SignedIn }
+    }
+    suspend fun activityFeed(before: Long? = null) = withContext(Dispatchers.IO) { cloud.activityFeed(before) }
 
     fun generateReminders() {
         scope.launch(Dispatchers.IO) {
@@ -532,7 +568,7 @@ class MakhzanViewModel(private val application: Application) {
                 coordinator?.syncNow()
                 notify(if (n == 0) "لا تذكيرات جديدة الآن" else "أُنشئ ${Display.num(java.math.BigDecimal(n))} تذكير جديد")
             } catch (e: CloudException) {
-                notify(e.userMessage, isError = true)
+                notify(e.userMessage, isError = true, cue = if (e.kind == CloudErrorKind.Network) SoundCue.Warning else null)
             }
         }
     }
@@ -544,7 +580,7 @@ class MakhzanViewModel(private val application: Application) {
                 coordinator?.syncNow()
                 notify("تم حفظ إعدادات التذكير")
             } catch (e: CloudException) {
-                notify(e.userMessage, isError = true)
+                notify(e.userMessage, isError = true, cue = if (e.kind == CloudErrorKind.Network) SoundCue.Warning else null)
             }
         }
     }
@@ -565,7 +601,7 @@ class MakhzanViewModel(private val application: Application) {
     suspend fun catalog(): PermissionCatalog? = catalog ?: try {
         withContext(Dispatchers.IO) { cloud.catalog() }.also { catalog = it }
     } catch (e: CloudException) {
-        notify(e.userMessage, isError = true)
+        notify(e.userMessage, isError = true, cue = if (e.kind == CloudErrorKind.Network) SoundCue.Warning else null)
         null
     }
 
@@ -604,7 +640,7 @@ class MakhzanViewModel(private val application: Application) {
                 notify(if (active) "تم تفعيل الحساب" else "تم تعطيل الحساب")
                 loadUsers()
             } catch (e: CloudException) {
-                notify(e.userMessage, isError = true)
+                notify(e.userMessage, isError = true, cue = if (e.kind == CloudErrorKind.Network) SoundCue.Warning else null)
             }
         }
     }

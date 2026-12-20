@@ -78,7 +78,7 @@ enum class SoundCue(val id: String, val priority: Int, val durationMs: Int, val 
 
     companion object {
         /** صوت الرسالة العابرة: الخطأ خطأ، وإلا نجاح ما لم يُحدَّد صوت أدق (إضافة/حذف/تسديد). */
-        fun forNotice(isError: Boolean, cue: SoundCue? = null): SoundCue = if (isError) Error else cue ?: Success
+        fun forNotice(isError: Boolean, cue: SoundCue? = null): SoundCue = if (isError && cue != Warning) Error else cue ?: Success
     }
 }
 

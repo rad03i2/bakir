@@ -42,7 +42,7 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
     private (SyncStatus Status, string? Error) _lastFailure = (SyncStatus.Idle, null);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StatusText), nameof(IsSyncing), nameof(Icon))]
+    [NotifyPropertyChangedFor(nameof(StatusText), nameof(IsSyncing), nameof(Icon), nameof(IsDisconnected))]
     private SyncStatus _status = SyncStatus.Idle;
 
     [ObservableProperty]
@@ -80,6 +80,8 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
 
     /// <summary>وصل من الآخرين سجلات جديدة/معدَّلة (ومن غيّرها إن عُرف) — تُحوَّل إلى إشعارات.</summary>
     public event Action<IReadOnlyList<RecordChange>, string?>? ChangesReceived;
+
+    public bool IsDisconnected => Status is SyncStatus.Offline or SyncStatus.Error;
 
     public bool IsSyncing => Status == SyncStatus.Syncing;
 

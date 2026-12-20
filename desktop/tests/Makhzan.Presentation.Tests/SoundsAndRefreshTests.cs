@@ -287,13 +287,14 @@ public sealed class WindowsShellBehaviourTests
         Assert.IsType<RefreshResult.Updated>(result);
         Assert.Equal(SoundCue.Synced, sounds.Played[^1]);
 
-        // انقطاع الاتصال: صوت الخطأ ورسالة
+        // انقطاع الاتصال: رسالة مرئية دون صوت الخطأ
         t.Server.Online = false;
         var failed = new TaskCompletionSource<RefreshResult>();
         t.Shell.Refresh.Completed += r => failed.TrySetResult(r);
         t.Shell.RefreshNowCommand.Execute(null);
         Assert.IsType<RefreshResult.Offline>(await failed.Task.WaitAsync(TimeSpan.FromSeconds(10)));
-        Assert.Equal(SoundCue.Error, sounds.Played[^1]);
+        Assert.DoesNotContain(SoundCue.Error, sounds.Played);
+        Assert.Equal(SoundCue.Warning, t.Notes.LastCue);
         Assert.True(t.Notes.LastIsError);
         Assert.Equal("لا يوجد اتصال بالإنترنت", t.Notes.Last);
     }

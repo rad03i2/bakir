@@ -19,6 +19,8 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
 {
     private readonly AppModel _app;
     private readonly ISoundPlayer _sounds;
+    private readonly INotificationService _chatNotify;
+    private readonly ISystemNotifier? _chatSystem;
     private bool _navReady;
     private readonly Workflows _flows;
     private readonly Dictionary<PageId, object> _pages;
@@ -38,16 +40,18 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         ISoundPlayer? sounds = null)
     {
         _app = app;
+        _chatNotify = notify;
+        _chatSystem = systemNotifier;
         _sounds = sounds ?? NoSounds.Instance;
         Sync = sync;
         // التحديث اليدوي (F5 أو السحب اللمسي): مزامنة الآن بمؤشر؛ المزامنة اللحظية تبقى تلقائية
         Refresh = new RefreshController(sync.RefreshAsync, SynchronizationContext.Current);
         Refresh.Completed += r =>
         {
-            _sounds.Play(r.IsError ? SoundCue.Error : SoundCue.Synced);
+            if (r is not RefreshResult.Offline) _sounds.Play(r.IsError ? SoundCue.Error : SoundCue.Synced);
             if (r.IsError)
             {
-                notify.Show(r.Text, isError: true);
+                notify.Show(r.Text, isError: true, cue: r is RefreshResult.Offline ? SoundCue.Warning : null);
             }
         };
         var messaging = new Messaging(app, launcher);
@@ -59,13 +63,17 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         _pages = new Dictionary<PageId, object>
         {
             [PageId.Dashboard] = new DashboardViewModel(app, _flows, this),
-            [PageId.Inventory] = new InventoryViewModel(app, _flows),
+            [PageId.Inventory] = new InventoryViewModel(app, _flows, this),
             [PageId.Transactions] = new TransactionsViewModel(app, _flows),
             [PageId.Products] = new ProductsViewModel(app, _flows),
             [PageId.Customers] = _customers,
             [PageId.Trucks] = _trucks,
             [PageId.Users] = _users,
             [PageId.More] = new MoreViewModel(app, sync, Update, dialogs, info, startup, sounds),
+            [PageId.FollowUp] = new FollowUpViewModel(app, _flows, this),
+            [PageId.InventoryTable] = new InventoryTableViewModel(app),
+            [PageId.Activity] = new ActivityViewModel(app, cloud),
+            [PageId.Chat] = new ChatViewModel(app, cloud, new TeamOutbox(info.DataPath)),
         };
         // الصفحات المخفية لا تعيد بناء نفسها مع كل تعديل؛ الحالية فقط (RebuildNav يفعّلها)
         foreach (var page in _pages.Values.OfType<PageViewModel>())
@@ -75,6 +83,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
 
         RebuildNav();
         _navReady = true;
+        _ = DrainChatAsync();
         app.Changed += OnAppChanged;
         sync.ChangesReceived += (changes, by) =>
         {
@@ -110,6 +119,28 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
     public bool UpdateRequired =>
         _app.Me is { } me && UpdateChecker.IsNewer(Update.CurrentVersion, me.MinClientVersion);
 
+    private bool _disposed;
+    private async Task DrainChatAsync()
+    {
+        while (!_disposed)
+        {
+            var chat = (ChatViewModel)_pages[PageId.Chat];
+            await chat.DrainAsync().ConfigureAwait(true);
+            var inbox = await chat.PollInboxAsync().ConfigureAwait(true);
+            if (!_disposed && inbox is not null)
+            {
+                foreach (var message in inbox.Items)
+                {
+                    var title = "رسالة من " + message.Name;
+                    var detail = message.Group ? "محادثة الفريق" : "رسالة خاصة";
+                    _chatNotify.Show(title, cue: SoundCue.Notify);
+                    _chatSystem?.Notify(title, detail, new NoticeTarget("chat",message.Group ? "" : message.Sender).Key);
+                }
+            }
+            await Task.Delay(5000).ConfigureAwait(true);
+        }
+    }
+
     private void OnAppChanged()
     {
         OnPropertyChanged(nameof(ShopName));
@@ -128,13 +159,18 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         (PageId.Trucks, "التريلات", "truck-trailer"),
         (PageId.Users, "المستخدمون", "user-gear"),
         (PageId.More, "المزيد", "gear-six"),
+        (PageId.FollowUp, "المتابعة", "calendar-blank"),
+        (PageId.InventoryTable, "جدول المنتجات", "inventory-table"),
+        (PageId.Activity, "الإشعارات", "bell"),
+        (PageId.Chat, "الرسائل", "team-chat"),
     ];
 
     private bool Visible(PageId id) => id switch
     {
-        PageId.Inventory or PageId.Products => _app.Access.CanViewProducts,
+        PageId.Inventory or PageId.Products or PageId.InventoryTable => _app.Access.CanViewProducts,
         PageId.Transactions => _app.Access.CanViewTransactions && _app.Access.CanViewProducts,
         PageId.Customers => _app.Access.CanViewCustomers,
+        PageId.FollowUp => _app.Access.CanFollowUp,
         PageId.Trucks => _app.Access.CanViewTrucks,
         PageId.Users => _app.Access.CanManageUsers,
         _ => true,
@@ -143,7 +179,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
     /// <summary>القائمة حسب صلاحيات المستخدم؛ تتغير عند تغيّر صلاحياته.</summary>
     private void RebuildNav()
     {
-        var wanted = AllNav.Where(n => Visible(n.Id)).Select((n, i) => new NavItem(n.Id, n.Title, n.Icon, $"Ctrl+{i + 1}")).ToList();
+        var wanted = AllNav.Where(n => Visible(n.Id)).Select((n, i) => new NavItem(n.Id, n.Title, n.Icon, i < 8 ? $"Ctrl+{i + 1}" : "")).ToList();
         if (Items.Select(i => i.Id).SequenceEqual(wanted.Select(w => w.Id)))
         {
             return;
@@ -179,6 +215,9 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         }
 
         CurrentPage = next;
+        if (next is FollowUpViewModel followUp) followUp.Activate();
+        if (next is ActivityViewModel activity) _ = activity.LoadAsync();
+        if (next is ChatViewModel chat) _ = chat.LoadAsync();
         if (_navReady)
         {
             _sounds.Play(SoundCue.Tab);
@@ -223,6 +262,10 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
 
         switch (t.Kind)
         {
+            case "chat":
+                GoTo(PageId.Chat);
+                ((ChatViewModel)_pages[PageId.Chat]).OpenPeer(t.Id);
+                break;
             case NoticeTarget.CustomerKind when _app.Access.CanViewCustomers && _app.FindCustomer(t.Id) is not null:
                 OpenCustomer(t.Id);
                 break;
@@ -257,7 +300,10 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
     /// <summary>يوقف اشتراك الصفحات في تغييرات البيانات (عند تسجيل الخروج واستبدال الإطار).</summary>
     public void Dispose()
     {
+        _disposed = true;
         _app.Changed -= OnAppChanged;
+        ((ActivityViewModel)_pages[PageId.Activity]).Stop();
+        ((ChatViewModel)_pages[PageId.Chat]).Stop();
         foreach (var page in _pages.Values.OfType<IDisposable>())
         {
             page.Dispose();

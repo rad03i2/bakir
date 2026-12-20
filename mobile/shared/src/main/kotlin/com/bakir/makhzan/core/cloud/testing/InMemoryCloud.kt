@@ -63,16 +63,19 @@ class InMemoryCloud {
 
     private fun parseTs(iso: String): Long = java.time.Duration.between(base, OffsetDateTime.parse(iso)).let { it.seconds * 1_000_000 + it.nano / 1000 }
 
+    @Synchronized
     fun clientFor(me: MeInfo): ICloud {
         users[me.email] = me
         return Client(me.email)
     }
 
     /** يضع صفاً على الخادم مباشرة (ما يرفعه جهاز آخر). */
+    @Synchronized
     fun seed(table: String, id: String, row: Any) {
         tables.getValue(table)[id] = row to ++ts
     }
 
+    @Synchronized
     fun snapshot(): Database = build(tables, masked = false)
 
     @Suppress("UNCHECKED_CAST")
@@ -108,13 +111,13 @@ class InMemoryCloud {
             return me.copy(serverMs = System.currentTimeMillis() + serverOffsetMs, reminders = reminders)
         }
 
-        override suspend fun registerDevice(deviceId: String, name: String, platform: String, appVersion: String): DeviceInfo {
+        override suspend fun registerDevice(deviceId: String, name: String, platform: String, appVersion: String): DeviceInfo = synchronized(this@InMemoryCloud) {
             gate()
             val code = deviceCodes.getOrPut(deviceId) { ('A' + deviceCount++).toString() }
-            return DeviceInfo(deviceId, code)
+            return@synchronized DeviceInfo(deviceId, code)
         }
 
-        override suspend fun pull(since: String?, limit: Int): PullPage {
+        override suspend fun pull(since: String?, limit: Int): PullPage = synchronized(this@InMemoryCloud) {
             gate()
             pullCalls++
             val access = Access(me)
@@ -134,10 +137,10 @@ class InMemoryCloud {
                 }
             }
             val data = build(picked, masked = !access.canSeeFinance) { access.canSee(it) }
-            return PullPage(stamp(ts), more, edge?.let(::stamp), data)
+            return@synchronized PullPage(stamp(ts), more, edge?.let(::stamp), data)
         }
 
-        override suspend fun push(deviceId: String, changes: Database): PushResult {
+        override suspend fun push(deviceId: String, changes: Database): PushResult = synchronized(this@InMemoryCloud) {
             gate()
             pushCalls++
             val total = changes.products.size + changes.customers.size + changes.trucks.size + changes.transactions.size + changes.payments.size + changes.messages.size
@@ -186,15 +189,15 @@ class InMemoryCloud {
             }
             apply(Tables.PAYMENTS, changes.payments, Payment::id, Payment::updatedAt, Payment::deleted, { "payments" }) { if (!has(Tables.CUSTOMERS, it.customerId)) "customer missing" else null }
             apply(Tables.MESSAGES, changes.messages, OutboundMessage::id, OutboundMessage::updatedAt, OutboundMessage::deleted, { "reminders" })
-            return PushResult(applied, skipped, rejected)
+            return@synchronized PushResult(applied, skipped, rejected)
         }
 
-        override suspend fun stats(): StatsInfo {
+        override suspend fun stats(): StatsInfo = synchronized(this@InMemoryCloud) {
             gate()
             val access = Access(me)
             val db = snapshot()
             val t = Tables.ALL.filter(access::canSee).associateWith { TableStats(tables.getValue(it).size, tables.getValue(it).size, Checksums.forTable(db, it)) }
-            return StatsInfo(t, null, null)
+            return@synchronized StatsInfo(t, null, null)
         }
 
         override suspend fun generateReminders(ignoreRepeat: Boolean): Int { gate(); return 0 }

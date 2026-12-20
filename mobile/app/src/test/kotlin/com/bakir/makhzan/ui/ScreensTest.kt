@@ -195,6 +195,32 @@ class ScreensTest {
         shot("home-empty")
     }
 
+    @Test
+    fun customer_icons_handle_local_spellings_and_market_sizes() {
+        val icon = { category: String, name: String -> com.bakir.makhzan.ui.components.customerIcon(category, name) }
+        org.junit.Assert.assertEquals(com.bakir.makhzan.R.drawable.customer_cafe, icon("", "كافتريا النور"))
+        org.junit.Assert.assertEquals(com.bakir.makhzan.R.drawable.customer_supermarket, icon("محل", "سوبرماركت بغداد"))
+        org.junit.Assert.assertEquals(com.bakir.makhzan.R.drawable.customer_wholesale, icon("جملة", "مخزن النور"))
+        org.junit.Assert.assertEquals(com.bakir.makhzan.R.drawable.customer_basket, icon("أسواق", "النور"))
+    }
+
+    @Test
+    fun follow_up_has_summary_and_pending_accounts() {
+        rule.setContent { Host { com.bakir.makhzan.ui.screens.FollowUpScreen(demo, {}, {}, { _, _, _ -> }) } }
+        rule.onNodeWithText("المبلغ المتأخر ·", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("المرسل إليهم", substring = true).assertIsDisplayed()
+        shot("android-follow-up")
+    }
+
+    @Test
+    fun inventory_table_zoom_changes_scale() {
+        rule.setContent { Host { com.bakir.makhzan.ui.screens.InventoryTableScreen(demo) {} } }
+        rule.onNodeWithText("جدول المنتجات").assertIsDisplayed()
+        rule.onNodeWithText("+").performClick()
+        rule.onNodeWithText("115%").assertIsDisplayed()
+        shot("android-inventory-table")
+    }
+
     // ------------------------------------------------------------ المخزن
     @Test
     fun inventory_shows_stock_rows() {

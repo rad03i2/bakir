@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:c="using:Makhzan.App.Controls" xmlns:pages="using:Makhzan.Presentation.Pages" xmlns:core="using:Makhzan.Core.Cloud"
+ x:Class="Makhzan.App.Views.ActivityView" x:DataType="pages:ActivityViewModel">
+ <Grid Margin="36,6,36,24" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+  <Border Classes="card" Padding="16"><Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
+    <Button Classes="mk primary" Content="الإشعارات" Command="{Binding NotificationsCommand}"/>
+    <Button Grid.Column="1" Classes="mk tonal" Content="سجل الحركات" Command="{Binding HistoryCommand}"/>
+    <Button Grid.Column="3" Classes="mk tonal" Content="تحديث السجل" Command="{Binding ReloadCommand}"/>
+  </Grid></Border>
+  <TextBlock Grid.Row="1" Text="{Binding Status}" Classes="caption"/>
+  <ListBox Grid.Row="2" ItemsSource="{Binding Rows}" Background="Transparent">
+   <ListBox.ItemTemplate><DataTemplate x:DataType="core:ActivityEntry">
+    <Border Classes="card" Padding="16" Margin="0,0,0,7">
+     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+      <Border Classes="iconTile" Tag="brand" Width="46" Height="46"><c:PhIcon Kind="bell" Size="22" VerticalAlignment="Center" HorizontalAlignment="Center"/></Border>
+      <StackPanel Grid.Column="1" Spacing="3"><TextBlock Text="{Binding Title}" FontSize="17" FontWeight="Bold"/><TextBlock Classes="caption" Text="{Binding Actor}"/></StackPanel>
+      <TextBlock Grid.Column="2" Classes="caption num" Text="{Binding At}" VerticalAlignment="Center"/>
+     </Grid>
+    </Border>
+   </DataTemplate></ListBox.ItemTemplate>
+  </ListBox>
+  <Button Grid.Row="3" Classes="mk tonal" Command="{Binding OlderCommand}" Content="عرض الأقدم" HorizontalAlignment="Center"/>
+ </Grid>
+</UserControl>

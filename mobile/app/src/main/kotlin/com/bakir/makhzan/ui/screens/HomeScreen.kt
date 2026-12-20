@@ -89,6 +89,10 @@ class HomeActions(
     val onSeeTransactions: () -> Unit,
     val onSeeCustomers: () -> Unit,
     val onSeeTrucks: () -> Unit,
+    val onFollowUp: () -> Unit = {},
+    val onInventory: () -> Unit = {},
+    val onNotifications: () -> Unit = {},
+    val onChat: () -> Unit = {},
 )
 
 private val HPad = 18.dp
@@ -100,8 +104,8 @@ fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier
     val data = remember(state, today) { if (fresh) state.dashboard else DashboardBuilder.build(state, today) }
     val finance = state.access.canSeeFinance
     val debts = remember(state, today) { if (fresh) state.debtStats else if (state.access.canViewCustomers) CustomerList.stats(state.db, state.accounts, today) else null }
-    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        item { HomeHeader(state.shopName, today, actions.onOpenSettings, sync) }
+    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { HomeHeader(state.shopName, today, actions.onNotifications, actions.onChat, sync) }
         if (!data.hasProducts) {
             item {
                 SurfaceCard(Modifier.padding(horizontal = HPad)) {
@@ -120,7 +124,8 @@ fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier
 
         if (finance) item { HeroCard(data, state, Modifier.padding(horizontal = HPad)) }
         item { QuickActions(state, actions, Modifier.padding(horizontal = HPad)) }
-        if (debts != null && debts.total > 0) item { DebtsCard(debts, state.currency, actions.onSeeCustomers, Modifier.padding(horizontal = HPad)) }
+
+        if (debts != null && debts.total > 0) item { DebtsCard(debts, state.currency, Modifier.padding(horizontal = HPad)) }
         if (finance) item { StatRow(state, Modifier.padding(horizontal = HPad)) }
         if (finance) item { WeekCard(data, Modifier.padding(horizontal = HPad)) }
         item { AlertsSection(data.alerts) }
@@ -131,7 +136,7 @@ fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier
 
 // ---------------------------------------------------------------- الرأس
 @Composable
-private fun HomeHeader(shop: String, today: LocalDate, onSettings: () -> Unit, sync: SyncUi) {
+private fun HomeHeader(shop: String, today: LocalDate, onNotifications: () -> Unit, onChat: () -> Unit, sync: SyncUi) {
     val c = Mk.c
     Row(Modifier.statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(R.drawable.ava_logo), contentDescription = null, modifier = Modifier.size(48.dp))
@@ -140,9 +145,10 @@ private fun HomeHeader(shop: String, today: LocalDate, onSettings: () -> Unit, s
             Text(shop, style = MaterialTheme.typography.titleLarge, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(ArabicDates.dateLine(today), style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
         }
-        SyncBadge(sync, onSettings)
-        Spacer(Modifier.width(8.dp))
-        RoundIconButton(Ph.GearSix, "المزيد", onSettings)
+        if (sync.status == SyncStatus.Offline || sync.status == SyncStatus.Error) Ic(Ph.CloudSlash, size = 19.dp, tint = c.neg, description = sync.statusText)
+        RoundIconButton(Ph.Bell, "الإشعارات", onNotifications)
+        Spacer(Modifier.width(6.dp))
+        RoundIconButton(R.drawable.team_chat, "الرسائل", onChat)
     }
 }
 
@@ -162,22 +168,22 @@ private fun HeroCard(data: DashboardData, state: AppState, modifier: Modifier = 
                 drawCircle(Color.White.copy(alpha = 0.05f), radius = size.width * 0.30f, center = Offset(size.width * 0.94f, size.height * 1.02f))
             },
     ) {
-        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("قيمة المخزون الحالية", color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.titleSmall)
                     Text("المتوفر بسعر الشراء", color = Color.White.copy(alpha = 0.62f), style = MaterialTheme.typography.bodySmall)
                 }
-                Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(36.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                     Ic(Ph.PackageFill, size = 25.dp, tint = Color.White)
                 }
             }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumText(Display.num(t.stockValue), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+                NumText(Display.num(t.stockValue), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
                 Text(state.currency, color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 9.dp))
             }
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.16f)).padding(vertical = 14.dp, horizontal = 16.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.16f)).padding(vertical = 8.dp, horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 HeroStat("إجمالي الشراء", t.boughtTotal, Ph.ArrowDownLeft, Modifier.weight(1f))
@@ -219,20 +225,29 @@ private fun QuickActions(state: AppState, actions: HomeActions, modifier: Modifi
         if (a.canSell) add(Triple("بيع", Ph.HandCoins, actions.onSell) to (c.sale to c.saleSoft))
         if (a.canCreatePayments && a.canViewCustomers) add(Triple("تسديد", Ph.Receipt, actions.onPayment) to (c.brand to c.brandSoft))
         if (a.canCreateCustomers) add(Triple("زبون جديد", Ph.UserPlus, actions.onNewProduct) to (c.warn to c.warnSoft))
-    }.take(4)
+        if (a.canFollowUp) add(Triple("المتابعة", Ph.CalendarBlank, actions.onFollowUp) to (c.neg to c.negSoft))
+        if (a.canViewProducts) add(Triple("المخزن", Ph.Package, actions.onInventory) to (c.brand to c.brandSoft))
+        if (a.canViewTransactions) add(Triple("الحركات", Ph.ArrowsLeftRight, actions.onSeeTransactions) to (c.purchase to c.purchaseSoft))
+        if (a.canCreateTrucks) add(Triple("وصول تريلة", Ph.PlusCircle, actions.onNewTruck) to (c.sale to c.saleSoft))
+    }
     if (items.isEmpty()) return
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        items.forEach { (info, colors) -> QuickAction(info.first, info.second, colors.first, colors.second, info.third) }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        items.chunked(4).forEach { group ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                group.forEach { (info, colors) -> QuickAction(info.first, info.second, colors.first, colors.second, info.third, Modifier.weight(1f)) }
+                repeat(4-group.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
 @Composable
-private fun QuickAction(label: String, @DrawableRes icon: Int, tint: Color, soft: Color, onClick: () -> Unit) {
+private fun QuickAction(label: String, @DrawableRes icon: Int, tint: Color, soft: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        Modifier.width(76.dp).pressable(shape = RoundedCornerShape(20.dp), onClick = onClick).padding(vertical = 4.dp),
+        modifier.pressable(shape = RoundedCornerShape(20.dp), onClick = onClick).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconTile(icon, tint, soft, size = 58.dp, radius = 20.dp, iconSize = 27.dp)
+        IconTile(icon, tint, soft, size = 45.dp, radius = 15.dp, iconSize = 23.dp)
         Text(label, style = MaterialTheme.typography.labelMedium, color = Mk.c.ink, maxLines = 1)
     }
 }
@@ -387,9 +402,9 @@ private fun DistributionCard(data: DashboardData, state: AppState, modifier: Mod
 
 // ---------------------------------------------------------------- ديون الزبائن
 @Composable
-private fun DebtsCard(stats: CustomerStats, currency: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+private fun DebtsCard(stats: CustomerStats, currency: String, modifier: Modifier = Modifier) {
     val c = Mk.c
-    SurfaceCard(modifier, shape = RoundedCornerShape(26.dp), onClick = onOpen) {
+    SurfaceCard(modifier, shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IconTile(Ph.Wallet, c.neg, c.negSoft, size = 46.dp, radius = 15.dp)
@@ -397,7 +412,6 @@ private fun DebtsCard(stats: CustomerStats, currency: String, onOpen: () -> Unit
                     Text("ديون الزبائن", style = MaterialTheme.typography.titleMedium, color = c.ink)
                     Text("${Display.num(BigDecimal(stats.withDebt))} زبون عليهم دين", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
                 }
-                Ic(Ph.CaretLeft, size = 18.dp, tint = c.inkFaint)
             }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 NumText(Display.num(stats.receivable), color = c.neg, fontSize = 28.sp, fontWeight = FontWeight.Bold)

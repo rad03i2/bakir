@@ -122,6 +122,10 @@ public sealed partial class DashboardViewModel : PageViewModel
 
     [RelayCommand]
     private void OpenTrucks() => _nav.GoTo(PageId.Trucks);
+    [RelayCommand] private void OpenFollowUp() => _nav.GoTo(PageId.FollowUp);
+    [RelayCommand] private void OpenInventory() => _nav.GoTo(PageId.Inventory);
+    [RelayCommand] private void OpenTransactions() => _nav.GoTo(PageId.Transactions);
+    [RelayCommand] private Task NewPaymentAsync() => _flows.NewPaymentAsync();
 
     /// <summary>ملخص الديون (لمن يملك عرض الزبائن).</summary>
     [ObservableProperty]

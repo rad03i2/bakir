@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:c="using:Makhzan.App.Controls" xmlns:pages="using:Makhzan.Presentation.Pages" xmlns:core="using:Makhzan.Core.Cloud"
+ x:Class="Makhzan.App.Views.ChatView" x:DataType="pages:ChatViewModel">
+ <UserControl.Styles>
+  <Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
+  <Style Selector="Border.bubble"><Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/><Setter Property="HorizontalAlignment" Value="Right"/></Style>
+  <Style Selector="Border.bubble.mine"><Setter Property="Background" Value="{DynamicResource BrandSoft}"/><Setter Property="HorizontalAlignment" Value="Left"/></Style>
+ </UserControl.Styles>
+ <Grid Margin="36,6,36,24" ColumnDefinitions="230,*" ColumnSpacing="14">
+  <Border Classes="card" Padding="16">
+   <Grid RowDefinitions="Auto,*" RowSpacing="12">
+    <TextBlock Classes="title" Text="المحادثات"/>
+    <ListBox Grid.Row="1" ItemsSource="{Binding Members}" SelectedItem="{Binding Selected}" IsEnabled="{Binding !Sending}">
+     <ListBox.ItemTemplate><DataTemplate x:DataType="core:TeamMember">
+      <StackPanel Orientation="Horizontal" Spacing="9"><Border Classes="iconTile" Tag="brand" Width="36" Height="36"><c:PhIcon Kind="user-circle-fill" Size="21" VerticalAlignment="Center" HorizontalAlignment="Center"/></Border><TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" VerticalAlignment="Center"/></StackPanel>
+     </DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+   </Grid>
+  </Border>
+  <Border Grid.Column="1" Classes="card" Padding="18">
+   <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+    <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="title" Text="{Binding Selected.Name, FallbackValue=الفريق}" VerticalAlignment="Center"/><Button Grid.Column="1" Classes="mk tonal" Content="الأقدم" Command="{Binding OlderCommand}"/></Grid>
+    <TextBlock Grid.Row="1" Text="{Binding Status}" Classes="caption" TextWrapping="Wrap"/>
+    <ListBox x:Name="MessagesList" Grid.Row="2" ItemsSource="{Binding Rows}" Background="Transparent">
+     <ListBox.ItemTemplate><DataTemplate x:DataType="pages:ChatBubble">
+      <Border Classes="bubble" Classes.mine="{Binding IsMine}" CornerRadius="17" Padding="15,10" Margin="0,5" MaxWidth="540">
+       <StackPanel Spacing="6"><TextBlock Text="{Binding Name}" Foreground="{DynamicResource Brand}" FontWeight="Bold"/><TextBlock Text="{Binding Body}" TextWrapping="Wrap" FontSize="16"/><TextBlock Text="{Binding At}" Classes="caption num" FontSize="11"/></StackPanel>
+      </Border>
+     </DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+     <TextBox Classes="field" Text="{Binding Draft}" Watermark="اكتب رسالة…" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="2000" MaxHeight="130" IsEnabled="{Binding !Sending}"/>
+     <Button Grid.Column="1" Classes="mk primary" Command="{Binding SendCommand}" VerticalAlignment="Bottom"><StackPanel Orientation="Horizontal" Spacing="9"><c:PhIcon Kind="paper-plane-tilt-fill" Size="21"/><TextBlock Text="إرسال"/></StackPanel></Button>
+    </Grid>
+   </Grid>
+  </Border>
+ </Grid>
+</UserControl>

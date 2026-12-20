@@ -213,6 +213,7 @@ data class OutboundMessage(
     @Serializable(with = DecimalSerializer::class) val balanceSnapshot: BigDecimal? = null,
     @Serializable(with = LenientLongSerializer::class) val updatedAt: Long = 0,
     val deleted: Boolean = false,
+    val channel: String = "whatsapp",
 ) {
     companion object {
         const val REMINDER = "reminder"

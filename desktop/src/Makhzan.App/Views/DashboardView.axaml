@@ -18,9 +18,9 @@
     </UserControl.Styles>
 
     <ScrollViewer Classes="page">
-        <Grid Classes="pageIn" Margin="36,6,36,36">
+        <StackPanel Classes="pageIn" Margin="36,6,36,36" Spacing="12">
             <!-- ===== حالة فارغة ===== -->
-            <Border IsVisible="{Binding !HasProducts}" Classes="card" Padding="56" MaxWidth="720" VerticalAlignment="Top" Margin="0,30,0,0">
+            <Border IsVisible="{Binding !HasProducts}" Classes="card" Padding="18" MaxWidth="720" VerticalAlignment="Top" Margin="0,30,0,0">
                 <StackPanel Spacing="16" HorizontalAlignment="Center">
                     <Border Width="92" Height="92" CornerRadius="30" Background="{DynamicResource BrandSoft}" HorizontalAlignment="Center">
                         <c:PhIcon Kind="package-fill" Size="46" Foreground="{DynamicResource Brand}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -36,15 +36,15 @@
             </Border>
 
             <!-- ===== المحتوى ===== -->
-            <StackPanel IsVisible="{Binding HasProducts}" Spacing="20" MaxWidth="1240">
+            <StackPanel IsVisible="{Binding HasProducts}" Spacing="12" MaxWidth="1240">
                 <!-- الصف الأول: البطاقة الرئيسية + الرصيد والربح -->
                 <Grid ColumnDefinitions="3*,2*" ColumnSpacing="20">
-                    <Border Classes="hero" Background="{DynamicResource HeroBrush}" CornerRadius="28" Padding="30" ClipToBounds="True"
+                    <Border Classes="hero" Background="{DynamicResource HeroBrush}" CornerRadius="24" Padding="18" ClipToBounds="True"
                             BoxShadow="0 18 40 -16 #660F766E">
                         <Grid>
                             <Ellipse Width="320" Height="320" Fill="#12FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-110,-130,0,0"/>
                             <Ellipse Width="220" Height="220" Fill="#0DFFFFFF" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-70,-90"/>
-                            <StackPanel Spacing="22">
+                            <StackPanel Spacing="10">
                                 <StackPanel Orientation="Horizontal" Spacing="14">
                                     <Border Classes="glass" Width="48" Height="48">
                                         <c:PhIcon Kind="cube-fill" Size="26" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -57,10 +57,10 @@
 
                                 <StackPanel Orientation="Horizontal" Spacing="12" FlowDirection="LeftToRight" HorizontalAlignment="Left">
                                     <TextBlock Text="{Binding Currency}" Classes="dim" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
-                                    <TextBlock Text="{Binding HeroValue}" FontSize="54" FontWeight="Bold" LineHeight="66"/>
+                                    <TextBlock Text="{Binding HeroValue}" FontSize="37" FontWeight="Bold" LineHeight="45"/>
                                 </StackPanel>
 
-                                <Border Classes="glass" Padding="18,16">
+                                <Border Classes="glass" Padding="12,8">
                                     <Grid ColumnDefinitions="*,Auto,*">
                                         <StackPanel Orientation="Horizontal" Spacing="12">
                                             <Border Classes="glass" Width="38" Height="38" Background="#22FFFFFF">
@@ -129,6 +129,18 @@
                     </Grid>
                 </Grid>
 
+            </StackPanel>
+            <Border Classes="card" Padding="12" MaxWidth="1240"><Grid ColumnDefinitions="*,*,*,*" RowDefinitions="Auto,Auto" RowSpacing="6" ColumnSpacing="6">
+<Button Grid.Row="0" Grid.Column="0" Classes="mk tonal" HorizontalAlignment="Stretch" Command="{Binding OpenTrucksCommand}" IsVisible="{Binding Access.CanViewTrucks}"><StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"><c:PhIcon Kind="truck-trailer" Size="20"/><TextBlock Text="التريلات"/></StackPanel></Button>
+<Button Grid.Row="0" Grid.Column="1" Classes="mk tonal" HorizontalAlignment="Stretch" Command="{Binding NewSellCommand}" IsVisible="{Binding Access.CanSell}"><StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"><c:PhIcon Kind="hand-coins" Size="20"/><TextBlock Text="بيع"/></StackPanel></Button>
+<Button Grid.Row="0" Grid.Column="2" Classes="mk tonal" HorizontalAlignment="Stretch" Command="{Binding NewPaymentCommand}" IsVisible="{Binding Access.CanCreatePayments}"><StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"><c:PhIcon Kind="receipt" Size="20"/><TextBlock Text="تسديد"/></StackPanel></Button>
+<Button Grid.Row="0" Grid.Column="3" Classes="mk tonal" HorizontalAlignment="Stretch" Command="{Binding NewCustomerCommand}" IsVisible="{Binding Access.CanCreateCustomers}"><StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"><c:PhIcon Kind="user-plus" Size="20"/><TextBlock Text="زبون جديد"/></StackPanel></Button>
+<Button Grid.Row="1" Grid.Column="0" Classes="mk tonal" HorizontalAlignment="Stretch" Command="{Binding OpenFollowUpCommand}" IsVisible="{Binding Access.CanFollowUp}"><StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"><c:PhIcon Kind="calendar-blank" Size="20"/><TextBlock Text="المتابعة"/></StackPanel></Button>
+<Button Grid.Row="1" Grid.Column="1" Classes="mk tonal" HorizontalAlignment="Stretch" Command="{Binding OpenInventoryCommand}" IsVisible="{Binding Access.CanViewProducts}"><StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"><c:PhIcon Kind="package" Size="20"/><TextBlock Text="المخزن"/></StackPanel></Button>
+<Button Grid.Row="1" Grid.Column="2" Classes="mk tonal" HorizontalAlignment="Stretch" Command="{Binding OpenTransactionsCommand}" IsVisible="{Binding Access.CanViewTransactions}"><StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"><c:PhIcon Kind="arrows-left-right" Size="20"/><TextBlock Text="الحركات"/></StackPanel></Button>
+<Button Grid.Row="1" Grid.Column="3" Classes="mk tonal" HorizontalAlignment="Stretch" Command="{Binding NewTruckCommand}" IsVisible="{Binding Access.CanCreateTrucks}"><StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"><c:PhIcon Kind="plus-circle" Size="20"/><TextBlock Text="تريلة جديدة"/></StackPanel></Button>
+</Grid></Border>
+            <StackPanel IsVisible="{Binding HasProducts}" Spacing="12" MaxWidth="1240">
                 <!-- الصف الثاني: نشاط الأسبوع + التوزيع -->
                 <Grid ColumnDefinitions="3*,2*" ColumnSpacing="20">
                     <Border Classes="card" Padding="26">
@@ -289,6 +301,6 @@
                     </Border>
                 </Grid>
             </StackPanel>
-        </Grid>
+        </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -33,6 +33,7 @@ data class NoticeTarget(val kind: String, val id: String = "") {
             val kind = if (i < 0) key else key.substring(0, i)
             val id = if (i < 0) "" else key.substring(i + 1)
             return when (kind) {
+                "chat" -> NoticeTarget(kind,id)
                 CUSTOMER, TRUCK -> if (id.isEmpty()) null else NoticeTarget(kind, id)
                 TRANSACTIONS, INVENTORY, CUSTOMERS, TRUCKS -> if (id.isEmpty()) NoticeTarget(kind) else null
                 else -> null
@@ -113,6 +114,12 @@ object ChangeNotifier {
             Tables.PRODUCTS -> {
                 val x = db.products.firstOrNull { it.id == c.id } ?: return null
                 return ChangeNotice(if (c.deleted) "حذف منتج" else if (c.isNew) "منتج جديد" else "تعديل منتج", x.name, NoticeTarget.INVENTORY)
+            }
+            Tables.MESSAGES -> {
+                val msg = db.messages.firstOrNull { it.id == c.id && it.status == "sent" } ?: return null
+                val name = msg.customerId?.let { state.customer(it)?.name } ?: "زبون"
+                return ChangeNotice(if (msg.channel == "sms") "رسالة SMS مرسلة" else "رسالة مرسلة", name,
+                    msg.customerId?.let { NoticeTarget.customer(it).key } ?: NoticeTarget.CUSTOMERS)
             }
             else -> return null
         }

@@ -118,7 +118,7 @@
                                             <Grid ColumnDefinitions="40,Auto,*,Auto,Auto" ColumnSpacing="14">
                                                 <TextBlock Classes="num bold soft" Text="{Binding RankText}" FontSize="15" VerticalAlignment="Center"/>
                                                 <Border Grid.Column="1" Classes="avatar" Background="{DynamicResource BrandSoft}">
-                                                    <TextBlock Text="{Binding Initial}" Foreground="{DynamicResource OnBrandSoft}"/>
+                                                    <c:PhIcon Kind="{Binding CustomerIcon}" Size="24" Foreground="{DynamicResource OnBrandSoft}"/>
                                                 </Border>
                                                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                                     <TextBlock Classes="sub" Text="{Binding Name}" FontSize="15" TextTrimming="CharacterEllipsis"/>

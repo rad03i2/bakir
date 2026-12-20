@@ -82,7 +82,7 @@ public sealed partial class ReceiptViewModel : EditorViewModel
         }
 
         var imageCopied = Card is { } card && await _launcher.CopyImageAsync(card).ConfigureAwait(true);
-        if (!await _messaging.SendWhatsAppAsync(_message, Text, _existing).ConfigureAwait(true))
+        if (!await _messaging.SendWhatsAppAsync(_message, Text, _existing, record: false).ConfigureAwait(true))
         {
             Error = "تعذّر فتح واتساب. يمكنك نسخ النص وإرساله يدوياً.";
             return false;

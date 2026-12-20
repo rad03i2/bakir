@@ -11,6 +11,7 @@ public sealed partial class InventoryViewModel : PageViewModel
 {
     private readonly AppModel _app;
     private readonly Workflows _flows;
+    private readonly Services.INavigator? _nav;
 
     [ObservableProperty]
     private string _search = "";
@@ -33,11 +34,12 @@ public sealed partial class InventoryViewModel : PageViewModel
     [ObservableProperty]
     private string _subtitle = "";
 
-    public InventoryViewModel(AppModel app, Workflows flows)
+    public InventoryViewModel(AppModel app, Workflows flows, Services.INavigator? nav = null)
         : base(app)
     {
         _app = app;
         _flows = flows;
+        _nav = nav;
         Refresh();
     }
 
@@ -77,6 +79,8 @@ public sealed partial class InventoryViewModel : PageViewModel
         OnPropertyChanged(nameof(IsOut));
         Refresh();
     }
+
+    [RelayCommand] private void OpenTable() => _nav?.GoTo(Services.PageId.InventoryTable);
 
     [RelayCommand]
     private void ClearSearch() => Search = "";

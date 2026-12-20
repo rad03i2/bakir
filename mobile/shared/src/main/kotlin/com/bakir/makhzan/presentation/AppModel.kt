@@ -72,8 +72,11 @@ data class AppState(val db: Database, val report: InventoryReport, val access: A
         trailerReports
         dashboard
         debtStats
+        followUp
         return this
     }
+
+    val followUp: List<FollowUpRow> by lazy { FollowUp.rows(this) }
 
     /** لوحة الرئيسية (مؤشرات ورسوم) لهذه الحالة. */
     val dashboard: DashboardData by lazy { DashboardBuilder.build(this, today) }

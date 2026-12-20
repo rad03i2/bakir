@@ -27,6 +27,7 @@
                     </Button>
                 </Grid>
             </Border>
+            <Button Grid.Column="1" Classes="mk tonal" Command="{Binding OpenTableCommand}" ToolTip.Tip="جدول المنتجات"><StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="inventory-table" Size="20"/><TextBlock Text="الجدول"/></StackPanel></Button>
         </Grid>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" Margin="0,16,0,16">

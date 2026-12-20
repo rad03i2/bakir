@@ -28,6 +28,10 @@
         <DataTemplate DataType="pages:TrucksViewModel"><v:TrucksView/></DataTemplate>
         <DataTemplate DataType="pages:UsersViewModel"><v:UsersView/></DataTemplate>
         <DataTemplate DataType="pages:MoreViewModel"><v:MoreView/></DataTemplate>
+        <DataTemplate DataType="pages:FollowUpViewModel"><v:FollowUpView/></DataTemplate>
+        <DataTemplate DataType="pages:InventoryTableViewModel"><v:InventoryTableView/></DataTemplate>
+        <DataTemplate DataType="pages:ActivityViewModel"><v:ActivityView/></DataTemplate>
+        <DataTemplate DataType="pages:ChatViewModel"><v:ChatView/></DataTemplate>
     </UserControl.DataTemplates>
 
     <Grid ColumnDefinitions="260,*">
@@ -61,7 +65,7 @@
 
                 <Border Grid.Row="2" Classes="tile" Padding="14,12">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                        <c:PhIcon Kind="{Binding Sync.Icon}" Size="22" Foreground="{DynamicResource Sale}" VerticalAlignment="Center"/>
+                        <Panel><c:PhIcon Kind="{Binding Sync.Icon}" Size="22" Foreground="{DynamicResource Sale}" IsVisible="{Binding !Sync.IsDisconnected}" VerticalAlignment="Center"/><c:PhIcon Kind="{Binding Sync.Icon}" Size="22" Foreground="{DynamicResource Neg}" IsVisible="{Binding Sync.IsDisconnected}" VerticalAlignment="Center"/></Panel>
                         <StackPanel Grid.Column="1">
                             <TextBlock Classes="sub" Text="{Binding Sync.StatusText}" FontSize="12.5" TextWrapping="Wrap" MaxWidth="170"/>
                             <TextBlock Classes="caption" Text="{Binding Sync.LastSyncText}" FontSize="11.5" Classes.num="True"/>
@@ -79,22 +83,8 @@
                     <TextBlock Classes="caption" Text="{Binding DateLine}" FontSize="13.5" Margin="0,2,0,0"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <Button Classes="mk tonal" Command="{Binding NewCustomerCommand}" ToolTip.Tip="زبون جديد" IsVisible="{Binding Access.CanCreateCustomers}">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="user-plus" Size="18"/><TextBlock Text="زبون"/></StackPanel>
-                    </Button>
-                    <Button Classes="mk tonal" Command="{Binding NewTruckCommand}" ToolTip.Tip="تسجيل تريلة وصلت (Ctrl+T)" IsVisible="{Binding Access.CanCreateTrucks}">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="truck-trailer-fill" Size="19"/><TextBlock Text="تريلة"/></StackPanel>
-                    </Button>
-                    <Button Classes="mk sale" Command="{Binding NewSellCommand}" ToolTip.Tip="تسجيل بيع (Ctrl+S)" IsVisible="{Binding Access.CanSell}">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="hand-coins-fill" Size="18"/><TextBlock Text="بيع"/></StackPanel>
-                    </Button>
-                    <Button Classes="mk purchase" Command="{Binding NewPaymentCommand}" ToolTip.Tip="تسجيل تسديد (Ctrl+P)" IsVisible="{Binding Access.CanCreatePayments}">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="receipt" Size="18"/><TextBlock Text="تسديد"/></StackPanel>
-                    </Button>
-                    <!-- تحديث يدوي للضرورة فقط (F5 أو Ctrl+R أو هذا الزر): المزامنة اللحظية تعمل تلقائياً -->
-                    <Button x:Name="RefreshButton" Classes="mk tonal" Command="{Binding RefreshNowCommand}" ToolTip.Tip="تحديث الآن (F5)" IsEnabled="{Binding !Refresh.Refreshing}">
-                        <c:PhIcon Kind="arrows-clockwise" Size="19"/>
-                    </Button>
+                    <Button Classes="mk tonal" Command="{Binding GoToPageCommand}" CommandParameter="{x:Static ps:PageId.Activity}" ToolTip.Tip="الإشعارات"><c:PhIcon Kind="bell" Size="22"/></Button>
+                    <Button Classes="mk tonal" Command="{Binding GoToPageCommand}" CommandParameter="{x:Static ps:PageId.Chat}" ToolTip.Tip="الرسائل"><c:PhIcon Kind="team-chat" Size="22"/></Button>
                 </StackPanel>
             </Grid>
 

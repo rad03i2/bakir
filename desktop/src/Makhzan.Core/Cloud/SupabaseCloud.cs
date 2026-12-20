@@ -254,6 +254,31 @@ public sealed class SupabaseCloud(HttpClient http, CloudConfig config, ISessionS
     }
 
     // ------------------------------------------------------------------------------------------ الواجهة
+    public async Task<ChatInbox> TeamInboxAsync(string? after, CancellationToken ct = default)
+    {
+        var r = await RpcAsync("api_chat_inbox", new JsonObject { ["p_after"] = after }, ct).ConfigureAwait(false);
+        return new ChatInbox(Str(r,"cursor"), [..r.GetProperty("items").EnumerateArray().Select(o => new ChatInboxMessage(Str(o,"id"),Str(o,"sender"),Str(o,"name"),o.GetProperty("group").GetBoolean()))]);
+    }
+    public async Task<IReadOnlyList<TeamMember>> TeamMembersAsync(CancellationToken ct = default)
+    {
+        var r = await RpcAsync("api_chat_members", [], ct).ConfigureAwait(false);
+        return [.. r.EnumerateArray().Select(o => new TeamMember(Str(o,"id"), Str(o,"name"), Str(o,"role")))];
+    }
+    public async Task<IReadOnlyList<TeamMessage>> TeamMessagesAsync(string? peer, string? before = null, CancellationToken ct = default)
+    {
+        var r = await RpcAsync("api_chat_read", new JsonObject { ["p_peer"] = peer, ["p_before"] = before }, ct).ConfigureAwait(false);
+        return [.. r.EnumerateArray().Select(o => new TeamMessage(Str(o,"id"), Str(o,"sender"), Str(o,"name"), Str(o,"body"), Str(o,"at"), Str(o,"cursor")))];
+    }
+    public async Task SendTeamMessageAsync(string id, string? peer, string body, CancellationToken ct = default)
+    {
+        await RpcAsync("api_chat_send", new JsonObject { ["p_id"] = id, ["p_peer"] = peer, ["p_body"] = body }, ct).ConfigureAwait(false);
+    }
+    public async Task<IReadOnlyList<ActivityEntry>> ActivityFeedAsync(long? before = null, CancellationToken ct = default)
+    {
+        var r = await RpcAsync("api_activity_feed", new JsonObject { ["p_before"] = before }, ct).ConfigureAwait(false);
+        return [.. r.EnumerateArray().Select(o => new ActivityEntry(Str(o,"id"), Str(o,"actor_name"), Str(o,"at"), Str(o,"table"), Str(o,"op"), Str(o,"label")))];
+    }
+
     public async Task<MeInfo> MeAsync(CancellationToken ct = default)
     {
         var r = await RpcAsync("api_me", [], ct).ConfigureAwait(false);

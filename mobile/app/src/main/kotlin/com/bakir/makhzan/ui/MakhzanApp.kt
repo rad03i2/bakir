@@ -137,6 +137,10 @@ private sealed interface Page {
     data class TruckDetail(val id: String) : Page
     data class CustomerDetail(val id: String) : Page
     data object Reminders : Page
+    data object FollowUp : Page
+    data object InventoryTable : Page
+    data object Notifications : Page
+    data class Chat(val peer: String? = null) : Page
     data object Users : Page
 }
 
@@ -179,7 +183,7 @@ private fun Root(vm: MakhzanViewModel, sounds: UiSounds) {
     // نتيجة التحديث اليدوي: النجاح صوتٌ خفيف (المؤشر يكفي)؛ الفشل أو انقطاع الاتصال يُبلَّغ به برسالة
     LaunchedEffect(Unit) {
         vm.refresh.results.collect { r ->
-            sounds.play(if (r.isError) SoundCue.Error else SoundCue.Synced)
+            if (r !is com.bakir.makhzan.presentation.RefreshResult.Offline) sounds.play(if (r.isError) SoundCue.Error else SoundCue.Synced)
             if (r.isError) launch { snackbar.showSnackbar(ToastVisuals(r.text, true)) }
         }
     }
@@ -242,6 +246,31 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
     val tab = tabs.firstOrNull { it.name == tabName } ?: Tab.Home
     val pages = remember { mutableStateListOf<Page>() }
     var overlay by remember { mutableStateOf<Overlay?>(null) }
+    var awaitingSend by remember { mutableStateOf<Triple<ComposedMessage, String, OutboundMessage?>?>(null) }
+    val sendScope = androidx.compose.runtime.rememberCoroutineScope()
+    var openingMessage by remember { mutableStateOf(false) }
+    fun sendDirect(customer: Customer, statement: Boolean, sms: Boolean) {
+        if (openingMessage || awaitingSend != null || !current.access.canFollowUp || !current.access.canSendReminders) return
+        val message = if (statement) vm.statement(customer) else vm.reminderFor(customer)
+        val digits = com.bakir.makhzan.core.logic.Phone.normalize(message.phone)
+        if (digits.isEmpty()) { vm.notify("أضف رقم هاتف صالحاً", true); return }
+        openingMessage = true
+        sendScope.launch {
+            try {
+                val card = message.card
+                val file = if (!sms && card != null) withContext(Dispatchers.IO) {
+                    try { ReceiptImage.savePng(context, card, java.util.UUID.randomUUID().toString()) } catch (_: Exception) { null }
+                } else null
+                val opened = if (sms) Launch.sms(context, digits, message.text)
+                    else (file != null && Launch.whatsappImage(context, file, message.text, digits)) || Launch.openUrl(context, vm.whatsAppLink(message, message.text))
+                if (opened) {
+                    val queued = if (statement) null else current.db.messages.firstOrNull { !it.deleted && it.customerId == customer.id && it.kind == "reminder" && it.status == "queued" }
+                    awaitingSend = Triple(message.copy(channel = if (sms) "sms" else "whatsapp"), message.text, queued)
+                }
+                else vm.notify("تعذّر فتح تطبيق الرسائل", true)
+            } finally { openingMessage = false }
+        }
+    }
 
     // الإشعارات خارج التطبيق تحتاج استثناء توفير البطارية: نطلبه مرة بعد الدخول (ويبقى الزر والحالة في «المزيد»)
     var batteryExempt by remember { mutableStateOf(BackgroundGuard.isExempt(context)) }
@@ -270,6 +299,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         vm.consumeTarget()
         overlay = null
         when (t.kind) {
+            "chat" -> { pages.clear(); pages.add(Page.Chat(t.id.ifEmpty { null })) }
             NoticeTarget.CUSTOMER -> if (acc.canViewCustomers && current.customer(t.id) != null) {
                 pages.clear(); tabName = Tab.Customers.name; pages.add(Page.CustomerDetail(t.id))
             }
@@ -368,6 +398,8 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             onNewTruck = { newTruck() }, onPayment = { payFromHome() },
             onOpenSettings = { go(Tab.More) }, onSeeTransactions = { pages.add(Page.Transactions) },
             onSeeCustomers = { go(Tab.Customers) }, onSeeTrucks = { pages.add(Page.Trucks) },
+            onFollowUp = { pages.add(Page.FollowUp) }, onInventory = { go(Tab.Inventory) },
+            onNotifications = { pages.add(Page.Notifications) }, onChat = { pages.add(Page.Chat()) },
         )
     }
 
@@ -416,7 +448,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         InventoryActions(
                             onBuy = { openTransaction(TransactionType.Buy, it) }, onSell = { openTransaction(TransactionType.Sell, it) },
                             onEdit = { id -> if (vm.allow(Perm.PRODUCTS_EDIT, "تعديل المنتجات")) current.product(id)?.let { overlay = Overlay.ProductEditor(it) } },
-                            onNewProduct = { newTruck() },
+                            onNewProduct = { newTruck() }, onTable = { pages.add(Page.InventoryTable) },
                         ),
                         listState = inventoryList,
                     )
@@ -486,6 +518,13 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                             onSaveSettings = vm::saveReminderSettings,
                         ),
                     )
+                    Page.FollowUp -> com.bakir.makhzan.ui.screens.FollowUpScreen(state,
+                        onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
+                        onCustomer = { pages.add(Page.CustomerDetail(it)) },
+                        onSend = ::sendDirect)
+                    Page.InventoryTable -> com.bakir.makhzan.ui.screens.InventoryTableScreen(state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
+                    Page.Notifications -> com.bakir.makhzan.ui.screens.ActivityScreen(vm, state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
+                    is Page.Chat -> com.bakir.makhzan.ui.screens.ChatScreen(vm, state, target.peer) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     Page.Users -> UsersScreen(
                         usersUi,
                         UsersActions(
@@ -504,6 +543,12 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
     }
 
     // ------------------------------------------------------------ النوافذ
+    awaitingSend?.let { pending ->
+        AlertDialog(onDismissRequest = { awaitingSend = null }, title = { Text("هل أرسلت الرسالة؟") },
+            text = { Text("أكد الإرسال بعد إتمامه في تطبيق الرسائل. إذا لم ترسلها سيبقى الحساب في المتابعة.") },
+            confirmButton = { TextButton(onClick = { awaitingSend = null; vm.recordSent(pending.first, pending.second, pending.third) }) { Text("نعم، أرسلتها") } },
+            dismissButton = { TextButton(onClick = { awaitingSend = null }) { Text("لم أرسل") } })
+    }
     when (val o = overlay) {
         null -> Unit
         Overlay.QuickAdd -> QuickAddSheet(
@@ -625,8 +670,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         link.isNotEmpty() && Launch.openUrl(context, link)
                     }
                     if (sent) {
-                        vm.recordSent(o.message, text, o.existing)
-                        vm.notify("فُتحت المحادثة في واتساب")
+                        awaitingSend = Triple(o.message, text, o.existing)
                     }
                     sent
                 },

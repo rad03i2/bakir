@@ -500,7 +500,7 @@ public sealed partial class RemindersViewModel : PageViewModel
         }
         catch (CloudException ex)
         {
-            _notify.Show(ex.UserMessage, isError: true);
+            _notify.Show(ex.UserMessage, isError: true, cue: ex.Kind == CloudErrorKind.Network ? SoundCue.Warning : null);
         }
         finally
         {
@@ -524,7 +524,7 @@ public sealed partial class RemindersViewModel : PageViewModel
         }
         catch (CloudException ex)
         {
-            _notify.Show(ex.UserMessage, isError: true);
+            _notify.Show(ex.UserMessage, isError: true, cue: ex.Kind == CloudErrorKind.Network ? SoundCue.Warning : null);
         }
         finally
         {

@@ -223,6 +223,28 @@ class SupabaseCloud(
     }
 
     // ------------------------------------------------------------------------------------------ الواجهة
+    override suspend fun teamInbox(after: String?): ChatInbox {
+        val r = rpc("api_chat_inbox", buildJsonObject { put("p_after", after) }).jsonObject
+        return ChatInbox(r.str("cursor"), r.getValue("items").jsonArray.map {
+            val o = it.jsonObject
+            ChatInboxMessage(o.str("id"), o.str("sender"), o.str("name"), o.getValue("group").jsonPrimitive.booleanOrNull ?: false)
+        })
+    }
+    override suspend fun teamMembers(): List<TeamMember> = rpc("api_chat_members").jsonArray.map {
+        val o = it.jsonObject; TeamMember(o.str("id"), o.str("name"), o.str("role"))
+    }
+    override suspend fun teamMessages(peer: String?, before: String?): List<TeamMessage> =
+        rpc("api_chat_read", buildJsonObject { put("p_peer", peer); put("p_before", before) }).jsonArray.map {
+            val o = it.jsonObject; TeamMessage(o.str("id"), o.str("sender"), o.str("name"), o.str("body"), o.str("at"), o.str("cursor"))
+        }
+    override suspend fun sendTeamMessage(id: String, peer: String?, body: String) {
+        rpc("api_chat_send", buildJsonObject { put("p_id", id); put("p_peer", peer); put("p_body", body) })
+    }
+    override suspend fun activityFeed(before: Long?): List<ActivityEntry> =
+        rpc("api_activity_feed", buildJsonObject { put("p_before", before) }).jsonArray.map {
+            val o = it.jsonObject; ActivityEntry(o.str("id"), o.str("actor_name"), o.str("at"), o.str("table"), o.str("op"), o.str("label"))
+        }
+
     override suspend fun me(): MeInfo {
         val r = rpc("api_me").jsonObject
         val u = r.getValue("user").jsonObject

@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:pages="using:Makhzan.Presentation.Pages"
+ x:Class="Makhzan.App.Views.InventoryTableView" x:DataType="pages:InventoryTableViewModel">
+ <UserControl.Styles>
+   <Style Selector="Border.tableRow"><Setter Property="Background" Value="{DynamicResource Surface}"/></Style>
+   <Style Selector="Border.tableRow.alt"><Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/></Style>
+   <Style Selector="Border.tableRow.head"><Setter Property="Background" Value="{DynamicResource Brand}"/></Style>
+   <Style Selector="Border.tableRow.head TextBlock"><Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="Bold"/></Style>
+ </UserControl.Styles>
+ <Grid Margin="36,6,36,24" RowDefinitions="Auto,*" RowSpacing="12">
+  <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
+   <TextBox Classes="field" Watermark="ابحث عن منتج" Text="{Binding Search}"/>
+   <Button Grid.Column="1" Classes="mk tonal" Content="−" Command="{Binding ZoomOutCommand}"/>
+   <Button Grid.Column="2" Classes="mk tonal" Content="{Binding ZoomText}" Command="{Binding ResetZoomCommand}" ToolTip.Tip="Ctrl + عجلة الماوس"/>
+   <Button Grid.Column="3" Classes="mk tonal" Content="+" Command="{Binding ZoomInCommand}"/>
+  </Grid>
+  <Border Grid.Row="1" Classes="card" ClipToBounds="True" Padding="0">
+   <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+    <LayoutTransformControl x:Name="ZoomHost">
+     <ItemsControl ItemsSource="{Binding Rows}">
+      <ItemsControl.ItemTemplate><DataTemplate x:DataType="pages:TableLine">
+       <Border Classes="tableRow" Classes.head="{Binding Header}" Classes.alt="{Binding Alternate}" BorderBrush="{DynamicResource OutlineSoft}" BorderThickness="0,0,0,1">
+        <ItemsControl ItemsSource="{Binding Cells}">
+         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+         <ItemsControl.ItemTemplate><DataTemplate x:DataType="pages:TableCell">
+          <Border Width="{Binding Width}" Padding="10,14" BorderBrush="{DynamicResource OutlineSoft}" BorderThickness="0,0,1,0"><TextBlock Text="{Binding Text}" TextWrapping="Wrap"/></Border>
+         </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+       </Border>
+      </DataTemplate></ItemsControl.ItemTemplate>
+     </ItemsControl>
+    </LayoutTransformControl>
+   </ScrollViewer>
+  </Border>
+ </Grid>
+</UserControl>
