@@ -13,12 +13,12 @@
    </Grid>
   </Border>
   <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
-   <Button Classes="mk primary" Content="{Binding ActiveText}" Command="{Binding ShowPendingCommand}"/>
-   <Button Grid.Column="1" Classes="mk tonal" Content="{Binding SentText}" Command="{Binding ShowSentCommand}"/>
+   <Button Classes="mk" Classes.primary="{Binding !Archived}" Classes.tonal="{Binding Archived}" Content="{Binding ActiveText}" Command="{Binding ShowPendingCommand}"/>
+   <Button Grid.Column="1" Classes="mk" Classes.primary="{Binding Archived}" Classes.tonal="{Binding !Archived}" Content="{Binding SentText}" Command="{Binding ShowSentCommand}"/>
    <TextBox Grid.Column="2" Classes="field" Watermark="بحث عن زبون" Text="{Binding Search}"/>
    <ComboBox Grid.Column="3" ItemsSource="{Binding Filters}" SelectedIndex="{Binding Filter}" MinWidth="165"/>
   </Grid>
-  <ListBox Grid.Row="2" ItemsSource="{Binding Rows}" Background="Transparent">
+  <ListBox Grid.Row="2" ItemsSource="{Binding Rows}" Background="Transparent" IsVisible="{Binding HasRows}">
    <ListBox.ItemTemplate>
     <DataTemplate x:DataType="vm:FollowUpRow">
      <Border Classes="card" Margin="0,0,0,10" Padding="16">
@@ -43,5 +43,8 @@
     </DataTemplate>
    </ListBox.ItemTemplate>
   </ListBox>
+  <Border Grid.Row="2" Classes="card" IsVisible="{Binding !HasRows}" Padding="28" VerticalAlignment="Top">
+   <StackPanel HorizontalAlignment="Center" Spacing="8"><c:PhIcon Kind="check-circle-fill" Size="40" Foreground="{DynamicResource Sale}" HorizontalAlignment="Center"/><TextBlock Classes="title" Text="لا توجد حسابات في هذه القائمة" HorizontalAlignment="Center"/><TextBlock Classes="caption" Text="تتحدّث المتابعة عند تغيير الديون أو تسجيل الإرسال." HorizontalAlignment="Center"/></StackPanel>
+  </Border>
  </Grid>
 </UserControl>

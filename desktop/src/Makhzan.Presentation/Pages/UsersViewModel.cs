@@ -108,7 +108,7 @@ public sealed partial class UsersViewModel : PageViewModel
         }
         catch (CloudException ex)
         {
-            _notify.Show(ex.UserMessage, isError: true);
+            _notify.Show(ex.UserMessage, isError: true, cue: ex.Kind == CloudErrorKind.Network ? SoundCue.Warning : null);
             return null;
         }
     }
@@ -179,7 +179,7 @@ public sealed partial class UsersViewModel : PageViewModel
         }
         catch (CloudException ex)
         {
-            _notify.Show(ex.UserMessage, isError: true);
+            _notify.Show(ex.UserMessage, isError: true, cue: ex.Kind == CloudErrorKind.Network ? SoundCue.Warning : null);
         }
     }
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import com.bakir.makhzan.presentation.*
 import com.bakir.makhzan.ui.components.*
 import com.bakir.makhzan.ui.theme.*
+import kotlin.math.roundToInt
 
 @Composable
 fun InventoryTableScreen(state: AppState, back: () -> Unit) {
@@ -37,7 +38,7 @@ fun InventoryTableScreen(state: AppState, back: () -> Unit) {
         SearchField(query, { query = it }, "ابحث عن منتج", Modifier.padding(horizontal = 16.dp))
         Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton({ zoom = (zoom - .15f).coerceAtLeast(.65f) }) { Text("−") }
-            TextButton({ zoom = 1f }) { Text("${(zoom*100).toInt()}%") }
+            TextButton({ zoom = 1f }) { Text("${(zoom*100).roundToInt()}%") }
             OutlinedButton({ zoom = (zoom + .15f).coerceAtMost(2f) }) { Text("+") }
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)

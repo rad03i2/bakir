@@ -257,8 +257,9 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         openingMessage = true
         sendScope.launch {
             try {
-                val file = if (!sms && message.card != null) withContext(Dispatchers.IO) {
-                    try { ReceiptImage.savePng(context, message.card, java.util.UUID.randomUUID().toString()) } catch (_: Exception) { null }
+                val card = message.card
+                val file = if (!sms && card != null) withContext(Dispatchers.IO) {
+                    try { ReceiptImage.savePng(context, card, java.util.UUID.randomUUID().toString()) } catch (_: Exception) { null }
                 } else null
                 val opened = if (sms) Launch.sms(context, digits, message.text)
                     else (file != null && Launch.whatsappImage(context, file, message.text, digits)) || Launch.openUrl(context, vm.whatsAppLink(message, message.text))

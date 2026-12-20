@@ -198,7 +198,7 @@ class ScreensTest {
     @Test
     fun follow_up_has_summary_and_pending_accounts() {
         rule.setContent { Host { com.bakir.makhzan.ui.screens.FollowUpScreen(demo, {}, {}, { _, _, _ -> }) } }
-        rule.onNodeWithText("المبلغ المتأخر", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("المبلغ المتأخر ·", substring = true).assertIsDisplayed()
         rule.onNodeWithText("المرسل إليهم", substring = true).assertIsDisplayed()
         shot("android-follow-up")
     }

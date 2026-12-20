@@ -16,6 +16,7 @@ public sealed partial class FollowUpViewModel(AppModel app, Workflows flows, INa
     [ObservableProperty] private string _olderCount = "0";
     [ObservableProperty] private string _activeText = "المتابعة";
     [ObservableProperty] private string _sentText = "المرسل إليهم";
+    [ObservableProperty] private bool _hasRows;
     public string[] Filters { get; } = ["الكل", "المهلة المتفق عليها", "شهر", "شهران", "أكثر من شهرين", "30 يوماً فأكثر"];
     public BulkObservableCollection<FollowUpRow> Rows { get; } = [];
     partial void OnSearchChanged(string value) => Refresh();
@@ -41,5 +42,6 @@ public sealed partial class FollowUpViewModel(AppModel app, Workflows flows, INa
         Rows.ReplaceAll(all.Where(r => (r.Sent is not null) == Archived &&
             (Filter switch { 1 => r.LateDays > 0, 2 => r.Bucket == 2, 3 => r.Bucket == 3, 4 => r.Bucket == 4, 5 => r.Age >= 30, _ => true }) &&
             CustomerList.Matches(r.Customer, Search)));
+        HasRows = Rows.Count > 0;
     }
 }

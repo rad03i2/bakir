@@ -43,6 +43,8 @@ class SoundsTest {
     @Test
     fun `notice cue follows error flag`() {
         assertEquals(SoundCue.Error, SoundCue.forNotice(isError = true, cue = SoundCue.Add))
+        assertEquals(SoundCue.Warning, SoundCue.forNotice(isError = true, cue = SoundCue.Warning))
+        assertEquals(null, SoundCue.Warning.file)
         assertEquals(SoundCue.Add, SoundCue.forNotice(isError = false, cue = SoundCue.Add))
         assertEquals(SoundCue.Success, SoundCue.forNotice(isError = false))
     }

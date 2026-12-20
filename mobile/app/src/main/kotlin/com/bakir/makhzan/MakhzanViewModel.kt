@@ -568,7 +568,7 @@ class MakhzanViewModel(private val application: Application) {
                 coordinator?.syncNow()
                 notify(if (n == 0) "لا تذكيرات جديدة الآن" else "أُنشئ ${Display.num(java.math.BigDecimal(n))} تذكير جديد")
             } catch (e: CloudException) {
-                notify(e.userMessage, isError = true)
+                notify(e.userMessage, isError = true, cue = if (e.kind == CloudErrorKind.Network) SoundCue.Warning else null)
             }
         }
     }
@@ -580,7 +580,7 @@ class MakhzanViewModel(private val application: Application) {
                 coordinator?.syncNow()
                 notify("تم حفظ إعدادات التذكير")
             } catch (e: CloudException) {
-                notify(e.userMessage, isError = true)
+                notify(e.userMessage, isError = true, cue = if (e.kind == CloudErrorKind.Network) SoundCue.Warning else null)
             }
         }
     }
@@ -601,7 +601,7 @@ class MakhzanViewModel(private val application: Application) {
     suspend fun catalog(): PermissionCatalog? = catalog ?: try {
         withContext(Dispatchers.IO) { cloud.catalog() }.also { catalog = it }
     } catch (e: CloudException) {
-        notify(e.userMessage, isError = true)
+        notify(e.userMessage, isError = true, cue = if (e.kind == CloudErrorKind.Network) SoundCue.Warning else null)
         null
     }
 
@@ -640,7 +640,7 @@ class MakhzanViewModel(private val application: Application) {
                 notify(if (active) "تم تفعيل الحساب" else "تم تعطيل الحساب")
                 loadUsers()
             } catch (e: CloudException) {
-                notify(e.userMessage, isError = true)
+                notify(e.userMessage, isError = true, cue = if (e.kind == CloudErrorKind.Network) SoundCue.Warning else null)
             }
         }
     }

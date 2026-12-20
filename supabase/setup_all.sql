@@ -1972,6 +1972,7 @@ alter table app.audit_log add constraint audit_log_op_check check (op in ('inser
 alter table app.audit_log add column if not exists action_at timestamptz;
 alter table app.audit_log add column if not exists label text;
 alter table app.audit_log add column if not exists actor_name text;
+create index if not exists audit_log_shop_id_idx on app.audit_log(shop_id,id desc);
 create or replace function app.tg_audit() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
