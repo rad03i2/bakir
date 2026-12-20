@@ -73,12 +73,26 @@ public sealed partial class ChatViewModel(AppModel app, ICloud cloud, TeamOutbox
     private bool _stopped;
     private bool _loading;
     private bool _initializing;
+    private string? _requestedPeer;
+    public void OpenPeer(string? peer) { _requestedPeer = peer ?? ""; if (Members.FirstOrDefault(m => m.Id == _requestedPeer) is { } member) { Selected = member; _requestedPeer = null; } }
     private string? Peer => string.IsNullOrEmpty(Selected?.Id) ? null : Selected?.Id;
     public async Task DrainAsync()
     {
         if (App.Me?.UserId is not { } user) return;
         try { await outbox.FlushAsync(user,cloud,() => !_stopped && App.Me?.UserId == user).ConfigureAwait(true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { Status = "تعذّر قراءة طابور الرسائل المحلي"; }
+    }
+    public async Task<ChatInbox?> PollInboxAsync()
+    {
+        if (_stopped || App.Me?.UserId is not { } user) return null;
+        try
+        {
+            var inbox = await cloud.TeamInboxAsync(outbox.Cursor(user)).ConfigureAwait(true);
+            if (_stopped || App.Me?.UserId != user) return null;
+            outbox.SetCursor(user,inbox.Cursor);
+            return inbox;
+        }
+        catch (Exception ex) when (ex is CloudException or NotSupportedException or IOException or UnauthorizedAccessException) { return null; }
     }
     private void MergeRows(IEnumerable<TeamMessage> messages)
     {
@@ -118,7 +132,7 @@ public sealed partial class ChatViewModel(AppModel app, ICloud cloud, TeamOutbox
     {
         if (_loading || _stopped || Sending) return;
         _loading = true;
-        var target = Peer;
+        var target = _requestedPeer ?? Peer;
         try
         {
             if (!older)
@@ -132,8 +146,14 @@ public sealed partial class ChatViewModel(AppModel app, ICloud cloud, TeamOutbox
                     Members.ReplaceAll(next);
                     Selected = Members.FirstOrDefault(m => m.Id == (target ?? "")) ?? Members[0];
                     if (Peer != target) Rows.Clear();
+                    _requestedPeer = null;
                     _initializing = false;
                 }
+            }
+            if (_requestedPeer is { } requested && Members.FirstOrDefault(m => m.Id == requested) is { } peerMember)
+            {
+                _initializing = true; Selected = peerMember; _initializing = false;
+                Rows.Clear(); _requestedPeer = null;
             }
             target = Peer;
             var messages = await cloud.TeamMessagesAsync(target, older ? Rows.FirstOrDefault()?.Message.Cursor : null).ConfigureAwait(true);

@@ -67,9 +67,9 @@ fun ActivityScreen(vm: MakhzanViewModel, state: AppState, back: () -> Unit) {
 }
 
 @Composable
-fun ChatScreen(vm: MakhzanViewModel, state: AppState, back: () -> Unit) {
+fun ChatScreen(vm: MakhzanViewModel, state: AppState, initialPeer: String? = null, back: () -> Unit) {
     val c = Mk.c
-    var peer by remember { mutableStateOf<String?>(null) }
+    var peer by remember(initialPeer) { mutableStateOf(initialPeer) }
     var members by remember { mutableStateOf<List<TeamMember>>(emptyList()) }
     var rows by remember { mutableStateOf<List<TeamMessage>>(emptyList()) }
     var draft by remember(peer) { mutableStateOf("") }

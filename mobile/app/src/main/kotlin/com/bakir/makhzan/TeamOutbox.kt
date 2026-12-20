@@ -16,6 +16,8 @@ class TeamOutbox(context: Context) {
     private fun key(user: String, id: String) = "$user:$id"
     private fun entries(user: String): List<JSONObject> = prefs.all.filterKeys { it.startsWith("$user:") }.values
         .mapNotNull { try { JSONObject(it as String) } catch (_: Exception) { null } }.sortedBy { it.getString("at") }
+    fun cursor(user: String): String? = prefs.getString("cursor-$user", null)
+    fun cursor(user: String, value: String) { prefs.edit().putString("cursor-$user",value).apply() }
     fun queue(user: String, id: String, peer: String?, text: String) {
         val value = JSONObject().put("id", id).put("peer", peer ?: "").put("body", text).put("at", Instant.now().toString())
         check(prefs.edit().putString(key(user,id),value.toString()).commit()) { "تعذّر حفظ الرسالة" }
@@ -32,7 +34,7 @@ class TeamOutbox(context: Context) {
                 cloud.sendTeamMessage(e.getString("id"),e.getString("peer").ifBlank { null },e.getString("body"))
                 prefs.edit().remove(key(user,e.getString("id"))).commit()
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (_: CloudException) { break }
+            catch (e: CloudException) { if (e.kind == CloudErrorKind.Forbidden || e.kind == CloudErrorKind.Invalid) continue else break }
         }
     }
 }

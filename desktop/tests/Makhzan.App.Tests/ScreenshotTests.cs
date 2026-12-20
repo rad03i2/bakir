@@ -45,6 +45,24 @@ public class ScreenshotTests
     }
 
     [AvaloniaFact]
+    public async Task Follow_up_and_full_inventory_table()
+    {
+        using var h = await Harness.OpenAsync();
+        await h.GoAsync(PageId.FollowUp);
+        var follow = Assert.IsType<FollowUpViewModel>(h.Main.Shell!.CurrentPage);
+        Assert.NotEmpty(follow.Rows);
+        AssertDrawn(await h.ShotAsync("win-follow-up"));
+        await h.GoAsync(PageId.InventoryTable);
+        var table = Assert.IsType<InventoryTableViewModel>(h.Main.Shell!.CurrentPage);
+        Assert.True(table.Rows.Count > 1);
+        AssertDrawn(await h.ShotAsync("win-inventory-table"));
+        table.ZoomInCommand.Execute(null);
+        Assert.True(table.Zoom > 1);
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-inventory-table-zoom"));
+    }
+
+    [AvaloniaFact]
     public async Task Inventory_filter_out_and_search()
     {
         using var h = await Harness.OpenAsync();

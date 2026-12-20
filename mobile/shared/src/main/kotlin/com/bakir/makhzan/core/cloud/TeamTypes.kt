@@ -5,3 +5,6 @@ data class ActivityEntry(val id: String, val actor: String, val at: String, val 
     val title: String get() = (when (op) { "insert" -> "إضافة"; "delete" -> "حذف"; "restore" -> "استعادة"; else -> "تعديل" }) +
         " · " + (when (table) { "products" -> "منتج"; "customers" -> "زبون"; "transactions" -> "حركة"; "trucks" -> "تريلة"; "payments" -> "حساب"; else -> "رسالة" }) + if (label.isNotBlank()) " · $label" else ""
 }
+
+data class ChatInboxMessage(val id: String, val sender: String, val name: String, val group: Boolean)
+data class ChatInbox(val cursor: String, val items: List<ChatInboxMessage>)

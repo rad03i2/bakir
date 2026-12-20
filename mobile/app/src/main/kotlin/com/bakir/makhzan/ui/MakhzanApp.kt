@@ -140,7 +140,7 @@ private sealed interface Page {
     data object FollowUp : Page
     data object InventoryTable : Page
     data object Notifications : Page
-    data object Chat : Page
+    data class Chat(val peer: String? = null) : Page
     data object Users : Page
 }
 
@@ -298,6 +298,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         vm.consumeTarget()
         overlay = null
         when (t.kind) {
+            "chat" -> { pages.clear(); pages.add(Page.Chat(t.id.ifEmpty { null })) }
             NoticeTarget.CUSTOMER -> if (acc.canViewCustomers && current.customer(t.id) != null) {
                 pages.clear(); tabName = Tab.Customers.name; pages.add(Page.CustomerDetail(t.id))
             }
@@ -397,7 +398,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             onOpenSettings = { go(Tab.More) }, onSeeTransactions = { pages.add(Page.Transactions) },
             onSeeCustomers = { go(Tab.Customers) }, onSeeTrucks = { pages.add(Page.Trucks) },
             onFollowUp = { pages.add(Page.FollowUp) }, onInventory = { go(Tab.Inventory) },
-            onNotifications = { pages.add(Page.Notifications) }, onChat = { pages.add(Page.Chat) },
+            onNotifications = { pages.add(Page.Notifications) }, onChat = { pages.add(Page.Chat()) },
         )
     }
 
@@ -522,7 +523,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         onSend = ::sendDirect)
                     Page.InventoryTable -> com.bakir.makhzan.ui.screens.InventoryTableScreen(state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     Page.Notifications -> com.bakir.makhzan.ui.screens.ActivityScreen(vm, state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
-                    Page.Chat -> com.bakir.makhzan.ui.screens.ChatScreen(vm, state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
+                    is Page.Chat -> com.bakir.makhzan.ui.screens.ChatScreen(vm, state, target.peer) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     Page.Users -> UsersScreen(
                         usersUi,
                         UsersActions(

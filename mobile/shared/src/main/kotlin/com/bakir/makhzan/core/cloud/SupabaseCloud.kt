@@ -223,6 +223,13 @@ class SupabaseCloud(
     }
 
     // ------------------------------------------------------------------------------------------ الواجهة
+    override suspend fun teamInbox(after: String?): ChatInbox {
+        val r = rpc("api_chat_inbox", buildJsonObject { put("p_after", after) }).jsonObject
+        return ChatInbox(r.str("cursor"), r.getValue("items").jsonArray.map {
+            val o = it.jsonObject
+            ChatInboxMessage(o.str("id"), o.str("sender"), o.str("name"), o.getValue("group").jsonPrimitive.booleanOrNull ?: false)
+        })
+    }
     override suspend fun teamMembers(): List<TeamMember> = rpc("api_chat_members").jsonArray.map {
         val o = it.jsonObject; TeamMember(o.str("id"), o.str("name"), o.str("role"))
     }

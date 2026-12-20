@@ -28,10 +28,10 @@ fun InventoryTableScreen(state: AppState, back: () -> Unit) {
     var query by remember { mutableStateOf("") }
     val finance = state.access.canSeeFinance
     val rows = remember(state, query) { InventoryList.rows(state, query, StockFilter.All) }
-    val headers = listOf("المنتج", "الوحدة", "المشترى", "المباع", "المتوفر", "باليتات", "الحالة", "متوسط البيع", "المبيعات") +
-        if (finance) listOf("متوسط الشراء", "المشتريات", "قيمة المخزون", "الرصيد", "الربح") else emptyList()
-    val widths = listOf(180, 85, 100, 100, 105, 100, 120, 120, 140) +
-        if (finance) listOf(120, 140, 140, 140, 140) else emptyList()
+    val headers = listOf("المنتج", "الوحدة", "المشترى", "المباع", "المتوفر", "باليتات", "الحالة", "متوسط البيع", "المبيعات", "القطع بالباليتة", "حد التنبيه", "سعر البيع المحدد") +
+        if (finance) listOf("متوسط الشراء", "المشتريات", "قيمة المخزون", "الرصيد", "الربح", "سعر الشراء المحدد") else emptyList()
+    val widths = listOf(180, 85, 100, 100, 105, 100, 120, 120, 140, 135, 120, 140) +
+        if (finance) listOf(120, 140, 140, 140, 140, 150) else emptyList()
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("جدول المنتجات", "${rows.size} منتج", Modifier.statusBarsPadding(), onBack = back)
         SearchField(query, { query = it }, "ابحث عن منتج", Modifier.padding(horizontal = 16.dp))
@@ -68,9 +68,9 @@ fun InventoryTableScreen(state: AppState, back: () -> Unit) {
                 LazyColumn {
                     itemsIndexed(rows, key = { _, r -> r.productId }) { index, r ->
                         Line(listOf(r.name, r.row.product.unit, r.boughtQty, r.soldQty, r.available, r.pallets,
-                            r.statusText, r.avgSell, Display.num(r.row.soldTotal)) +
+                            r.statusText, r.avgSell, Display.num(r.row.soldTotal), Display.num(r.row.product.perPallet), Display.num(r.row.product.minStock), Display.num(r.row.product.sellPrice)) +
                             if (finance) listOf(r.avgBuy, Display.num(r.row.boughtTotal), Display.num(r.row.stockValue),
-                                Display.num(r.row.balance), Display.num(r.row.profit)) else emptyList(), alternate = index % 2 != 0)
+                                Display.num(r.row.balance), Display.num(r.row.profit), Display.num(r.row.product.buyPrice)) else emptyList(), alternate = index % 2 != 0)
                     }
                 }
             }

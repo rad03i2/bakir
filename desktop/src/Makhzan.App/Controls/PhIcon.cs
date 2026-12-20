@@ -15,6 +15,9 @@ public sealed class PhIcon : Control
     private static readonly Dictionary<string, Geometry?> Cache = [];
     private static readonly Dictionary<string, string> CustomerPaths = new()
     {
+        ["inventory-table"] = "M3,4 H21 V20 H3 Z M3,9 H21 M3,14 H21 M9,4 V20 M15,4 V20",
+        ["team-chat"] = "M4,4 H20 Q22,4 22,6 V16 Q22,18 20,18 H11 L5,22 V18 H4 Q2,18 2,16 V6 Q2,4 4,4 Z M7,9 H17 M7,13 H14",
+
         ["customer-cafe"] = "M4,7 H17 V17 Q17,21 13,21 H8 Q4,21 4,17 Z M17,9 H20 Q23,9 23,12 Q23,15 20,15 H17 M8,3 V5 M13,3 V5",
         ["customer-gym"] = "M3,9 H6 V15 H3 Z M18,9 H21 V15 H18 Z M6,6 H9 V18 H6 Z M15,6 H18 V18 H15 Z M9,12 H15",
         ["customer-field"] = "M3,4 H21 V20 H3 Z M12,4 V20 M3,8 H7 V16 H3 M21,8 H17 V16 H21 M12,9 A3,3 0 1,0 12,15 A3,3 0 1,0 12,9",

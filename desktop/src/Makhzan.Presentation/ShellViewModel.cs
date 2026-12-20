@@ -19,6 +19,8 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
 {
     private readonly AppModel _app;
     private readonly ISoundPlayer _sounds;
+    private readonly INotificationService _chatNotify;
+    private readonly ISystemNotifier? _chatSystem;
     private bool _navReady;
     private readonly Workflows _flows;
     private readonly Dictionary<PageId, object> _pages;
@@ -38,6 +40,8 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         ISoundPlayer? sounds = null)
     {
         _app = app;
+        _chatNotify = notify;
+        _chatSystem = systemNotifier;
         _sounds = sounds ?? NoSounds.Instance;
         Sync = sync;
         // التحديث اليدوي (F5 أو السحب اللمسي): مزامنة الآن بمؤشر؛ المزامنة اللحظية تبقى تلقائية
@@ -120,7 +124,19 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
     {
         while (!_disposed)
         {
-            await ((ChatViewModel)_pages[PageId.Chat]).DrainAsync().ConfigureAwait(true);
+            var chat = (ChatViewModel)_pages[PageId.Chat];
+            await chat.DrainAsync().ConfigureAwait(true);
+            var inbox = await chat.PollInboxAsync().ConfigureAwait(true);
+            if (!_disposed && inbox is not null)
+            {
+                foreach (var message in inbox.Items)
+                {
+                    var title = "رسالة من " + message.Name;
+                    var detail = message.Group ? "محادثة الفريق" : "رسالة خاصة";
+                    _chatNotify.Show(title, cue: SoundCue.Notify);
+                    _chatSystem?.Notify(title, detail, new NoticeTarget("chat",message.Group ? "" : message.Sender).Key);
+                }
+            }
             await Task.Delay(5000).ConfigureAwait(true);
         }
     }
@@ -144,9 +160,9 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         (PageId.Users, "المستخدمون", "user-gear"),
         (PageId.More, "المزيد", "gear-six"),
         (PageId.FollowUp, "المتابعة", "calendar-blank"),
-        (PageId.InventoryTable, "جدول المنتجات", "stack"),
+        (PageId.InventoryTable, "جدول المنتجات", "inventory-table"),
         (PageId.Activity, "الإشعارات", "bell"),
-        (PageId.Chat, "الرسائل", "paper-plane-tilt-fill"),
+        (PageId.Chat, "الرسائل", "team-chat"),
     ];
 
     private bool Visible(PageId id) => id switch
@@ -246,6 +262,10 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
 
         switch (t.Kind)
         {
+            case "chat":
+                GoTo(PageId.Chat);
+                ((ChatViewModel)_pages[PageId.Chat]).OpenPeer(t.Id);
+                break;
             case NoticeTarget.CustomerKind when _app.Access.CanViewCustomers && _app.FindCustomer(t.Id) is not null:
                 OpenCustomer(t.Id);
                 break;

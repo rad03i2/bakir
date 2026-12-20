@@ -11,6 +11,7 @@ public sealed class TeamOutbox(string dataPath)
     private readonly object _gate = new();
     private readonly Dictionary<string, List<PendingChat>> _memory = new(StringComparer.Ordinal);
     private bool _flushing;
+    private readonly Dictionary<string,string> _cursors = new(StringComparer.Ordinal);
     private string? DirectoryFor(string user) => Path.IsPathFullyQualified(dataPath) && Guid.TryParse(user, out var id)
         ? Path.Combine(Path.GetDirectoryName(dataPath)!, "team-outbox", id.ToString()) : null;
     private List<PendingChat> Read(string user)
@@ -19,6 +20,29 @@ public sealed class TeamOutbox(string dataPath)
         if (dir is null) return _memory.GetValueOrDefault(user) ?? [];
         if (!Directory.Exists(dir)) return [];
         return [.. Directory.EnumerateFiles(dir,"*.json").Select(f => JsonSerializer.Deserialize<PendingChat>(File.ReadAllText(f))).OfType<PendingChat>().OrderBy(e => e.At,StringComparer.Ordinal)];
+    }
+    public string? Cursor(string user)
+    {
+        lock (_gate)
+        {
+            var dir = DirectoryFor(user);
+            if (dir is null) return _cursors.GetValueOrDefault(user);
+            var path = Path.Combine(dir,"inbox-cursor");
+            return File.Exists(path) ? File.ReadAllText(path) : null;
+        }
+    }
+    public void SetCursor(string user, string cursor)
+    {
+        if (cursor.Length == 0) return;
+        lock (_gate)
+        {
+            var dir = DirectoryFor(user);
+            if (dir is null) { _cursors[user] = cursor; return; }
+            Directory.CreateDirectory(dir);
+            var path = Path.Combine(dir,"inbox-cursor");
+            File.WriteAllText(path + ".tmp",cursor);
+            File.Move(path + ".tmp",path,true);
+        }
     }
     public void Queue(string user, PendingChat message)
     {
@@ -59,6 +83,7 @@ public sealed class TeamOutbox(string dataPath)
             {
                 if (!stillActive()) break;
                 try { await cloud.SendTeamMessageAsync(e.Id,e.Peer,e.Body).ConfigureAwait(false); }
+                catch (CloudException ex) when (ex.Kind is CloudErrorKind.Forbidden or CloudErrorKind.Invalid) { continue; }
                 catch (Exception ex) when (ex is CloudException or NotSupportedException) { break; }
                 lock (_gate)
                 {

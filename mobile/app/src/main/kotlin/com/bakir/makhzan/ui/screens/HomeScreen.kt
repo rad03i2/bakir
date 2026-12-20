@@ -148,7 +148,7 @@ private fun HomeHeader(shop: String, today: LocalDate, onNotifications: () -> Un
         if (sync.status == SyncStatus.Offline || sync.status == SyncStatus.Error) Ic(Ph.CloudSlash, size = 19.dp, tint = c.neg, description = sync.statusText)
         RoundIconButton(Ph.Bell, "الإشعارات", onNotifications)
         Spacer(Modifier.width(6.dp))
-        RoundIconButton(Ph.PaperPlaneTiltFill, "الرسائل", onChat)
+        RoundIconButton(R.drawable.team_chat, "الرسائل", onChat)
     }
 }
 
@@ -412,7 +412,6 @@ private fun DebtsCard(stats: CustomerStats, currency: String, modifier: Modifier
                     Text("ديون الزبائن", style = MaterialTheme.typography.titleMedium, color = c.ink)
                     Text("${Display.num(BigDecimal(stats.withDebt))} زبون عليهم دين", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
                 }
-                Ic(Ph.CaretLeft, size = 18.dp, tint = c.inkFaint)
             }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 NumText(Display.num(stats.receivable), color = c.neg, fontSize = 28.sp, fontWeight = FontWeight.Bold)

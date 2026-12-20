@@ -171,6 +171,19 @@ class MakhzanViewModel(private val application: Application) {
                 val uid = model?.me?.userId
                 if (uid != null && _session.value == Session.SignedIn) {
                     teamOutbox.flush(uid, cloud) { model?.me?.userId == uid && _session.value == Session.SignedIn }
+                    try {
+                        val inbox = cloud.teamInbox(teamOutbox.cursor(uid))
+                        if (model?.me?.userId == uid && _session.value == Session.SignedIn) {
+                            teamOutbox.cursor(uid,inbox.cursor)
+                            for (msg in inbox.items) {
+                                val target = com.bakir.makhzan.presentation.NoticeTarget("chat", if (msg.group) "" else msg.sender).key
+                                val detail = if (msg.group) "محادثة الفريق" else "رسالة خاصة"
+                                AndroidNotifier.change(application, "رسالة من ${msg.name}", detail, target)
+                                if (AppForeground.visible) notify("رسالة من ${msg.name}", cue = SoundCue.Notify)
+                            }
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: Exception) { /* poll again silently */ }
                 }
                 kotlinx.coroutines.delay(5000)
             }

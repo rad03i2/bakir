@@ -195,6 +195,23 @@ class ScreensTest {
         shot("home-empty")
     }
 
+    @Test
+    fun follow_up_has_summary_and_pending_accounts() {
+        rule.setContent { Host { com.bakir.makhzan.ui.screens.FollowUpScreen(demo, {}, {}, { _, _, _ -> }) } }
+        rule.onNodeWithText("المبلغ المتأخر", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("المرسل إليهم", substring = true).assertIsDisplayed()
+        shot("android-follow-up")
+    }
+
+    @Test
+    fun inventory_table_zoom_changes_scale() {
+        rule.setContent { Host { com.bakir.makhzan.ui.screens.InventoryTableScreen(demo) {} } }
+        rule.onNodeWithText("جدول المنتجات").assertIsDisplayed()
+        rule.onNodeWithText("+").performClick()
+        rule.onNodeWithText("115%").assertIsDisplayed()
+        shot("android-inventory-table")
+    }
+
     // ------------------------------------------------------------ المخزن
     @Test
     fun inventory_shows_stock_rows() {

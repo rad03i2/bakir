@@ -15,9 +15,8 @@
    <Button Grid.Column="3" Classes="mk tonal" Content="+" Command="{Binding ZoomInCommand}"/>
   </Grid>
   <Border Grid.Row="1" Classes="card" ClipToBounds="True" Padding="0">
-   <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" PointerWheelChanged="ZoomWheel">
-    <LayoutTransformControl>
-     <LayoutTransformControl.LayoutTransform><ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}"/></LayoutTransformControl.LayoutTransform>
+   <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+    <LayoutTransformControl x:Name="ZoomHost">
      <ItemsControl ItemsSource="{Binding Rows}">
       <ItemsControl.ItemTemplate><DataTemplate x:DataType="pages:TableLine">
        <Border Classes="tableRow" Classes.head="{Binding Header}" Classes.alt="{Binding Alternate}" BorderBrush="{DynamicResource OutlineSoft}" BorderThickness="0,0,0,1">

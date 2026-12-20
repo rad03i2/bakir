@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:c="using:Makhzan.App.Controls" xmlns:vm="using:Makhzan.Presentation" xmlns:pages="using:Makhzan.Presentation.Pages"
  x:Class="Makhzan.App.Views.FollowUpView" x:DataType="pages:FollowUpViewModel">
+ <UserControl.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></UserControl.Styles>
  <Grid Margin="36,6,36,24" RowDefinitions="Auto,Auto,*" RowSpacing="14">
   <Border Background="{DynamicResource HeroBrush}" CornerRadius="24" Padding="22">
    <Grid ColumnDefinitions="2*,*,*,*,*" ColumnSpacing="18">

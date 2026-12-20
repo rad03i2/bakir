@@ -2070,6 +2070,23 @@ begin
  if not exists(select 1 from app.team_messages where id=p_id and shop_id=p.shop_id and sender=p.id and recipient is not distinct from p_peer and body=btrim(p_body)) then raise exception 'permission_denied' using errcode='42501'; end if;
  return jsonb_build_object('id',p_id);
 end $$;
+-- Notifications contain metadata only; private message bodies never leave their conversation.
+create or replace function public.api_chat_inbox(p_after timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare p app.profiles; result jsonb; edge timestamptz;
+begin
+ p:=app.require_member();
+ if p_after is null then
+   return jsonb_build_object('cursor',clock_timestamp(),'items','[]'::jsonb);
+ end if;
+ select coalesce(jsonb_agg(jsonb_build_object('id',m.id,'sender',m.sender,'name',pr.full_name,'group',m.recipient is null) order by m.at,m.id),'[]'::jsonb),max(m.at)
+ into result,edge from
+ (select * from app.team_messages where shop_id=p.shop_id and sender<>p.id and (recipient is null or recipient=p.id) and at>p_after order by at,id limit 100) m
+ join app.profiles pr on pr.id=m.sender;
+ return jsonb_build_object('cursor',coalesce(edge,p_after),'items',result);
+end $$;
+revoke all on function public.api_chat_inbox(timestamptz) from public,anon;
+grant execute on function public.api_chat_inbox(timestamptz) to authenticated;
 revoke all on function public.api_activity_feed(bigint),public.api_chat_members(),public.api_chat_read(uuid,timestamptz),public.api_chat_send(uuid,uuid,text) from public,anon;
 grant execute on function public.api_activity_feed(bigint),public.api_chat_members(),public.api_chat_read(uuid,timestamptz),public.api_chat_send(uuid,uuid,text) to authenticated;
 commit;

@@ -88,7 +88,7 @@ fun InventoryScreen(state: AppState, actions: InventoryActions, modifier: Modifi
             ScreenHeader(
                 "المخزن", "${Display.num(BigDecimal(counts.all))} منتج" + if (finance) " · قيمة المخزون ${Display.num(t.stockValue)} ${state.currency}" else "",
                 Modifier.statusBarsPadding(),
-            ) { RoundIconButton(Ph.Stack, "جدول المنتجات", actions.onTable) }
+            ) { RoundIconButton(com.bakir.makhzan.R.drawable.inventory_table, "جدول المنتجات", actions.onTable) }
         }
         if (state.report.rows.isEmpty()) {
             item {

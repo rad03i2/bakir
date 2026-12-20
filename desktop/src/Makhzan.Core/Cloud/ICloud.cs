@@ -23,6 +23,7 @@ public sealed record CloudConfig(string Url, string Key)
 /// <summary>واجهة الخادم السحابي بأنواع قوية. كل الأخطاء تُرمى <see cref="CloudException"/>.</summary>
 public interface ICloud
 {
+    Task<ChatInbox> TeamInboxAsync(string? after, CancellationToken ct = default) => Task.FromResult(new ChatInbox(after ?? "", []));
     Task<IReadOnlyList<TeamMember>> TeamMembersAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<TeamMember>>([]);
     Task<IReadOnlyList<TeamMessage>> TeamMessagesAsync(string? peer, string? before = null, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<TeamMessage>>([]);
     Task SendTeamMessageAsync(string id, string? peer, string body, CancellationToken ct = default) => Task.FromException(new NotSupportedException("Messaging unavailable"));

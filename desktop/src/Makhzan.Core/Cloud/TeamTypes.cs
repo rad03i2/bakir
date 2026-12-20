@@ -10,3 +10,6 @@ public sealed record ActivityEntry(string Id, string Actor, string At, string Ta
       + " · " + (Table switch { "products" => "منتج", "customers" => "زبون", "transactions" => "حركة", "trucks" => "تريلة", "payments" => "حساب", _ => "رسالة" })
       + (Label.Length > 0 ? " · " + Label : "");
 }
+
+public sealed record ChatInboxMessage(string Id, string Sender, string Name, bool Group);
+public sealed record ChatInbox(string Cursor, IReadOnlyList<ChatInboxMessage> Items);

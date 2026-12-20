@@ -65,7 +65,7 @@
 
                 <Border Grid.Row="2" Classes="tile" Padding="14,12">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                        <c:PhIcon Kind="{Binding Sync.Icon}" Size="22" Foreground="{DynamicResource Sale}" VerticalAlignment="Center"/>
+                        <Panel><c:PhIcon Kind="{Binding Sync.Icon}" Size="22" Foreground="{DynamicResource Sale}" IsVisible="{Binding !Sync.IsDisconnected}" VerticalAlignment="Center"/><c:PhIcon Kind="{Binding Sync.Icon}" Size="22" Foreground="{DynamicResource Neg}" IsVisible="{Binding Sync.IsDisconnected}" VerticalAlignment="Center"/></Panel>
                         <StackPanel Grid.Column="1">
                             <TextBlock Classes="sub" Text="{Binding Sync.StatusText}" FontSize="12.5" TextWrapping="Wrap" MaxWidth="170"/>
                             <TextBlock Classes="caption" Text="{Binding Sync.LastSyncText}" FontSize="11.5" Classes.num="True"/>
@@ -84,7 +84,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                     <Button Classes="mk tonal" Command="{Binding GoToPageCommand}" CommandParameter="{x:Static ps:PageId.Activity}" ToolTip.Tip="الإشعارات"><c:PhIcon Kind="bell" Size="22"/></Button>
-                    <Button Classes="mk tonal" Command="{Binding GoToPageCommand}" CommandParameter="{x:Static ps:PageId.Chat}" ToolTip.Tip="الرسائل"><c:PhIcon Kind="paper-plane-tilt-fill" Size="22"/></Button>
+                    <Button Classes="mk tonal" Command="{Binding GoToPageCommand}" CommandParameter="{x:Static ps:PageId.Chat}" ToolTip.Tip="الرسائل"><c:PhIcon Kind="team-chat" Size="22"/></Button>
                 </StackPanel>
             </Grid>
 
