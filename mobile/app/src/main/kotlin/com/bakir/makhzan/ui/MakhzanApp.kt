@@ -144,6 +144,7 @@ private sealed interface Page {
     data object Reports : Page
     data object InventoryTable : Page
     data class TrailerTable(val id: String) : Page
+    data class ProductFocus(val name: String) : Page
     data object Notifications : Page
     data class Chat(val peer: String? = null) : Page
     data object Users : Page
@@ -450,14 +451,15 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             ) { target ->
                 when (target) {
                     Tab.Home -> HomeScreen(state, vm.today, home, listState = homeList, sync = sync)
-                    Tab.Inventory -> InventoryScreen(
+                    Tab.Inventory, is Page.ProductFocus -> InventoryScreen(
                         state,
                         InventoryActions(
                             onBuy = { openTransaction(TransactionType.Buy, it) }, onSell = { openTransaction(TransactionType.Sell, it) },
                             onEdit = { id -> if (vm.allow(Perm.PRODUCTS_EDIT, "تعديل المنتجات")) current.product(id)?.let { overlay = Overlay.ProductEditor(it) } },
                             onNewProduct = { newTruck() }, onTable = { pages.add(Page.InventoryTable) },
                         ),
-                        listState = inventoryList,
+                        listState = if (target is Page.ProductFocus) rememberLazyListState() else inventoryList,
+                        initialSearch = (target as? Page.ProductFocus)?.name.orEmpty(),
                     )
                     Tab.Customers -> CustomersScreen(
                         state, vm.today,
@@ -531,7 +533,17 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                     Page.Reports -> com.bakir.makhzan.ui.screens.ReportsScreen(state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     is Page.TrailerTable -> com.bakir.makhzan.ui.screens.InventoryTableScreen(state, target.id) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     Page.InventoryTable -> com.bakir.makhzan.ui.screens.InventoryTableScreen(state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
-                    Page.Notifications -> com.bakir.makhzan.ui.screens.ActivityScreen(vm, state) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
+                    Page.Notifications -> com.bakir.makhzan.ui.screens.ActivityScreen(vm, state, open = { route ->
+                        when (route.kind) {
+                            "sale" -> current.db.transactions.firstOrNull { it.id == route.id && !it.deleted }?.let { showMessage(vm.saleReceipt(it)) }
+                            "payment" -> current.db.payments.firstOrNull { it.id == route.id && !it.deleted }?.let { showMessage(vm.paymentReceipt(it)) }
+                            "booking" -> pages.add(Page.Bookings(route.id))
+                            "product" -> current.product(route.id)?.let { pages.add(Page.ProductFocus(it.name)) }
+                            NoticeTarget.CUSTOMER -> pages.add(Page.CustomerDetail(route.id))
+                            NoticeTarget.TRUCK -> pages.add(Page.TruckDetail(route.id))
+                            else -> Unit
+                        }
+                    }) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     is Page.Chat -> com.bakir.makhzan.ui.screens.ChatScreen(vm, state, target.peer, onBooking={pages.add(Page.Bookings(it))}) { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) }
                     Page.Users -> UsersScreen(
                         usersUi,

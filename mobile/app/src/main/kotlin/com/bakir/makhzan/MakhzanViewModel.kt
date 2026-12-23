@@ -167,6 +167,15 @@ class MakhzanViewModel(private val application: Application) {
 
     val deviceCode: String get() = model?.syncState?.deviceCode?.ifEmpty { null } ?: "-"
 
+    private val journal by lazy {
+        com.bakir.makhzan.presentation.ActivityFeed(java.io.File(dir, "activity-v1.json"),
+            { if (_session.value == Session.SignedIn) com.bakir.makhzan.presentation.activityScope(model?.me) else "" },
+            { before -> cloud.activityFeed(before) })
+    }
+    val activityPage get() = journal.page
+    suspend fun refreshActivity(older: Boolean = false) = withContext(Dispatchers.IO) { journal.refresh(older) }
+    private var journalJob: kotlinx.coroutines.Job? = null
+
     init {
         syncScope.launch {
             while (true) {
@@ -176,7 +185,10 @@ class MakhzanViewModel(private val application: Application) {
                         val remote=cloud.syncBookings(m.db.bookings.filter{it.pending}.take(100))
                         if(model===m && m.me?.userId==uid){
                             val merged=BookingRules.merge(m.db.bookings,remote)
-                            if(merged!=m.db.bookings)m.applyRemote{it.copy(bookings=BookingRules.merge(it.bookings,remote))}
+                            if(merged!=m.db.bookings) {
+                                m.applyRemote{it.copy(bookings=BookingRules.merge(it.bookings,remote))}
+                                syncScope.launch { journal.refresh() }
+                            }
                         }
                     }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){}
                 }
@@ -347,6 +359,15 @@ class MakhzanViewModel(private val application: Application) {
         scope.launch { co.authLost.collect { onAuthLost(it) } }
         scope.launch { co.rejected.collect { notify("رفض الخادم $it تعديلاً (خارج صلاحياتك) وأُعيدت نسخة الخادم", isError = true) } }
         _session.value = Session.SignedIn
+        journalJob?.cancel()
+        journalJob = syncScope.launch {
+            launch { co.activityChanged.collect { journal.refresh() } }
+            var key = ""
+            m.state.collect { state ->
+                val next = com.bakir.makhzan.presentation.activityScope(state.me)
+                if (key != next) { key = next; journal.refresh() }
+            }
+        }
         co.start()
         SyncService.start(application) // خدمة أمامية: تبقي القناة اللحظية حيّة والتطبيق في الخلفية
         BackgroundGuard.schedule(application) // منبّه + مهمة دورية: يسحبان ويُنبّهان حتى لو قُتلت الخدمة أو العملية
@@ -383,6 +404,7 @@ class MakhzanViewModel(private val application: Application) {
         coordinator = null
         scope.launch(Dispatchers.IO) {
             SyncService.stop(application)
+            journalJob?.cancel()
             BackgroundGuard.cancel(application)
             if (e.kind == CloudErrorKind.AccountDisabled) {
                 cloud.logout()
@@ -667,7 +689,6 @@ class MakhzanViewModel(private val application: Application) {
         teamOutbox.queue(uid,id,peer,body)
         teamOutbox.flush(uid,cloud) { model?.me?.userId == uid && _session.value == Session.SignedIn }
     }
-    suspend fun activityFeed(before: Long? = null) = withContext(Dispatchers.IO) { cloud.activityFeed(before) }
 
     fun generateReminders() {
         scope.launch(Dispatchers.IO) {

@@ -127,6 +127,25 @@ public class ScreenshotTests
     }
 
     [AvaloniaFact]
+    public async Task Team_notifications_open_a_historical_entry()
+    {
+        using var h = await Harness.OpenAsync();
+        h.Cloud.Activity = [
+            new("13", "باكر", "2026-12-23 19:52:04", "payments", "insert", "تسديد", "p", Headline: "سجّل باكر تسديداً من أحمد علي", Detail: "75,000 د.ع  ·  نقداً  ·  وصل 104"),
+            new("12", "باكر", "2026-12-23 18:25:04", "transactions", "delete", "بيع", "s", Headline: "حذف باكر عملية بيع لأحمد علي", Detail: "20 كرتون من ماء 500 مل  ·  100,000 د.ع"),
+            new("11", "باكر", "2026-12-23 17:10:02", "trucks", "update", "12", "t", Headline: "عدّل باكر مصروفات التريلة 12", Detail: "تفويل سيارة  ·  25,000 د.ع"),
+        ];
+        await h.GoAsync(PageId.Activity);
+        var page = (ActivityViewModel)h.Main.Shell!.CurrentPage!;
+        Assert.Equal(3, page.Rows.Count);
+        Assert.Empty(page.Status);
+        AssertDrawn(await h.ShotAsync("win-activity"));
+        await page.OpenCommand.ExecuteAsync(page.Rows[1]);
+        Assert.Contains("العملية المحذوفة", page.Archive);
+        Assert.Contains("100,000", page.Archive);
+    }
+
+    [AvaloniaFact]
     public async Task Products_and_more()
     {
         using var h = await Harness.OpenAsync();

@@ -19,6 +19,9 @@ public sealed partial class MoreViewModel : PageViewModel
     private bool _runAtStartup;
 
     [ObservableProperty]
+    private string _accountIcon = "user-circle-fill";
+
+    [ObservableProperty]
     private string _accountName = "";
 
     [ObservableProperty]
@@ -83,6 +86,7 @@ public sealed partial class MoreViewModel : PageViewModel
     protected override void Refresh()
     {
         var me = _app.Me;
+        AccountIcon = me?.IsManager == true ? "manager" : "user-circle-fill";
         AccountName = me?.FullName is { Length: > 0 } n ? n : "المستخدم";
         AccountSub = me is null ? "" : $"{(me.IsManager ? "مدير" : "مشرف")} · {Display.Login(me.Email)}";
         ShopName = _app.ShopName;

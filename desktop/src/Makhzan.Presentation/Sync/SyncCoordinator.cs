@@ -79,6 +79,7 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
     public event Action<CloudException>? AuthLost;
 
     /// <summary>وصل من الآخرين سجلات جديدة/معدَّلة (ومن غيّرها إن عُرف) — تُحوَّل إلى إشعارات.</summary>
+    public event Action? ActivityChanged;
     public event Action<IReadOnlyList<RecordChange>, string?>? ChangesReceived;
 
     public bool IsDisconnected => Status is SyncStatus.Offline or SyncStatus.Error;
@@ -314,6 +315,7 @@ public sealed partial class SyncCoordinator : ObservableObject, IDisposable
                 LastError = null;
                 Status = SyncStatus.Idle;
                 LastSyncMs = _app.Sync.LastSyncMs;
+                if (report.Pushed > 0 || report.Incoming.Count > 0) ActivityChanged?.Invoke();
                 Pending = _app.Sync.PendingCount;
             });
             if (report.Pushed > 0 && _realtime is { } rt)

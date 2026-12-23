@@ -433,6 +433,27 @@ class ScreensTest {
     }
 
     @Test
+    fun notifications_are_immediately_visible_and_deleted_rows_open_history() {
+        val data = listOf(
+            com.bakir.makhzan.core.cloud.ActivityEntry("13","باكر","2026-12-23 19:52:04","payments","insert","تسديد","p",headline="سجّل باكر تسديداً من أحمد علي",detail="75,000 د.ع  ·  نقداً  ·  وصل 104"),
+            com.bakir.makhzan.core.cloud.ActivityEntry("12","باكر","2026-12-23 18:25:04","transactions","delete","بيع","s",headline="حذف باكر عملية بيع لأحمد علي",detail="20 كرتون من ماء 500 مل  ·  100,000 د.ع"),
+            com.bakir.makhzan.core.cloud.ActivityEntry("11","باكر","2026-12-23 17:10:02","trucks","update","12","t",headline="عدّل باكر مصروفات التريلة 12",detail="تفويل سيارة  ·  25,000 د.ع")
+        )
+        var opened = ""
+        rule.setContent { Host {
+            com.bakir.makhzan.ui.screens.ActivityList(com.bakir.makhzan.presentation.ActivityPage(rows=data,ready=true), {}, {}) {
+                opened=it.rowId
+                it.op!="delete"
+            }
+        } }
+        rule.onNodeWithText(data.first().title).performClick()
+        rule.runOnIdle { check(opened=="p") }
+        shot("activity")
+        rule.onNodeWithText(data[1].title).performClick()
+        rule.onNodeWithText("تفاصيل العملية المحذوفة").assertExists()
+    }
+
+    @Test
     fun more_screen_has_update_and_no_sync_card_export_or_shop_settings() {
         rule.setContent {
             Host {
