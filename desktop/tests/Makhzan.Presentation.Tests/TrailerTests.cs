@@ -39,6 +39,43 @@ public class TrailerTests
     }
 
     [Fact]
+    public async Task Itemized_expenses_preserve_legacy_total_and_change_only_one_trailer()
+    {
+        var app = (await SeedAsync()).App;
+        var db = app.Db;
+        var truck = db.Trucks[0];
+        ExpenseDraft[] drafts = [new("legacy", "مصروفات سابقة", "50"), new(null, "صيانة", "٦٠"), new(null, "تفويل سيارة", "20")];
+        Assert.Null(TruckExpenses.Apply(db, Access.None, truck, drafts, app.Now).Database);
+        foreach (var bad in new[] { "", "0", "-9", "12x", "3.222", "1,2" })
+            Assert.Null(TruckExpenses.Apply(db, app.Access, truck, [drafts[0], drafts[1], drafts[2] with { Amount = bad }], app.Now).Database);
+        Assert.Null(TruckExpenses.Apply(db, app.Access, truck, [drafts[0], new(null, " ", "1")], app.Now).Database);
+        Assert.Equal(25000.25m, TruckExpenses.ParseAmount("٢٥٬٠٠٠٫٢٥"));
+        var next = Assert.IsType<Database>(TruckExpenses.Apply(db, app.Access, truck, drafts, app.Now).Database);
+        var saved = next.Trucks[0];
+        Assert.Equal(130m, saved.OtherCosts);
+        Assert.Equal(truck.PurchaseDate, saved.PurchaseDate);
+        Assert.Same(db.Trucks[1], next.Trucks[1]);
+        Assert.Same(db.Transactions, next.Transactions);
+        Assert.Equal(1230m, TruckTotals.Compute(next, saved).GrandTotal);
+        Assert.Equal(230m, TrailerReports.For(next, truck.Id, app.Clock.Today)!.Totals.Profit);
+        Assert.Null(TruckExpenses.Apply(next, app.Access, truck, drafts, app.Now).Database);
+        var wire = System.Text.Json.JsonSerializer.Serialize(saved, CloudJson.Options);
+        Assert.Contains("updated_at", wire);
+        var copy = System.Text.Json.JsonSerializer.Deserialize<Truck>(wire, CloudJson.Options)!;
+        Assert.Equal(TruckExpenses.Visible(saved), TruckExpenses.Visible(copy));
+        await app.ReplaceAsync(next);
+        var ed = new TruckExpensesViewModel(app, saved, false);
+        ed.Rows[1].Amount = "30";
+        ed.Rows[2].RemoveCommand.Execute(null);
+        await ed.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(80m, app.Db.Trucks[0].OtherCosts);
+        Assert.Equal(2, TruckExpenses.Visible(app.Db.Trucks[0]).Count);
+        var editor = new TruckEditorViewModel(app, app.Db.Trucks[0]) { Supplier = "مورد جديد" };
+        await editor.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(2, TruckExpenses.Visible(app.Db.Trucks[0]).Count);
+    }
+
+    [Fact]
     public async Task Explicit_sale_uses_named_trailer_and_does_not_consume_fifo_lot()
     {
         var t=await SeedAsync();

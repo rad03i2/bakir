@@ -87,7 +87,7 @@ class InMemoryCloud {
         )
         return if (!masked) db else db.copy(
             products = db.products.map { it.copy(buyPrice = java.math.BigDecimal.ZERO) },
-            trucks = db.trucks.map { it.copy(freightCost = java.math.BigDecimal.ZERO, otherCosts = java.math.BigDecimal.ZERO) },
+            trucks = db.trucks.map { it.copy(freightCost = java.math.BigDecimal.ZERO, otherCosts = java.math.BigDecimal.ZERO, extra = it.extra.copy(expenses = emptyList())) },
             transactions = db.transactions.map { if (it.type == TransactionType.Buy) it.copy(price = java.math.BigDecimal.ZERO) else it },
         )
     }

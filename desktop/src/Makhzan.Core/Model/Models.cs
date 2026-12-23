@@ -130,11 +130,17 @@ public sealed record Payment
     public bool Deleted { get; init; }
 }
 
+/// <summary>One independently versioned expense. A tombstone prevents old devices restoring a removed row.</summary>
+public sealed record TruckExpense(string Id, string Description, decimal Amount, long UpdatedAt, bool Deleted = false);
+
 /// <summary>
 /// حقول التريلة الإضافية. تُزامَن داخل عمود <c>extra</c> (jsonb) الموجود أصلاً في الخادم، فلا تحتاج أي تغيير في الباكند.
 /// </summary>
 public sealed record TruckExtra
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<TruckExpense>? Expenses { get; init; }
+
     /// <summary>تاريخ شراء التريلة (قد يسبق وصولها). null = يوم الوصول.</summary>
     public DateOnly? PurchasedOn { get; init; }
 

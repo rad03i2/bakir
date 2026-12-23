@@ -585,6 +585,24 @@ class MakhzanViewModel(private val application: Application) {
         return r
     }
 
+    suspend fun saveExpenses(initial: Truck, drafts: List<com.bakir.makhzan.presentation.ExpenseDraft>): String? {
+        val m = model ?: return "البيانات غير جاهزة"
+        return try {
+            var validation: String? = null
+            val error = withContext(Dispatchers.IO) {
+                m.commit { db ->
+                    val result = com.bakir.makhzan.presentation.TruckExpenses.apply(db, m.access, initial, drafts, m.now())
+                    validation = result.error
+                    result.database ?: db
+                }
+            }
+            val failure = validation ?: error
+            if (failure == null) notify("تم حفظ مصروفات التريلة", cue = SoundCue.Add)
+            failure
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { android.util.Log.e("Makhzan", "Truck expenses", e); "تعذّر حفظ المصروفات" }
+    }
+
     suspend fun saveIntake(truckId: String, lines: List<IntakeLine>): String? {
         val m = model ?: return "البيانات غير جاهزة"
         return try {

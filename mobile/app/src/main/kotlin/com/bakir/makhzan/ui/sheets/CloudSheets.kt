@@ -237,10 +237,8 @@ fun TruckSheet(
             style = MaterialTheme.typography.labelSmall, color = Mk.c.inkSoft,
         )
         if (showFinance) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MkField(form.freight, { form = form.copy(freight = it) }, "الإيجار", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true, suffix = currency)
-                MkField(form.other, { form = form.copy(other = it) }, "المصروفات", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true, suffix = currency)
-            }
+            MkField(form.freight, { form = form.copy(freight = it) }, "الإيجار", keyboard = DecimalKeyboard, numeric = true, suffix = currency)
+            Text("أضف المصروفات مع الوصف والمبلغ من تفاصيل التريلة بعد الحفظ", style = MaterialTheme.typography.bodySmall, color = Mk.c.inkSoft)
         }
         MkField(form.note, { form = form.copy(note = it) }, "ملاحظة (اختياري)", leading = Ph.NotePencil)
         if (onDelete != null) {

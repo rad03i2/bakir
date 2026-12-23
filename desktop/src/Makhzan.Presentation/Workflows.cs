@@ -289,6 +289,13 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         }
     }
 
+    public async Task EditExpensesAsync(Truck t, bool add)
+    {
+        if (!TruckExpenses.CanEdit(app.Access)) return;
+        if (await dialogs.ShowEditorAsync(new TruckExpensesViewModel(app, t, add)).ConfigureAwait(true))
+            notify.Show("تم حفظ مصروفات التريلة", cue: SoundCue.Add);
+    }
+
     public async Task EditTruckAsync(Truck t)
     {
         if (!Allow(Perm.TrucksEdit, "تعديل التريلات"))
@@ -311,10 +318,9 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
         }
 
         var closedOn = close ? (app.Clock.Today < t.ArrivedOn ? t.ArrivedOn : app.Clock.Today) : (DateOnly?)null;
-        var updated = t with { Extra = t.Extra with { ClosedOn = closedOn }, UpdatedAt = app.Now };
         await app.CommitAsync(db => db with
         {
-            Trucks = [.. db.Trucks.Select(x => x.Id == t.Id ? updated : x)],
+            Trucks = [.. db.Trucks.Select(x => x.Id == t.Id ? x with { Extra = x.Extra with { ClosedOn = closedOn }, UpdatedAt = Math.Max(x.UpdatedAt + 1, app.Now) } : x)],
         }).ConfigureAwait(true);
         notify.Show(close ? "أُنهيت التريلة" : "أُعيد فتح التريلة");
     }

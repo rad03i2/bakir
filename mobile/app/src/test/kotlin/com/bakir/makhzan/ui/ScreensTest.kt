@@ -367,6 +367,23 @@ class ScreensTest {
     }
 
     @Test
+    fun expense_sheet_accepts_description_and_amount() {
+        var saved = ""
+        rule.setContent { Host(dark = true) {
+            com.bakir.makhzan.ui.sheets.TruckExpensesSheet(demo, demo.truck("t-2")!!, true, {
+                saved = it.single().description + it.single().amount
+                null
+            }, {})
+        } }
+        rule.onNodeWithText("وصف المصروف").performTextInput("تفويل سيارة")
+        rule.onNodeWithText("المبلغ").performTextInput("25000")
+        rule.onNodeWithText("حفظ المصروفات").performClick()
+        rule.waitForIdle()
+        org.junit.Assert.assertEquals("تفويل سيارة25000", saved)
+        shot("truck-expenses")
+    }
+
+    @Test
     fun finished_truck_detail_shows_its_own_end_dates_and_profit() {
         rule.setContent { Host { TruckDetailScreen(demo, "t-0", TruckDetailActions({}, {}, {}, {})) } }
         rule.onNodeWithText("منتهية").assertIsDisplayed()
