@@ -58,6 +58,40 @@ class TrailerPresentationTest {
     private fun state(db: Database = db(), me: MeInfo = manager) = AppState.of(db, Access(me), today)
 
     @Test
+    fun `expenses validate as a batch and retain old costs across editing and sync`() {
+        val db = db()
+        val truck = db.trucks.first()
+        val access = Access(manager)
+        val drafts = listOf(ExpenseDraft("legacy", "مصروفات سابقة", "50"), ExpenseDraft(null, "صيانة", "٦٠"), ExpenseDraft(null, "تفويل سيارة", "20"))
+        assertNull(TruckExpenses.apply(db, Access.NONE, truck, drafts, 2).database)
+        for (bad in listOf("", "0", "-9", "12x", "3.222", "1,2"))
+            assertNull(TruckExpenses.apply(db, access, truck, drafts.dropLast(1) + drafts.last().copy(amount = bad), 2).database)
+        assertNull(TruckExpenses.apply(db, access, truck, drafts + ExpenseDraft(null, " ", "1"), 2).database)
+        assertEquals(BigDecimal("25000.25"), TruckExpenses.parseAmount("٢٥٬٠٠٠٫٢٥"))
+        val next = assertNotNull(TruckExpenses.apply(db, access, truck, drafts, 2).database)
+        val saved = next.trucks.first()
+        assertEquals(BigDecimal(130), saved.otherCosts)
+        assertEquals(truck.purchaseDate, saved.purchaseDate)
+        assertEquals(db.trucks[1], next.trucks[1])
+        assertEquals(db.transactions, next.transactions)
+        val report = TruckList.detail(state(next), "A")!!
+        assertEquals("1,230", report.grandText)
+        assertEquals("230", report.item.profitText)
+        assertNull(TruckExpenses.apply(next, access, truck, drafts, 3).database)
+        val wire = CloudJson.format.encodeToString(saved)
+        assertEquals(saved, CloudJson.format.decodeFromString<Truck>(wire))
+        val rows = TruckExpenses.visible(saved).map { ExpenseDraft(it.id, it.description, it.amount.toPlainString()) }
+        val edited = assertNotNull(TruckExpenses.apply(next, access, saved, listOf(rows[0], rows[1].copy(amount = "30"), rows[2].copy(removed = true)), 3).database)
+        val form = TruckForm.from(saved).copy(supplier = "مورد جديد")
+        val update = TruckFormLogic.validate(form, saved, true, 4) { "unused" }.truck!!
+        val resultDb = TruckFormLogic.save(edited, update)
+        val restored = MakhzanJson.deserialize(MakhzanJson.serialize(resultDb)).trucks.first()
+        assertEquals(BigDecimal(80), restored.otherCosts)
+        assertEquals(2, TruckExpenses.visible(restored).size)
+        assertTrue(restored.extra.expenses.any { it.deleted })
+    }
+
+    @Test
     fun `explicit sale is taken from selected trailer`() {
         val db=db().let { it.copy(transactions=it.transactions.filter{t->t.type==TransactionType.Buy}) }
         val sale=Transaction(id="explicit",type=TransactionType.Sell,productId="p1",truckId="B",qty=BigDecimal(20),price=BigDecimal(18),date=today,updatedAt=1)

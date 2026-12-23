@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:ed="using:Makhzan.Presentation.Editors"
+             x:Class="Makhzan.App.Views.TruckExpensesView" x:DataType="ed:TruckExpensesViewModel">
+    <Grid>
+        <Border Classes="scrim"/>
+        <Border Classes="dialog" Width="680" MaxHeight="660" Margin="16" Padding="24">
+            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="h2" Text="{Binding Title}"/>
+                        <TextBlock Classes="caption" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="mk icon" Command="{Binding CancelCommand}" ToolTip.Tip="إغلاق"><c:PhIcon Kind="x" Size="18"/></Button>
+                </Grid>
+                <Button Grid.Row="1" Classes="mk outline" Command="{Binding AddRowCommand}" HorizontalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="إضافة مصروف آخر"/></StackPanel>
+                </Button>
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" MinHeight="128">
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ed:ExpenseRowViewModel">
+                                <Border Classes="tile" Padding="14">
+                                    <Grid ColumnDefinitions="*,180,Auto" ColumnSpacing="12">
+                                        <StackPanel IsEnabled="{Binding !Removed}">
+                                            <TextBlock Classes="label" Text="وصف المصروف"/>
+                                            <TextBox Classes="field" Text="{Binding Description}" Watermark="مثلاً صيانة أو تفويل سيارة" MaxLength="160"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" IsEnabled="{Binding !Removed}">
+                                            <TextBlock Classes="label" Text="المبلغ"/>
+                                            <TextBox Classes="field" Text="{Binding Amount}" FlowDirection="LeftToRight" Watermark="0" MaxLength="24"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Classes="mk tonal" VerticalAlignment="Bottom" Content="{Binding RemoveText}" Command="{Binding RemoveCommand}"/>
+                                        <Border Grid.ColumnSpan="2" Background="{DynamicResource WarnSoft}" CornerRadius="10" IsVisible="{Binding Removed}" Padding="14">
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Classes="bold" Text="{Binding Description}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Classes="caption" Text="سيُحذف هذا المصروف عند الحفظ"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <StackPanel Grid.Row="3" Spacing="12">
+                    <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap"/>
+                    <Border Background="{DynamicResource WarnSoft}" CornerRadius="14" Padding="16,12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="bold" VerticalAlignment="Center" Text="إجمالي المصروفات دون الإيجار"/>
+                            <TextBlock Grid.Column="1" Classes="bold" FontSize="20" Text="{Binding TotalText}"/>
+                        </Grid>
+                    </Border>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Button Classes="mk primary" Command="{Binding SaveCommand}" MinHeight="48" HorizontalAlignment="Stretch" Content="{Binding SaveText}"/>
+                        <Button Grid.Column="1" Classes="mk tonal" Command="{Binding CancelCommand}" MinHeight="48" Content="إلغاء"/>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

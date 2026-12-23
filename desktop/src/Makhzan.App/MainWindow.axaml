@@ -39,6 +39,7 @@
         <DataTemplate DataType="ed:TransactionEditorViewModel"><v:TransactionEditorView/></DataTemplate>
         <DataTemplate DataType="ed:CustomerEditorViewModel"><v:CustomerEditorView/></DataTemplate>
         <DataTemplate DataType="ed:PaymentEditorViewModel"><v:PaymentEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:TruckExpensesViewModel"><v:TruckExpensesView/></DataTemplate>
         <DataTemplate DataType="ed:TruckIntakeViewModel"><v:TruckIntakeView/></DataTemplate>
         <DataTemplate DataType="ed:TruckEditorViewModel"><v:TruckEditorView/></DataTemplate>
         <DataTemplate DataType="ed:ReceiptViewModel"><v:ReceiptView/></DataTemplate>

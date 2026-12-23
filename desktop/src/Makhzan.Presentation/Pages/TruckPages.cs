@@ -128,6 +128,8 @@ public sealed partial class TrucksViewModel : PageViewModel
     }
 }
 
+public sealed record ExpenseItem(string Description, string AmountText);
+
 public sealed partial class TruckDetailViewModel : PageViewModel
 {
     private readonly AppModel _app;
@@ -205,6 +207,17 @@ public sealed partial class TruckDetailViewModel : PageViewModel
 
     public bool ShowFinance => _app.Access.CanSeeFinance;
 
+    public ObservableCollection<ExpenseItem> Expenses { get; } = [];
+    public bool CanEditExpenses => TruckExpenses.CanEdit(_app.Access);
+    public bool CanManageExpenses => CanEditExpenses && Expenses.Count > 0;
+    public bool NoExpenses => Expenses.Count == 0;
+
+    [RelayCommand]
+    private Task AddExpenseAsync() => Model is { } t ? _flows.EditExpensesAsync(t, true) : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task ManageExpensesAsync() => Model is { } t ? _flows.EditExpensesAsync(t, false) : Task.CompletedTask;
+
     private Truck? Model => _app.FindTruck(Id);
 
     [RelayCommand]
@@ -272,6 +285,15 @@ public sealed partial class TruckDetailViewModel : PageViewModel
             Lines.Add(l);
         }
 
+        Expenses.Clear();
+        if (ShowFinance)
+        {
+            foreach (var row in TruckExpenses.Visible(t))
+                Expenses.Add(new ExpenseItem(row.Description, Display.Num(row.Amount)));
+        }
+        OnPropertyChanged(nameof(CanEditExpenses));
+        OnPropertyChanged(nameof(CanManageExpenses));
+        OnPropertyChanged(nameof(NoExpenses));
         HasLines = Lines.Count > 0;
         CanClose = item.IsOpen && _app.Access.CanEditTrucks;
         CanReopen = t.Extra.ClosedOn is not null && _app.Access.CanEditTrucks;

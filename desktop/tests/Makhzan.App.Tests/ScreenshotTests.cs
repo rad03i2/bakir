@@ -284,6 +284,14 @@ public class ScreenshotTests
         ((TrucksViewModel)h.Main.Shell!.CurrentPage!).OpenById("t-1");
         await h.SettleAsync();
         AssertDrawn(await h.ShotAsync("win-truck-detail" + sfx));
+        var page = (TrucksViewModel)h.Main.Shell.CurrentPage!;
+        page.Detail!.AddExpenseCommand.Execute(null);
+        await h.SettleAsync();
+        var editor = Assert.IsType<TruckExpensesViewModel>(h.Main.Dialogs.Current);
+        editor.Rows[0].Description = "تفويل سيارة";
+        editor.Rows[0].Amount = "25000";
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-truck-expenses" + sfx));
     }
 
     [AvaloniaFact]

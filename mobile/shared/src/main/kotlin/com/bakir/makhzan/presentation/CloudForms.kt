@@ -15,7 +15,6 @@ import com.bakir.makhzan.core.model.Payment
 import com.bakir.makhzan.core.model.PaymentKind
 import com.bakir.makhzan.core.model.PaymentMethod
 import com.bakir.makhzan.core.model.Truck
-import com.bakir.makhzan.core.model.TruckExtra
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -192,9 +191,9 @@ object TruckFormLogic {
             base.copy(
                 truckNo = form.truckNo.trim(), plate = form.plate.trim(), driverName = form.driverName.trim(), driverPhone = form.driverPhone.trim(),
                 supplier = form.supplier.trim(), arrivedOn = form.date, arrivedTime = time.ifEmpty { null },
-                extra = TruckExtra(purchasedOn = form.purchaseDate.takeIf { it != form.date }, closedOn = form.closedDate),
+                extra = base.extra.copy(purchasedOn = form.purchaseDate.takeIf { it != form.date }, closedOn = form.closedDate),
                 freightCost = if (keep) editing!!.freightCost else Numbers.parse(form.freight).max(BigDecimal.ZERO),
-                otherCosts = if (keep) editing!!.otherCosts else Numbers.parse(form.other).max(BigDecimal.ZERO),
+                otherCosts = editing?.otherCosts ?: if (showFinance) Numbers.parse(form.other).max(BigDecimal.ZERO) else BigDecimal.ZERO,
                 note = form.note.trim(), updatedAt = now,
             ),
         )
@@ -205,7 +204,10 @@ object TruckFormLogic {
         val old = db.trucks.firstOrNull { it.id == t.id }
         val moveItems = old != null && old.purchaseDate != t.purchaseDate
         return db.copy(
-            trucks = if (old != null) db.trucks.map { if (it.id == t.id) t else it } else db.trucks + t,
+            trucks = if (old != null) db.trucks.map { if (it.id == t.id) t.copy(
+                extra = t.extra.copy(expenses = it.extra.expenses), otherCosts = it.otherCosts,
+                updatedAt = maxOf(t.updatedAt, it.updatedAt + 1),
+            ) else it } else db.trucks + t,
             transactions = if (!moveItems) db.transactions
             else db.transactions.map { if (it.truckId == t.id && !it.deleted) it.copy(date = t.purchaseDate, updatedAt = t.updatedAt) else it },
         )

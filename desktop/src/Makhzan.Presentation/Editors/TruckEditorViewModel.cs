@@ -156,9 +156,9 @@ public sealed partial class TruckEditorViewModel : EditorViewModel
             Supplier = Supplier.Trim(),
             ArrivedOn = entry,
             ArrivedTime = time.Length == 0 ? null : time,
-            Extra = new TruckExtra { PurchasedOn = purchase == entry ? null : purchase, ClosedOn = closed },
+            Extra = (_editing?.Extra ?? new TruckExtra()) with { PurchasedOn = purchase == entry ? null : purchase, ClosedOn = closed },
             FreightCost = keepCosts ? _editing!.FreightCost : Math.Max(0, Numbers.Parse(FreightText)),
-            OtherCosts = keepCosts ? _editing!.OtherCosts : Math.Max(0, Numbers.Parse(OtherText)),
+            OtherCosts = _editing?.OtherCosts ?? (ShowFinance ? Math.Max(0, Numbers.Parse(OtherText)) : 0),
             Note = Note.Trim(),
             UpdatedAt = _app.Now,
         };
@@ -167,7 +167,11 @@ public sealed partial class TruckEditorViewModel : EditorViewModel
         var now = _app.Now;
         await _app.CommitAsync(db => db with
         {
-            Trucks = _editing is null ? [.. db.Trucks, truck] : [.. db.Trucks.Select(t => t.Id == truck.Id ? truck : t)],
+            Trucks = _editing is null ? [.. db.Trucks, truck] : [.. db.Trucks.Select(t => t.Id == truck.Id ? truck with
+            {
+                Extra = truck.Extra with { Expenses = t.Extra.Expenses }, OtherCosts = t.OtherCosts,
+                UpdatedAt = Math.Max(truck.UpdatedAt, t.UpdatedAt + 1),
+            } : t)],
             Transactions = !moveItems
                 ? db.Transactions
                 : [.. db.Transactions.Select(x => x.TruckId == truck.Id && !x.Deleted ? x with { Date = truck.PurchaseDate, UpdatedAt = now } : x)],

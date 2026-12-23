@@ -151,6 +151,15 @@ data class Payment(
     val deleted: Boolean = false,
 )
 
+@Serializable
+data class TruckExpense(
+    val id: String,
+    val description: String,
+    @Serializable(with = DecimalSerializer::class) val amount: BigDecimal,
+    val updatedAt: Long,
+    val deleted: Boolean = false,
+)
+
 /**
  * حقول التريلة الإضافية. تُزامَن داخل عمود `extra` (jsonb) الموجود أصلاً في الخادم، فلا تحتاج أي تغيير في الباكند.
  */
@@ -160,6 +169,9 @@ data class TruckExtra(
     @Serializable(with = LenientDateSerializer::class) val purchasedOn: LocalDate? = null,
     /** تاريخ إغلاق التريلة يدوياً (انتهاء دورتها). null = يُحسب تلقائياً من نفاد كميتها. */
     @Serializable(with = LenientDateSerializer::class) val closedOn: LocalDate? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val expenses: List<TruckExpense> = emptyList(),
 )
 
 /**

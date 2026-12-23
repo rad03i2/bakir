@@ -68,6 +68,34 @@
                     <Border Grid.Column="5" Classes="card" Padding="18,14" Background="{DynamicResource BrandSoft}" ToolTip.Tip="ربح ما بيع فقط: المبيعات − تكلفة المباع − حصّته من الإيجار والمصروفات"><StackPanel Spacing="4"><TextBlock Text="الربح" Foreground="{DynamicResource OnBrandSoft}" FontSize="12.5"/><TextBlock Classes="num bold" Text="{Binding Trailer.ProfitText}" Tag="{Binding Trailer.ProfitTag}" FontSize="21"/></StackPanel></Border>
                 </Grid>
 
+                <Border Classes="card" IsVisible="{Binding ShowFinance}" Padding="20,16">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Classes="sub" Text="مصروفات التريلة"/>
+                                <TextBlock Classes="caption" Text="تُحسب ضمن تكلفة هذه التريلة فقط"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="mk tonal" Content="تعديل المصروفات" Command="{Binding ManageExpensesCommand}" IsVisible="{Binding CanManageExpenses}"/>
+                            <Button Grid.Column="2" Classes="mk primary" Command="{Binding AddExpenseCommand}" IsVisible="{Binding CanEditExpenses}">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="plus" Size="18"/><TextBlock Text="إضافة مصروف"/></StackPanel>
+                            </Button>
+                        </Grid>
+                        <TextBlock Classes="caption" Text="لم تُسجّل مصروفات بعد" IsVisible="{Binding NoExpenses}"/>
+                        <ItemsControl ItemsSource="{Binding Expenses}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="pages:ExpenseItem">
+                                    <Border Classes="row" Padding="12,8" Margin="0,1">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Classes="num bold" Tag="warn" Text="{Binding AmountText}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
                 <!-- ===== منتجات التريلة (كصفوف كتلة إكسل) ===== -->
                 <Border Classes="card" ClipToBounds="True" IsVisible="{Binding HasLines}">
                     <StackPanel>

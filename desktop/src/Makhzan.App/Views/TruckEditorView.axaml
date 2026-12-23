@@ -79,7 +79,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1">
                         <TextBlock Classes="label" Text="المصروفات"/>
-                        <TextBox Classes="field" FlowDirection="LeftToRight" Text="{Binding OtherText}" Watermark="0"/>
+                        <TextBlock Classes="caption" TextWrapping="Wrap" Text="أضف المصروفات مع الوصف والمبلغ من تفاصيل التريلة بعد الحفظ"/>
                     </StackPanel>
                 </Grid>
                 <StackPanel>

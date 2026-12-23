@@ -1,5 +1,6 @@
 package com.bakir.makhzan.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.bakir.makhzan.presentation.AppState
 import com.bakir.makhzan.presentation.Display
 import com.bakir.makhzan.presentation.TrailerLineRow
+import com.bakir.makhzan.presentation.TruckExpenses
 import com.bakir.makhzan.presentation.TruckItem
 import com.bakir.makhzan.presentation.TruckItemRow
 import com.bakir.makhzan.presentation.TruckList
@@ -166,6 +168,7 @@ class TruckDetailActions(
     val onClose: () -> Unit = {},
     /** إلغاء الانتهاء اليدوي. */
     val onReopen: () -> Unit = {},
+    val onExpenses: (Boolean) -> Unit = {},
     val onTable: () -> Unit = {},
 )
 
@@ -222,7 +225,8 @@ fun TruckDetailScreen(state: AppState, truckId: String, actions: TruckDetailActi
                     TotalChip("الإيجار", it.rentText, c.warn, c.warnSoft, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TotalChip("المصروفات", it.expensesText, c.warn, c.warnSoft, Modifier.weight(1f))
+                    TotalChip("المصروفات", it.expensesText, c.warn, c.warnSoft, Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
+                        .clickable(enabled = TruckExpenses.canEdit(state.access)) { actions.onExpenses(TruckExpenses.visible(it.model).isEmpty()) })
                     TotalChip("المبيعات", it.salesText, c.sale, c.saleSoft, Modifier.weight(1f))
                 }
                 Row(
@@ -237,6 +241,34 @@ fun TruckDetailScreen(state: AppState, truckId: String, actions: TruckDetailActi
                         }
                     }
                     NumText(it.profitText, color = tagColor(it.profitTag), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
+                }
+            }
+        }
+        if (finance) {
+            val expenses = TruckExpenses.visible(it.model)
+            val canEdit = TruckExpenses.canEdit(state.access)
+            item {
+                SectionHeader("مصروفات التريلة", Modifier.padding(horizontal = HPad), count = expenses.size.takeIf { n -> n > 0 },
+                    action = if (canEdit) "إضافة مصروف" else null, onAction = { actions.onExpenses(true) })
+            }
+            item {
+                SurfaceCard(Modifier.padding(horizontal = HPad)) {
+                    if (expenses.isEmpty()) {
+                        Text("لم تُسجّل مصروفات بعد", Modifier.padding(16.dp), color = c.inkSoft, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    expenses.forEachIndexed { index, row ->
+                        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = c.outlineSoft)
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(row.description, Modifier.weight(1f), color = c.ink, style = MaterialTheme.typography.bodyMedium)
+                            NumText(Display.num(row.amount), color = c.warn, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
+                    if (canEdit && expenses.isNotEmpty()) {
+                        Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            OutlinedSheetButton("تعديل المصروفات", Ph.PencilSimple) { actions.onExpenses(false) }
+                        }
+                    }
                 }
             }
         }

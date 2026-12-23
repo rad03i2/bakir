@@ -107,6 +107,7 @@ import com.bakir.makhzan.ui.sheets.ProductSheet
 import com.bakir.makhzan.ui.sheets.QuickAddSheet
 import com.bakir.makhzan.ui.sheets.TransactionSheet
 import com.bakir.makhzan.ui.sheets.TruckSheet
+import com.bakir.makhzan.ui.sheets.TruckExpensesSheet
 import com.bakir.makhzan.ui.sheets.TruckIntakeSheet
 import com.bakir.makhzan.ui.sheets.QuickPaymentSheet
 import com.bakir.makhzan.ui.sheets.UserSheet
@@ -122,6 +123,7 @@ private sealed interface Overlay {
     data class CustomerEditor(val editing: Customer?) : Overlay
     data class PaymentEditor(val customerId: String, val kind: PaymentKind, val editing: Payment?) : Overlay
     data class TruckEditor(val editing: Truck?) : Overlay
+    data class Expenses(val truck: Truck, val add: Boolean) : Overlay
     data class TruckIntake(val truck: Truck) : Overlay
     data object QuickPayment : Overlay
     data class Message(val message: ComposedMessage, val existing: OutboundMessage? = null) : Overlay
@@ -489,6 +491,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         TruckDetailActions(
                             onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
                             onEdit = { current.truck(target.id)?.let { if (vm.allow(Perm.TRUCKS_EDIT, "تعديل التريلات")) overlay = Overlay.TruckEditor(it) } },
+                            onExpenses = { add -> current.truck(target.id)?.let { overlay = Overlay.Expenses(it, add) } },
                             onAddItem = { current.truck(target.id)?.let(::addTruckItem) },
                             onTable = { pages.add(Page.TrailerTable(target.id)) },
                             onEditItem = { editTransaction(it.model) },
@@ -649,6 +652,8 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             onDismiss = { if (overlay is Overlay.TruckEditor) overlay = null },
             onDelete = o.editing?.let { t -> { askDeleteTruck(t) } },
         )
+        is Overlay.Expenses -> TruckExpensesSheet(state, o.truck, o.add,
+            onSave = { vm.saveExpenses(o.truck, it) }, onDismiss = { if (overlay == o) overlay = null })
         is Overlay.TruckIntake -> TruckIntakeSheet(state, o.truck, onSave = { vm.saveIntake(o.truck.id, it) }, onDismiss = { if (overlay is Overlay.TruckIntake) overlay = null })
         Overlay.QuickPayment -> QuickPaymentSheet(
             state, vm.today,

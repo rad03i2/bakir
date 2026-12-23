@@ -85,7 +85,7 @@ public sealed class InMemoryCloud
             ? db with
             {
                 Products = [.. db.Products.Select(p => p with { BuyPrice = 0 })],
-                Trucks = [.. db.Trucks.Select(x => x with { FreightCost = 0, OtherCosts = 0 })],
+                Trucks = [.. db.Trucks.Select(x => x with { FreightCost = 0, OtherCosts = 0, Extra = x.Extra with { Expenses = null } })],
                 Transactions = [.. db.Transactions.Select(x => x.Type == TransactionType.Buy ? x with { Price = 0 } : x)],
             }
             : db;
