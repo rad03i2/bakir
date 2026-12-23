@@ -77,7 +77,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
             [PageId.Reports] = new ReportsViewModel(app),
             [PageId.FollowUp] = new FollowUpViewModel(app, _flows, this),
             [PageId.InventoryTable] = new InventoryTableViewModel(app),
-            [PageId.Activity] = new ActivityViewModel(app, cloud),
+            [PageId.Activity] = new ActivityViewModel(app, cloud, info.DataPath, OpenActivityAsync),
             [PageId.Chat] = new ChatViewModel(app, cloud, new TeamOutbox(info.DataPath), this),
             [PageId.Bookings] = new BookingsViewModel(app, dialogs, notify, _flows),
         };
@@ -89,6 +89,8 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
 
         RebuildNav();
         _navReady = true;
+        Journal.IdentityChanged();
+        sync.ActivityChanged += Journal.Warm;
         _ = DrainChatAsync();
         _ = DrainBookingsAsync();
         _ = TickBookingsAsync();
@@ -171,7 +173,10 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
                     var remote = await _bookingCloud.SyncBookingsAsync(pending).ConfigureAwait(true);
                     if (!_disposed && _app.Me?.UserId == user && _app.Access.CanViewBookings &&
                         BookingRules.Changed(_app.Db.Bookings, BookingRules.Merge(_app.Db.Bookings, remote)))
+                    {
                         await _app.ApplyRemoteAsync(db => db with { Bookings = BookingRules.Merge(db.Bookings, remote) }).ConfigureAwait(true);
+                        Journal.Warm();
+                    }
                 }
                 catch (Exception ex) when (ex is CloudException or NotSupportedException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ObjectDisposedException) { }
             }
@@ -206,6 +211,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
 
     private void OnAppChanged()
     {
+        Journal.IdentityChanged();
         OnPropertyChanged(nameof(ShopName));
         OnPropertyChanged(nameof(Access));
         OnPropertyChanged(nameof(UpdateRequired));
@@ -309,6 +315,59 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         }
     }
 
+    private ActivityViewModel Journal => (ActivityViewModel)_pages[PageId.Activity];
+
+    private async Task<bool> OpenActivityAsync(ActivityEntry entry)
+    {
+        var id = entry.RowId;
+        var access = _app.Access;
+        switch (entry.Table)
+        {
+            case "transactions":
+                var tx = _app.Db.Transactions.FirstOrDefault(t => t.Id == id && !t.Deleted);
+                if (tx is null) return false;
+                if (tx.Type == TransactionType.Sell && access.Can(Perm.SalesView) && access.CanViewProducts &&
+                    (tx.CustomerId is null || access.CanViewCustomers && access.CanViewPayments))
+                {
+                    await _flows.ShowSaleReceiptAsync(tx).ConfigureAwait(true);
+                    return true;
+                }
+                if (tx.Type == TransactionType.Buy && access.CanViewTrucks &&
+                    _app.FindTruck(tx.TruckId ?? entry.TruckId) is { } truck)
+                {
+                    OpenTruck(truck.Id);
+                    return true;
+                }
+                return false;
+            case "payments" when access.CanViewPayments && access.CanViewCustomers:
+                var payment = _app.Db.Payments.FirstOrDefault(p => p.Id == id && !p.Deleted);
+                if (payment is null || _app.FindCustomer(payment.CustomerId) is null) return false;
+                await _flows.ShowPaymentReceiptAsync(payment).ConfigureAwait(true);
+                return true;
+            case "customers" when access.CanViewCustomers && _app.FindCustomer(id) is not null:
+                OpenCustomer(id);
+                return true;
+            case "outbound_messages" when access.CanSendReminders && access.CanViewCustomers && _app.FindCustomer(entry.CustomerId) is not null:
+                OpenCustomer(entry.CustomerId);
+                return true;
+            case "trucks" when access.CanViewTrucks && _app.FindTruck(id) is not null:
+                OpenTruck(id);
+                return true;
+            case "bookings" when access.CanViewBookings && _app.Db.Bookings.Any(b => b.Id == id):
+                OpenBooking(id);
+                return true;
+            case "products" when access.CanViewProducts && _app.FindProduct(id) is { } product:
+                var inventory = (InventoryViewModel)_pages[PageId.Inventory];
+                inventory.SelectedTruck = null;
+                inventory.IsAll = true;
+                inventory.Search = product.Name;
+                GoTo(PageId.Inventory);
+                return true;
+            default:
+                return false;
+        }
+    }
+
     public void OpenCustomer(string customerId)
     {
         GoTo(PageId.Customers);
@@ -381,6 +440,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
     {
         _disposed = true;
         _app.Changed -= OnAppChanged;
+        Sync.ActivityChanged -= Journal.Warm;
         ((ActivityViewModel)_pages[PageId.Activity]).Stop();
         ((ChatViewModel)_pages[PageId.Chat]).Stop();
         foreach (var page in _pages.Values.OfType<IDisposable>())

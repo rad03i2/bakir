@@ -24,45 +24,87 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.painterResource
+import com.bakir.makhzan.presentation.ActivityPage
+import com.bakir.makhzan.presentation.activityScope
+import com.bakir.makhzan.presentation.destination
+import com.bakir.makhzan.presentation.NoticeTarget
+
 @Composable
-fun ActivityScreen(vm: MakhzanViewModel, state: AppState, back: () -> Unit) {
-    val c = Mk.c
-    var rows by remember { mutableStateOf<List<ActivityEntry>>(emptyList()) }
-    var error by remember { mutableStateOf("") }
-    var showLog by remember { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(true) }
+fun ActivityScreen(vm: MakhzanViewModel, state: AppState, open: (NoticeTarget) -> Unit, back: () -> Unit) {
+    val feed by vm.activityPage.collectAsStateWithLifecycle()
+    val owner = activityScope(state.me)
     val scope = rememberCoroutineScope()
-    suspend fun load(older: Boolean) {
-        try {
-            val next = vm.activityFeed(if (older) rows.lastOrNull()?.id?.toLongOrNull() else null)
-            rows = (if (older) rows + next else next + rows).distinctBy { it.id }.sortedByDescending { it.id.toLongOrNull() }
-            error = ""
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { error = "تعذّر تحديث السجل. تحقق من الاتصال وتحديث الخادم." }
-        loading = false
+    LaunchedEffect(owner) {
+        while (true) {
+            vm.refreshActivity()
+            delay(6000)
+        }
     }
-    LaunchedEffect(state.me?.userId) { while (true) { load(false); delay(6000) } }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom=24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    key(owner) {
+        ActivityList(if (feed.owner == owner) feed else ActivityPage(), back,
+            older = { scope.launch { vm.refreshActivity(true) } },
+            open = { row -> row.destination(state)?.let { open(it); true } ?: false })
+    }
+}
+
+@Composable
+internal fun ActivityList(page: ActivityPage, back: () -> Unit, older: () -> Unit, open: (ActivityEntry) -> Boolean) {
+    val c = Mk.c
+    var showLog by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf<ActivityEntry?>(null) }
+    val rows = if (showLog) page.rows else page.rows.take(100)
+    val list = rememberLazyListState()
+    // Follow new operations while the reader is at the top. Keep their position in older history.
+    LaunchedEffect(rows.firstOrNull()?.id,showLog) {
+        if (!showLog && list.firstVisibleItemIndex < 3) list.scrollToItem(0)
+    }
+    LazyColumn(Modifier.fillMaxSize(),state=list, contentPadding = PaddingValues(bottom=24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { ScreenHeader(if (showLog) "سجل الحركات" else "الإشعارات", "عمليات الفريق", Modifier.statusBarsPadding(), onBack=back) }
         item { Row(Modifier.padding(horizontal=16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterPill("الإشعارات", !showLog, { showLog=false })
             FilterPill("سجل الحركات", showLog, { showLog=true })
         } }
-        if (error.isNotBlank()) item { Text(error, Modifier.padding(16.dp), color=c.neg) }
-        if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        if (!loading && rows.isEmpty()) item { EmptyState(Ph.Bell,"لا توجد عمليات مسجّلة","ستظهر هنا عمليات الفريق بعد المزامنة.") }
+        if (page.status.isNotBlank()) item { Text(page.status, Modifier.padding(16.dp), color=c.warn) }
+        if (page.ready && rows.isEmpty()) item { EmptyState(Ph.Bell,"لا توجد عمليات مسجّلة","ستظهر هنا عمليات الفريق بعد المزامنة") }
         items(rows, key={it.id}) { r ->
-            SurfaceCard(Modifier.padding(horizontal=16.dp)) {
+            val icon = when {
+                r.op == "delete" -> Ph.Trash
+                r.table == "payments" -> Ph.HandCoins
+                r.table == "transactions" -> Ph.Receipt
+                r.table == "trucks" -> Ph.TruckTrailer
+                r.table == "products" -> Ph.Package
+                r.table == "customers" -> Ph.UserCircle
+                r.table == "bookings" -> Ph.CalendarCheck
+                else -> Ph.PaperPlaneTiltFill
+            }
+            SurfaceCard(Modifier.padding(horizontal=16.dp),onClick = { if (!open(r)) selected=r }) {
                 Row(Modifier.padding(15.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                    IconTile(if (r.op=="delete") Ph.Trash else Ph.Bell, c.brand,c.brandSoft)
-                    Column(Modifier.weight(1f)) {
+                    IconTile(icon, if(r.op=="delete") c.neg else c.brand,if(r.op=="delete") c.neg.copy(alpha=.10f) else c.brandSoft)
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         Text(r.title,color=c.ink,fontWeight=FontWeight.Bold)
-                        Text(r.actor,color=c.inkSoft)
+                        if (r.detail.isNotBlank()) Text(r.detail,color=c.inkSoft,style=MaterialTheme.typography.bodyMedium)
                         Text(r.at,color=c.inkFaint,style=MaterialTheme.typography.labelSmall)
                     }
+                    Icon(painterResource(Ph.CaretLeft), "عرض العملية", Modifier.size(17.dp), tint=c.inkSoft)
                 }
             }
         }
-        if (rows.size>=100) item { TextButton({ scope.launch { load(true) } }, Modifier.fillMaxWidth()) { Text("عرض الأقدم") } }
+        if (page.more || !showLog && page.rows.size>100) item {
+            TextButton({ if (showLog || page.rows.size<=100) older(); showLog=true }, Modifier.fillMaxWidth()) { Text("عرض الأقدم") }
+        }
+    }
+    selected?.let { row ->
+        AlertDialog(onDismissRequest={selected=null},
+            title={ Text(if(row.op=="delete") "تفاصيل العملية المحذوفة" else "تفاصيل العملية") },
+            text={Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+                Text(row.title,fontWeight=FontWeight.Bold)
+                if (row.detail.isNotBlank()) Text(row.detail)
+                Text(row.at)
+                Text("من سجل الحركات  #" + row.id,style=MaterialTheme.typography.labelMedium)
+            }},
+            confirmButton={ TextButton({selected=null}){Text("إغلاق")} })
     }
 }
 

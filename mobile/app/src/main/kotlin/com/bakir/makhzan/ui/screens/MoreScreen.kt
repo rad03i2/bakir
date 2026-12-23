@@ -96,7 +96,8 @@ fun MoreScreen(
         item {
             SurfaceCard(Modifier.padding(horizontal = HPad)) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    IconTile(Ph.UserCircle, c.brand, c.brandSoft, size = 64.dp, radius = 23.dp, iconSize = 34.dp)
+                    IconTile(if (acc.isManager) com.bakir.makhzan.R.drawable.ic_manager else Ph.UserCircle,
+                        c.brand, c.brandSoft, size = 64.dp, radius = 23.dp, iconSize = 36.dp)
                     Column(Modifier.weight(1f)) {
                         Text(me?.fullName?.ifEmpty { null } ?: "حسابي", style = MaterialTheme.typography.titleMedium, color = c.ink)
                         Text(me?.email?.let { com.bakir.makhzan.presentation.Display.login(it) + " · " + state.shopName } ?: state.shopName, style = MaterialTheme.typography.bodySmall, color = c.inkSoft)

@@ -76,8 +76,8 @@ class InventoryActions(
 private val HPad = 18.dp
 
 @Composable
-fun InventoryScreen(state: AppState, actions: InventoryActions, modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState()) {
-    var query by rememberSaveable { mutableStateOf("") }
+fun InventoryScreen(state: AppState, actions: InventoryActions, modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState(), initialSearch: String = "") {
+    var query by rememberSaveable(initialSearch) { mutableStateOf(initialSearch) }
     var filter by rememberSaveable { mutableStateOf(StockFilter.All) }
     var truckId by rememberSaveable { mutableStateOf<String?>(null) }
     val scoped = remember(state, truckId) { TrailerInventory.filtered(state, truckId?.takeIf { state.truck(it) != null }) }

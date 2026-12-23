@@ -6,22 +6,73 @@ using System.Globalization;
 
 namespace Makhzan.Presentation.Pages;
 
-public sealed partial class ActivityViewModel(AppModel app, ICloud cloud) : PageViewModel(app)
+public sealed record ActivityCache(string Owner, ActivityEntry[] Rows);
+
+public sealed partial class ActivityViewModel(AppModel app, ICloud cloud, string dataPath = "", Func<ActivityEntry,Task<bool>>? navigate = null) : PageViewModel(app)
 {
     public BulkObservableCollection<ActivityEntry> Rows { get; } = [];
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private bool _showLog;
+    [ObservableProperty] private bool _hasMore;
+    [ObservableProperty] private string _archive = "";
+    public bool HasArchive => Archive.Length > 0;
+    partial void OnArchiveChanged(string value) => OnPropertyChanged(nameof(HasArchive));
     private bool _loading;
+    private bool _again;
     private bool _polling;
     private bool _stopped;
-    [RelayCommand] private void Notifications() => ShowLog = false;
-    [RelayCommand] private void History() => ShowLog = true;
-    [RelayCommand] private Task OlderAsync() => FetchAsync(true);
-    [RelayCommand] private Task ReloadAsync() => FetchAsync(false);
+    private bool _more;
+    private string _owner = "";
+    private ActivityEntry[] _all = [];
+    private readonly string? _cache = Path.IsPathFullyQualified(dataPath)
+        ? Path.Combine(Path.GetDirectoryName(dataPath)!, "activity-v1.json") : null;
 
+    internal static string Scope(MeInfo? user) => user is null ? "" :
+        string.Join("|", user.ShopId, user.UserId, user.Role, string.Join(",", user.EffectivePermissions.Order(StringComparer.Ordinal)));
+
+    [RelayCommand] private void Notifications() { ShowLog = false; DisplayRows(); }
+    [RelayCommand] private void History() { ShowLog = true; DisplayRows(); }
+    [RelayCommand] private void CloseArchive() => Archive = "";
+    [RelayCommand] private async Task OlderAsync()
+    {
+        var needPage = ShowLog || _all.Length <= 100;
+        History();
+        if (needPage) await FetchAsync(true).ConfigureAwait(true);
+    }
+    [RelayCommand] private Task ReloadAsync() => FetchAsync(false);
+    [RelayCommand] private async Task OpenAsync(ActivityEntry? row)
+    {
+        if (_stopped || row is null || !Rows.Contains(row) || _owner != Scope(App.Me)) return;
+        Archive = "";
+        if (row.Op != "delete" && row.RowId.Length > 0 && navigate is not null && await navigate(row).ConfigureAwait(true)) return;
+        if (_stopped || !Rows.Contains(row)) return;
+        var heading = row.Op == "delete" ? "تفاصيل العملية المحذوفة" : "تفاصيل العملية";
+        Archive = string.Join(Environment.NewLine, $"{heading}  #{row.Id}", row.Title, row.Detail, row.At);
+    }
+
+    private void DisplayRows()
+    {
+        var visible = ShowLog ? _all : _all.Take(100).ToArray();
+        if (!Rows.SequenceEqual(visible)) Rows.ReplaceAll(visible);
+        HasMore = _more || !ShowLog && _all.Length > 100;
+    }
+
+    public void IdentityChanged()
+    {
+        var key = Scope(App.Me);
+        if (key == _owner || _stopped) return;
+        _owner = key;
+        _all = [];
+        Archive = Status = "";
+        _more = ShowLog = false;
+        DisplayRows();
+        if (key.Length > 0) Warm();
+    }
+
+    public void Warm() => _ = FetchAsync(false);
     public async Task LoadAsync()
     {
-        if (_polling) return;
+        if (_polling) { Warm(); return; }
         _polling = true;
         try
         {
@@ -35,22 +86,67 @@ public sealed partial class ActivityViewModel(AppModel app, ICloud cloud) : Page
     }
 
     public void Stop() => _stopped = true;
-    protected override void Refresh() { }
+    protected override void Refresh() => IdentityChanged();
+
+    private string _restored = "";
     private async Task FetchAsync(bool older)
     {
-        if (_loading || _stopped) return;
+        if (_stopped || App.Me is null) return;
+        if (_loading) { if (!older) _again = true; return; }
         _loading = true;
+        var key = Scope(App.Me);
+        bool Current() => !_stopped && key == _owner && key == Scope(App.Me);
         try
         {
-            long? before = older && long.TryParse(Rows.LastOrDefault()?.Id, out var id) ? id : null;
+            if (_owner != key) IdentityChanged();
+            if (_restored != key && _cache is not null)
+            {
+                _restored = key;
+                try
+                {
+                    if (File.Exists(_cache))
+                    {
+                        var json = await File.ReadAllTextAsync(_cache).ConfigureAwait(true);
+                        var saved = System.Text.Json.JsonSerializer.Deserialize<ActivityCache>(json);
+                        if (Current() && saved?.Owner == key && saved.Rows is { Length: > 0 } && _all.Length == 0)
+                        {
+                            _all = saved.Rows;
+                            _more = _all.Length == 100;
+                            DisplayRows();
+                        }
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
+            }
+            if (!Current()) return;
+            long? before = older && long.TryParse(_all.LastOrDefault()?.Id, CultureInfo.InvariantCulture, out var id) ? id : null;
             var incoming = await cloud.ActivityFeedAsync(before).ConfigureAwait(true);
-            if (_stopped) return;
-            Rows.ReplaceAll(incoming.Concat(Rows).DistinctBy(r => r.Id).OrderByDescending(r => long.Parse(r.Id, CultureInfo.InvariantCulture)).ToArray());
+            if (!Current()) return;
+            var combined = incoming.Concat(_all).DistinctBy(r => r.Id).OrderByDescending(r =>
+                long.TryParse(r.Id, CultureInfo.InvariantCulture, out var number) ? number : 0).ToArray();
+            var changed = !_all.Take(100).SequenceEqual(combined.Take(100));
+            if (older || _all.Length <= 100) _more = incoming.Count >= 100;
+            _all = combined;
+            DisplayRows();
             Status = Rows.Count == 0 ? "لا توجد عمليات مسجّلة" : "";
+            if (!older && changed && _cache is not null)
+            {
+                try
+                {
+                    var text = System.Text.Json.JsonSerializer.Serialize(new ActivityCache(key, [.. _all.Take(100)]));
+                    await File.WriteAllTextAsync(_cache + ".tmp", text).ConfigureAwait(true);
+                    if (Current()) File.Move(_cache + ".tmp", _cache, true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
         }
-        catch (Exception ex) when (ex is CloudException or NotSupportedException)
-        { Status = "تعذّر تحديث السجل. تحقق من الاتصال وتحديث الخادم."; }
-        finally { _loading = false; }
+        catch (Exception ex) when (ex is CloudException or NotSupportedException or IOException or System.Text.Json.JsonException or OperationCanceledException or ObjectDisposedException)
+        { if (Current()) Status = "تعذّر التحديث الآن  تحقق من الاتصال"; }
+        finally
+        {
+            _loading = false;
+            if (_again) { _again = false; Warm(); }
+        }
     }
 }
 

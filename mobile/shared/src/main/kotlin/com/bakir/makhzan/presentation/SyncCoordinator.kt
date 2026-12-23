@@ -79,6 +79,8 @@ class SyncCoordinator(
     private val _rejected = MutableSharedFlow<Int>(extraBufferCapacity = 4)
     val rejected: SharedFlow<Int> = _rejected.asSharedFlow()
 
+    private val _activityChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val activityChanged = _activityChanged.asSharedFlow()
     private val _incoming = MutableSharedFlow<IncomingChanges>(extraBufferCapacity = 16)
 
     /** وصل من الآخرين تغييرات (للإشعارات). */
@@ -197,6 +199,7 @@ class SyncCoordinator(
         try {
             val report = if (fast) engine.syncFast(pull) else engine.sync(full)
             _ui.update { SyncUi(SyncStatus.Idle, app.syncState.pendingCount, app.syncState.lastSyncMs, null, it.live) }
+            if (report.pushed > 0 || report.incoming.isNotEmpty()) _activityChanged.tryEmit(Unit)
             if (report.pushed > 0) realtime?.let { scope.launch { it.broadcast(userName(), report.pushed) } } // أعلِم الأجهزة الأخرى فوراً
             if (!fast) connectRealtime()
             if (report.incoming.isNotEmpty()) {

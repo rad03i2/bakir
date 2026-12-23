@@ -247,7 +247,8 @@ class SupabaseCloud(
     }
     override suspend fun activityFeed(before: Long?): List<ActivityEntry> =
         rpc("api_activity_feed", buildJsonObject { put("p_before", before) }).jsonArray.map {
-            val o = it.jsonObject; ActivityEntry(o.str("id"), o.str("actor_name"), o.str("at"), o.str("table"), o.str("op"), o.str("label"))
+            val o = it.jsonObject; ActivityEntry(o.str("id"), o.str("actor_name"), o.str("at"), o.str("table"), o.str("op"), o.str("label"),
+                o.str("row_id"), o.str("customer_id"), o.str("truck_id"), o.str("headline"), o.str("detail"))
         }
 
     override suspend fun me(): MeInfo {

@@ -58,6 +58,35 @@ class TrailerPresentationTest {
     private fun state(db: Database = db(), me: MeInfo = manager) = AppState.of(db, Access(me), today)
 
     @Test
+    fun activityLinksRespectCurrentPermissionsAndDeletes() {
+        val row = com.bakir.makhzan.core.cloud.ActivityEntry("9","باكر","2026-12-23","transactions","insert","بيع","s1")
+        assertNull(row.destination(state()))
+        val all = state(me = me("manager","sales.view","products.view","trucks.view"))
+        assertEquals("sale:s1",row.destination(all)?.key)
+        assertNull(row.copy(op="delete").destination(all))
+        assertEquals("truck:A",row.copy(rowId="ba").destination(all)?.key)
+        assertNull(row.copy(rowId="missing").destination(all))
+    }
+
+    @Test
+    fun activityCacheSurvivesNetworkLossAndIsScopedToTheAccount() = kotlinx.coroutines.runBlocking {
+        val file = java.io.File.createTempFile("activity-test", ".json")
+        val row = com.bakir.makhzan.core.cloud.ActivityEntry("10","باكر","2026-12-23","transactions","insert","بيع","s1")
+        try {
+            var owner = activityScope(manager)
+            val feed = ActivityFeed(file,{owner}) { listOf(row.copy(id="9"),row,row) }
+            feed.refresh()
+            assertEquals(listOf("10","9"),feed.page.value.rows.map { it.id })
+            val offline = ActivityFeed(file,{owner}) { throw java.io.IOException() }
+            offline.refresh()
+            assertEquals(row,offline.page.value.rows.first())
+            owner = activityScope(manager.copy(effectivePermissions=emptyList()))
+            offline.refresh()
+            assertTrue(offline.page.value.rows.isEmpty())
+        } finally { file.delete() }
+    }
+
+    @Test
     fun `expenses validate as a batch and retain old costs across editing and sync`() {
         val db = db()
         val truck = db.trucks.first()

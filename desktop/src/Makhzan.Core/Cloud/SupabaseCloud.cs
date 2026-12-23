@@ -281,7 +281,8 @@ public sealed class SupabaseCloud(HttpClient http, CloudConfig config, ISessionS
     public async Task<IReadOnlyList<ActivityEntry>> ActivityFeedAsync(long? before = null, CancellationToken ct = default)
     {
         var r = await RpcAsync("api_activity_feed", new JsonObject { ["p_before"] = before }, ct).ConfigureAwait(false);
-        return [.. r.EnumerateArray().Select(o => new ActivityEntry(Str(o,"id"), Str(o,"actor_name"), Str(o,"at"), Str(o,"table"), Str(o,"op"), Str(o,"label")))];
+        return [.. r.EnumerateArray().Select(o => new ActivityEntry(Str(o,"id"), Str(o,"actor_name"), Str(o,"at"), Str(o,"table"), Str(o,"op"), Str(o,"label"),
+                Str(o,"row_id"), Str(o,"customer_id"), Str(o,"truck_id"), Str(o,"headline"), Str(o,"detail")))];
     }
 
     public async Task<MeInfo> MeAsync(CancellationToken ct = default)
