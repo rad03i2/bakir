@@ -69,6 +69,26 @@ class TrailerPresentationTest {
     }
 
     @Test
+    fun activityHistoryHasNoGapAfterLongAbsence() = kotlinx.coroutines.runBlocking {
+        val file = java.io.File.createTempFile("activity-page", ".json")
+        try {
+            var latest = 1L
+            val feed = ActivityFeed(file,{"owner"}) { before ->
+                val top = before?.minus(1) ?: latest
+                (top downTo maxOf(1L,top-99)).map {
+                    com.bakir.makhzan.core.cloud.ActivityEntry(it.toString(),"باكر","2026-12-23","transactions","insert","بيع","s1")
+                }
+            }
+            feed.refresh()
+            latest = 220L
+            feed.refresh()
+            feed.refresh(older = true)
+            assertEquals("21",feed.page.value.rows.last().id)
+            assertEquals(200,feed.page.value.rows.size)
+        } finally { file.delete() }
+    }
+
+    @Test
     fun activityCacheSurvivesNetworkLossAndIsScopedToTheAccount() = kotlinx.coroutines.runBlocking {
         val file = java.io.File.createTempFile("activity-test", ".json")
         val row = com.bakir.makhzan.core.cloud.ActivityEntry("10","باكر","2026-12-23","transactions","insert","بيع","s1")

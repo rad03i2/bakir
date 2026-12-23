@@ -39,6 +39,38 @@ public class TrailerTests
     }
 
     [Fact]
+    public async Task Journal_is_warm_while_offline_and_scoped_to_permissions()
+    {
+        var server = new InMemoryCloud { Activity = [new("1","باكر","2026-12-23","payments","insert","تسديد","p")] };
+        var test = await TestApp.CreateAsync(server: server);
+        server.Online = false;
+        var page = test.Page<ActivityViewModel>(PageId.Activity);
+        Assert.Equal("1", Assert.Single(page.Rows).Id);
+        test.App.SetMe(test.App.Me! with { Role = "supervisor", EffectivePermissions = [] });
+        Assert.Empty(page.Rows);
+        test.Shell.Dispose();
+    }
+
+    [Fact]
+    public async Task Journal_opens_exact_sale_and_keeps_the_older_cursor_contiguous()
+    {
+        var test = await SeedAsync();
+        var sale = test.App.Db.Transactions.First(t => t.Type == TransactionType.Sell);
+        var page = test.Page<ActivityViewModel>(PageId.Activity);
+        var sample = new ActivityEntry("1","باكر","2026-12-23","transactions","insert","بيع",sale.Id);
+        test.Server.Activity = [sample];
+        await page.ReloadCommand.ExecuteAsync(null);
+        await page.OpenCommand.ExecuteAsync(Assert.Single(page.Rows));
+        Assert.IsType<ReceiptViewModel>(test.Dialogs.LastEditor);
+        test.Server.Activity = [.. Enumerable.Range(1,220).Reverse().Select(i => sample with { Id = i.ToString(System.Globalization.CultureInfo.InvariantCulture) })];
+        await page.ReloadCommand.ExecuteAsync(null);
+        await page.OlderCommand.ExecuteAsync(null);
+        Assert.Equal("21",page.Rows[^1].Id);
+        Assert.Equal(200,page.Rows.Count);
+        test.Shell.Dispose();
+    }
+
+    [Fact]
     public async Task Itemized_expenses_preserve_legacy_total_and_change_only_one_trailer()
     {
         var app = (await SeedAsync()).App;

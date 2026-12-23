@@ -37,12 +37,15 @@ class ActivityFeed(private val file: File, private val owner: () -> String,
                 .getOrNull()?.takeIf { it.owner == key } ?: ActivityPage(key)
         }
         val previous = current.value
+        if (older && !previous.more) return@withLock
         val before = if (older) previous.rows.lastOrNull()?.id?.toLongOrNull() ?: return@withLock else null
         try {
             val next = request(before)
             if (owner() != key) return@withLock
-            val rows = (next + previous.rows).distinctBy { it.id }.sortedByDescending { it.id.toLongOrNull() }
-            val more = if (older || previous.rows.size <= 100) next.size >= 100 else previous.more
+            // After a long absence the new page may not overlap the saved one. Never skip the gap.
+            val keep = older || (next.size >= 100 && previous.rows.firstOrNull()?.id?.let { id -> next.any { it.id == id } } == true)
+            val rows = (if (keep) next + previous.rows else next).distinctBy { it.id }.sortedByDescending { it.id.toLongOrNull() }
+            val more = if (older || !keep || previous.rows.size <= 100) next.size >= 100 else previous.more
             current.value = ActivityPage(key, rows, more, ready = true)
             if (!older && (rows.take(100) != previous.rows.take(100) || !previous.ready)) {
                 val cache = ActivityPage(key, rows.take(100), rows.size >= 100, ready = true)

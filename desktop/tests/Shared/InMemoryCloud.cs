@@ -59,6 +59,8 @@ public sealed class InMemoryCloud
         "reminders.send", "reminders.manage", "finance.view", "reports.view", "settings.edit", "users.manage",
     ];
 
+    public IReadOnlyList<ActivityEntry> Activity { get; set; } = [];
+
     public ICloud ClientFor(MeInfo me)
     {
         Users[me.Email] = me;
@@ -103,6 +105,13 @@ public sealed class InMemoryCloud
             {
                 throw new CloudException(CloudErrorKind.Network, "offline");
             }
+        }
+
+        public Task<IReadOnlyList<ActivityEntry>> ActivityFeedAsync(long? before = null, CancellationToken ct = default)
+        {
+            Gate();
+            IReadOnlyList<ActivityEntry> rows = [.. s.Activity.Where(r => before is null || long.Parse(r.Id, CultureInfo.InvariantCulture) < before.Value).Take(100)];
+            return Task.FromResult(rows);
         }
 
         public Task<MeInfo> MeAsync(CancellationToken ct = default)

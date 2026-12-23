@@ -18,6 +18,7 @@ public sealed partial class ActivityViewModel(AppModel app, ICloud cloud, string
     public bool HasArchive => Archive.Length > 0;
     partial void OnArchiveChanged(string value) => OnPropertyChanged(nameof(HasArchive));
     private bool _loading;
+    private bool _olderQueued;
     private bool _again;
     private bool _polling;
     private bool _stopped;
@@ -64,7 +65,7 @@ public sealed partial class ActivityViewModel(AppModel app, ICloud cloud, string
         _owner = key;
         _all = [];
         Archive = Status = "";
-        _more = ShowLog = false;
+        _olderQueued = _more = ShowLog = false;
         DisplayRows();
         if (key.Length > 0) Warm();
     }
@@ -92,7 +93,8 @@ public sealed partial class ActivityViewModel(AppModel app, ICloud cloud, string
     private async Task FetchAsync(bool older)
     {
         if (_stopped || App.Me is null) return;
-        if (_loading) { if (!older) _again = true; return; }
+        if (older && !_more) return;
+        if (_loading) { if (older) _olderQueued = true; else _again = true; return; }
         _loading = true;
         var key = Scope(App.Me);
         bool Current() => !_stopped && key == _owner && key == Scope(App.Me);
@@ -122,10 +124,12 @@ public sealed partial class ActivityViewModel(AppModel app, ICloud cloud, string
             long? before = older && long.TryParse(_all.LastOrDefault()?.Id, CultureInfo.InvariantCulture, out var id) ? id : null;
             var incoming = await cloud.ActivityFeedAsync(before).ConfigureAwait(true);
             if (!Current()) return;
-            var combined = incoming.Concat(_all).DistinctBy(r => r.Id).OrderByDescending(r =>
+            // Never jump over unseen events if more than one page arrived while offline.
+            var keep = older || (incoming.Count >= 100 && _all.Length > 0 && incoming.Any(r => r.Id == _all[0].Id));
+            var combined = (keep ? incoming.Concat(_all) : incoming).DistinctBy(r => r.Id).OrderByDescending(r =>
                 long.TryParse(r.Id, CultureInfo.InvariantCulture, out var number) ? number : 0).ToArray();
             var changed = !_all.Take(100).SequenceEqual(combined.Take(100));
-            if (older || _all.Length <= 100) _more = incoming.Count >= 100;
+            if (older || !keep || _all.Length <= 100) _more = incoming.Count >= 100;
             _all = combined;
             DisplayRows();
             Status = Rows.Count == 0 ? "لا توجد عمليات مسجّلة" : "";
@@ -146,6 +150,7 @@ public sealed partial class ActivityViewModel(AppModel app, ICloud cloud, string
         {
             _loading = false;
             if (_again) { _again = false; Warm(); }
+            else if (_olderQueued) { _olderQueued = false; _ = FetchAsync(true); }
         }
     }
 }
