@@ -2,14 +2,39 @@ name: Bakir database health
 on:
   schedule:
     - cron: '23 0,6,12,18 * * *'
+    - cron: '47 7 * * 1'
   workflow_dispatch:
   push:
     paths: ['.github/workflows/database-health.yml']
 permissions:
   contents: read
 jobs:
+  renew:
+    # Independent of database availability. No checkout or repository writes.
+    if: github.repository == 'rad03i2/bakir' && github.ref_name == github.event.repository.default_branch && (github.event_name != 'schedule' || github.event.schedule == '47 7 * * 1')
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Renew and verify the active database monitor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/database-health.yml"
+          test "$(gh api "$endpoint" --jq .state)" = active
+          for attempt in 1 2 3; do
+            if gh api --method PUT "$endpoint/enable" --silent &&
+               test "$(gh api "$endpoint" --jq .state)" = active; then
+              echo "Workflow renewal accepted and active state confirmed."
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
   check:
-    if: github.repository == 'rad03i2/bakir' && github.ref_name == github.event.repository.default_branch
+    if: github.event.schedule != '47 7 * * 1' && github.repository == 'rad03i2/bakir' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
