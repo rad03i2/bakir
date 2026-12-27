@@ -83,6 +83,22 @@ internal sealed class Device : ISyncHost, IDisposable
 
 public class SyncTests
 {
+    [Fact]
+    public async Task Device_refreshes_only_when_Baghdad_day_changes()
+    {
+        var server = new InMemoryCloud();
+        using var device = new Device(server, InMemoryCloud.Manager());
+        server.ServerOffsetMs = 74_400_000L - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        await device.SyncAsync();
+        server.DeviceCodes[device.Db.DeviceId] = "Z";
+        await device.SyncAsync();
+        Assert.NotEqual("Z", device.State.DeviceCode);
+        server.ServerOffsetMs += 2_400_000L;
+        await device.SyncAsync();
+        Assert.Equal("Z", device.State.DeviceCode);
+        Assert.Equal(0, device.State.PendingCount);
+    }
+
     private static InMemoryCloud NewServer() => new();
 
     [Fact]

@@ -121,6 +121,11 @@ public sealed class SupabaseCloud(HttpClient http, CloudConfig config, ISessionS
     {
         var req = new HttpRequestMessage(method, config.Url.TrimEnd('/') + path);
         req.Headers.TryAddWithoutValidation("apikey", config.Key);
+        if (path == "/rest/v1/rpc/api_register_device")
+        {
+            var baghdad = DateTimeOffset.FromUnixTimeMilliseconds(_now()).ToOffset(TimeSpan.FromHours(3));
+            req.Headers.TryAddWithoutValidation("X-Makhzan-Date", baghdad.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }
         if (bearer is not null)
         {
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);

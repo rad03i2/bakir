@@ -8,7 +8,7 @@ namespace Makhzan.Core.Tests;
 
 internal sealed class StubHandler : HttpMessageHandler
 {
-    public sealed record Call(HttpMethod Method, string Path, string? Bearer, string? ApiKey, string Body);
+    public sealed record Call(HttpMethod Method, string Path, string? Bearer, string? ApiKey, string Body, string? BaghdadDate);
 
     public List<Call> Calls { get; } = [];
 
@@ -18,7 +18,7 @@ internal sealed class StubHandler : HttpMessageHandler
     {
         var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
         var call = new Call(request.Method, request.RequestUri!.PathAndQuery, request.Headers.Authorization?.Parameter,
-            request.Headers.TryGetValues("apikey", out var k) ? k.First() : null, body);
+            request.Headers.TryGetValues("apikey", out var k) ? k.First() : null, body, request.Headers.TryGetValues("X-Makhzan-Date", out var dates) ? dates.Single() : null);
         Calls.Add(call);
         return Script.Count > 0 ? Script.Dequeue()(call) : Json(HttpStatusCode.NotFound, "{}");
     }
@@ -359,6 +359,8 @@ public sealed class CloudHttpTests
         stub.Reply(HttpStatusCode.OK, """{"server_time":"t","device_id":"d1","code":"B"}""");
         var d = await cloud.RegisterDeviceAsync("d1", "جهازي", "windows", "0.4.0");
         Assert.Equal("B", d.Code);
+        Assert.Equal("1970-01-01", stub.Calls[^1].BaghdadDate);
+        Assert.Null(stub.Calls[0].BaghdadDate);
         using (var doc = JsonDocument.Parse(stub.Calls[^1].Body))
         {
             Assert.Equal("windows", doc.RootElement.GetProperty("p_platform").GetString());

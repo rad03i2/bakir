@@ -49,6 +49,8 @@ public sealed class SyncEngine(ICloud cloud, ISyncHost host, SyncState state, IS
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Func<long> _now = options.NowMs ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
     private bool _registered;
+    private long _registrationDay;
+    private long _retryRegistrationAt;
     private readonly Dictionary<string, (int Count, int Last)> _missing = new(StringComparer.Ordinal);
     private int _cycle;
     private long _identityAt = long.MinValue;
@@ -111,11 +113,24 @@ public sealed class SyncEngine(ICloud cloud, ISyncHost host, SyncState state, IS
             host.SetMe(me);
             await WipeInvisibleAsync(access).ConfigureAwait(false);
             _identityAt = now;
-            if (!_registered || state.DeviceCode.Length == 0)
+            // Refresh the existing last_seen_at on Baghdad day rollover, even in long-running sessions.
+            var serverMs = me.ServerMs > 0 ? me.ServerMs : now;
+            var day = (serverMs + 10_800_000L) / 86_400_000L;
+            var required = !_registered || state.DeviceCode.Length == 0;
+            if (required || (day != _registrationDay && serverMs >= _retryRegistrationAt))
             {
-                var d = await cloud.RegisterDeviceAsync(host.Db.DeviceId, options.DeviceName, options.Platform, options.AppVersion, ct).ConfigureAwait(false);
-                state.DeviceCode = d.Code;
-                _registered = true;
+                try
+                {
+                    var d = await cloud.RegisterDeviceAsync(host.Db.DeviceId, options.DeviceName, options.Platform, options.AppVersion, ct).ConfigureAwait(false);
+                    state.DeviceCode = d.Code;
+                    _registered = true;
+                    _registrationDay = day;
+                    _retryRegistrationAt = 0;
+                }
+                catch (CloudException ex) when (!required && ex.Kind == CloudErrorKind.Network)
+                {
+                    _retryRegistrationAt = serverMs + 900_000L;
+                }
             }
         }
 

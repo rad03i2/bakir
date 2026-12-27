@@ -76,6 +76,21 @@ class Device(server: InMemoryCloud, meInfo: MeInfo, id: String = UUID.randomUUID
 
 class SyncTest {
     @Test
+    fun `device refreshes only when Baghdad day changes`() = runTest {
+        val server = InMemoryCloud()
+        val device = Device(server, InMemoryCloud.manager())
+        server.serverOffsetMs = 74_400_000L - System.currentTimeMillis()
+        device.sync()
+        server.deviceCodes[device.db.deviceId] = "Z"
+        device.sync()
+        assertNotEquals("Z", device.state.deviceCode)
+        server.serverOffsetMs += 2_400_000L
+        device.sync()
+        assertEquals("Z", device.state.deviceCode)
+        assertEquals(0, device.state.pendingCount)
+    }
+
+    @Test
     fun `two devices converge and checksums match`() = runTest {
         val server = InMemoryCloud()
         val mgr = InMemoryCloud.manager()

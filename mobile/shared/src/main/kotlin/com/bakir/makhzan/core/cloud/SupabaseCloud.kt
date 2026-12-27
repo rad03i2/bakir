@@ -149,6 +149,10 @@ class SupabaseCloud(
     private suspend fun raw(method: String, path: String, body: JsonElement?, bearer: String?): HttpResult {
         val headers = HashMap<String, String>()
         headers["apikey"] = config.key
+        if (path == "/rest/v1/rpc/api_register_device") {
+            headers["X-Makhzan-Date"] = java.time.Instant.ofEpochMilli(nowMs())
+                .atOffset(java.time.ZoneOffset.ofHours(3)).toLocalDate().toString()
+        }
         if (bearer != null) headers["Authorization"] = "Bearer $bearer"
         if (body != null) headers["Content-Type"] = "application/json"
         return try {

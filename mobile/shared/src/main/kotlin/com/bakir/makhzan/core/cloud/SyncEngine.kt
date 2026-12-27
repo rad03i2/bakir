@@ -64,6 +64,8 @@ class SyncEngine(
 ) {
     private val gate = Mutex()
     private var registered = false
+    private var registrationDay = 0L
+    private var retryRegistrationAt = 0L
     private val missing = HashMap<String, IntArray>()
     private var cycle = 0
     private var identityAt = Long.MIN_VALUE
@@ -97,10 +99,21 @@ class SyncEngine(
             host.setMe(me)
             wipeInvisible(access)
             identityAt = now
-            if (!registered || state.deviceCode.isEmpty()) {
-                val d = cloud.registerDevice(host.db.deviceId, options.deviceName, options.platform, options.appVersion)
-                state.deviceCode = d.code
-                registered = true
+            // Refresh the existing last_seen_at on Baghdad day rollover, even in long-running sessions.
+            val serverMs = me.serverMs.takeIf { it > 0 } ?: now
+            val day = (serverMs + 10_800_000L) / 86_400_000L
+            val required = !registered || state.deviceCode.isEmpty()
+            if (required || (day != registrationDay && serverMs >= retryRegistrationAt)) {
+                try {
+                    val d = cloud.registerDevice(host.db.deviceId, options.deviceName, options.platform, options.appVersion)
+                    state.deviceCode = d.code
+                    registered = true
+                    registrationDay = day
+                    retryRegistrationAt = 0L
+                } catch (e: CloudException) {
+                    if (required || e.kind != CloudErrorKind.Network) throw e
+                    retryRegistrationAt = serverMs + 900_000L
+                }
             }
         }
 

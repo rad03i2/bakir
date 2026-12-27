@@ -37,14 +37,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class StubTransport : HttpTransport {
-    data class Call(val method: String, val path: String, val bearer: String?, val apiKey: String?, val body: String)
+    data class Call(val method: String, val path: String, val bearer: String?, val apiKey: String?, val body: String, val baghdadDate: String?)
 
     val calls = ArrayList<Call>()
     val script = ArrayDeque<(Call) -> HttpResult>()
     var failWith: IOException? = null
 
     override suspend fun execute(method: String, url: String, headers: Map<String, String>, body: String?): HttpResult {
-        val call = Call(method, url.removePrefix("https://x.supabase.co"), headers["Authorization"]?.removePrefix("Bearer "), headers["apikey"], body ?: "")
+        val call = Call(method, url.removePrefix("https://x.supabase.co"), headers["Authorization"]?.removePrefix("Bearer "), headers["apikey"], body ?: "", headers["X-Makhzan-Date"])
         calls += call
         failWith?.let { throw it }
         return script.removeFirstOrNull()?.invoke(call) ?: HttpResult(404, "{}")
@@ -344,6 +344,8 @@ class CloudHttpTest {
         r.cloud.login("a@b.c", "x")
         r.stub.reply(200, """{"server_time":"t","device_id":"d1","code":"B"}""")
         assertEquals("B", r.cloud.registerDevice("d1", "جهازي", "android", "0.4.0").code)
+        assertEquals("1970-01-01", r.stub.calls.last().baghdadDate)
+        assertNull(r.stub.calls.first().baghdadDate)
         val reg = obj(r.stub.calls.last().body)
         assertEquals("android", reg.getValue("p_platform").jsonPrimitive.content)
         assertEquals("0.4.0", reg.getValue("p_app_version").jsonPrimitive.content)
