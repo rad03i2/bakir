@@ -8,7 +8,7 @@ object Phone {
      * رقم دولي بلا «+» (للعراق: 0770… و770… و+964… و00964… كلها ← 964770…). تُقبل الأرقام العربية والفارسية.
      * النتيجة الفارغة = رقم غير صالح.
      */
-    fun normalize(phone: String?): String {
+    private fun digits(phone: String?): String {
         if (phone.isNullOrEmpty()) return ""
         val sb = StringBuilder(phone.length)
         for (c in phone) {
@@ -19,7 +19,18 @@ object Phone {
                 else -> Unit
             }
         }
-        var d = sb.toString()
+        return sb.toString()
+    }
+
+    /** Keep the stored digit order, even in RTL text. Only complete Iraqi mobile numbers change prefix. */
+    fun local(phone: String?): String {
+        val d = digits(phone)
+        val n = normalize(d)
+        return if (n.length == 13 && n.startsWith("9647")) "0" + n.drop(3) else d
+    }
+
+    fun normalize(phone: String?): String {
+        var d = digits(phone)
         if (d.isEmpty()) return ""
         if (d.startsWith("00")) d = d.substring(2)
         d = when {

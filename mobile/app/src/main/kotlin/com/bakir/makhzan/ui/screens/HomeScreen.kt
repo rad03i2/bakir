@@ -94,6 +94,7 @@ class HomeActions(
     val onNotifications: () -> Unit = {},
     val onChat: () -> Unit = {},
     val onBookings: () -> Unit = {},
+    val onMoney: (Boolean) -> Unit = {},
 )
 
 private val HPad = 18.dp
@@ -123,10 +124,10 @@ fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier
             return@LazyColumn
         }
 
-        if (finance) item { HeroCard(data, state, Modifier.padding(horizontal = HPad)) }
+        if (finance) item { HeroCard(data, state, Modifier.padding(horizontal = HPad)) { actions.onMoney(true) } }
         item { QuickActions(state, actions, Modifier.padding(horizontal = HPad)) }
 
-        if (debts != null && debts.total > 0) item { DebtsCard(debts, state.currency, Modifier.padding(horizontal = HPad)) }
+        if (debts != null && debts.total > 0) item { DebtsCard(debts, state.currency, Modifier.padding(horizontal = HPad)) { actions.onMoney(false) } }
         if (finance) item { StatRow(state, Modifier.padding(horizontal = HPad)) }
         if (finance) item { WeekCard(data, Modifier.padding(horizontal = HPad)) }
         item { AlertsSection(data.alerts) }
@@ -155,7 +156,7 @@ private fun HomeHeader(shop: String, today: LocalDate, onNotifications: () -> Un
 
 // ---------------------------------------------------------------- بطاقة البطل
 @Composable
-private fun HeroCard(data: DashboardData, state: AppState, modifier: Modifier = Modifier) {
+private fun HeroCard(data: DashboardData, state: AppState, modifier: Modifier, open: () -> Unit) {
     val c = Mk.c
     val t = state.report.totals
     val shape = RoundedCornerShape(30.dp)
@@ -189,7 +190,7 @@ private fun HeroCard(data: DashboardData, state: AppState, modifier: Modifier = 
             ) {
                 HeroStat("إجمالي الشراء", t.boughtTotal, Ph.ArrowDownLeft, Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(38.dp).background(Color.White.copy(alpha = 0.22f)))
-                HeroStat("إجمالي المبيعات", t.soldTotal, Ph.ArrowUpRight, Modifier.weight(1f).padding(start = 16.dp))
+                HeroStat("إجمالي المبيعات", t.soldTotal, Ph.ArrowUpRight, Modifier.weight(1f).clickable(onClick=open).padding(start = 16.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -403,7 +404,7 @@ private fun DistributionCard(data: DashboardData, state: AppState, modifier: Mod
 
 // ---------------------------------------------------------------- ديون الزبائن
 @Composable
-private fun DebtsCard(stats: CustomerStats, currency: String, modifier: Modifier = Modifier) {
+private fun DebtsCard(stats: CustomerStats, currency: String, modifier: Modifier, open: () -> Unit) {
     val c = Mk.c
     SurfaceCard(modifier, shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -419,7 +420,7 @@ private fun DebtsCard(stats: CustomerStats, currency: String, modifier: Modifier
                 Text(currency, style = MaterialTheme.typography.labelMedium, color = c.inkFaint, modifier = Modifier.padding(bottom = 5.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MiniTotal("المقبوض هذا الشهر", stats.collectedThisMonth, c.sale, c.saleSoft, Modifier.weight(1f))
+                MiniTotal("المقبوض هذا الشهر", stats.collectedThisMonth, c.sale, c.saleSoft, Modifier.weight(1f).clickable(onClick=open))
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(c.warnSoft).padding(horizontal = 14.dp, vertical = 11.dp)) {
                     Text("متأخرون عن السداد", style = MaterialTheme.typography.labelSmall, color = c.warn.copy(alpha = 0.9f))
                     NumText(Display.num(BigDecimal(stats.overdue)), color = c.warn, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)

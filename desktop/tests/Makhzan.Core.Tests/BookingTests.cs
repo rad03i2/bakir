@@ -26,6 +26,29 @@ public class BookingTests
         Assert.NotNull(BookingRules.Validate(b with { Reminders = [] }));
     }
     [Fact]
+    public void Stock_excludes_other_confirmed_bookings_and_groups_duplicate_lines()
+    {
+        var db = new Database { Products = [new Product { Id = "p" }], Transactions = [new Transaction { ProductId = "p", Type = TransactionType.Buy, Qty = 13 }] };
+        var report = InventoryCalculator.Compute(db);
+        var b = Valid() with { Lines = [new("p","كولا",5,1)] };
+        var free = BookingRules.Available(report, [b, b with { Id = "d", Status = "delivered" }, b with { Id = "c", Status = "cancelled" }], null);
+        Assert.Equal(8m, free["p"]);
+        Assert.Null(BookingRules.Shortage(free, [new("p","كولا",5,1), new("p","كولا",3,1)]));
+        Assert.NotNull(BookingRules.Shortage(free, [new("p","كولا",5,1), new("p","كولا",4,1)]));
+        var edit = BookingRules.Available(report, [b], b.Id);
+        Assert.Equal(13m, edit["p"]);
+        Assert.NotNull(BookingRules.Shortage(edit, [new("p","كولا",15,1)]));
+        var rejected = b with { Status = "conflict", RejectedAt = 10, Pending = false };
+        Assert.Equal(rejected, Assert.Single(BookingRules.Merge([b], [rejected])));
+        Assert.True(Assert.Single(BookingRules.Merge([b with { UpdatedAt = 11 }], [rejected])).Pending);
+        Assert.Equal("07512345678", Phone.Local("٠٧٥١-٢٣٤ ٥٦٧٨"));
+        Assert.Equal("07512345678", Phone.Local("\u202e+964 (751) 234-5678"));
+        Assert.Equal("07512345678", Phone.Local("0096407512345678"));
+        Assert.Equal("07512345678", Phone.Local("۷۵۱۲۳۴۵۶۷۸"));
+        Assert.Equal("07701234567", Phone.Local("07701234567"));
+    }
+
+    [Fact]
     public void Booking_does_not_create_sales_or_change_balance()
     {
         var db = new Database();

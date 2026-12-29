@@ -20,6 +20,24 @@ class BookingTest {
         assertNotNull(BookingRules.validate(b.copy(lines=emptyList())))
         assertNotNull(BookingRules.validate(b.copy(reminders=emptyList())))
     }
+    @Test fun bookableStockAndPhones() {
+        val stock=mapOf("p" to BigDecimal("13"))
+        fun line(n:Int)=BookingLine("p","كولا",n.toBigDecimal(),BigDecimal.ONE)
+        val b=valid().copy(lines=listOf(line(5)))
+        val all=listOf(b,b.copy(id="d",status="delivered"),b.copy(id="c",status="cancelled"))
+        val free=BookingRules.available(stock,all,null)
+        assertEquals(8.toBigDecimal(),free["p"])
+        assertNull(BookingRules.shortage(free,listOf(line(5),line(3))))
+        assertNotNull(BookingRules.shortage(free,listOf(line(5),line(4))))
+        assertNotNull(BookingRules.shortage(stock,listOf(line(15))))
+        assertEquals(stock,BookingRules.available(stock,all,b.id))
+        val rejected=b.copy(status="conflict",rejectedAt=10,pending=false)
+        assertEquals(rejected,BookingRules.merge(listOf(b),listOf(rejected)).single())
+        assertTrue(BookingRules.merge(listOf(b.copy(updatedAt=11)),listOf(rejected)).single().pending)
+        for (raw in listOf("٠٧٥١-٢٣٤ ٥٦٧٨","\u202e+964 (751) 234-5678","0096407512345678","۷۵۱۲۳۴۵۶۷۸"))
+            assertEquals("07512345678",com.bakir.makhzan.core.logic.Phone.local(raw))
+        assertEquals("07701234567",com.bakir.makhzan.core.logic.Phone.local("07701234567"))
+    }
     @Test fun pendingAndAccounting(){
         val b=valid()
         assertTrue(BookingRules.merge(listOf(b),listOf(b.copy(updatedAt=5,pending=false))).single().pending)

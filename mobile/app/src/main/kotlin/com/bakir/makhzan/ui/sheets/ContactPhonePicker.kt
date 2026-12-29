@@ -1,5 +1,7 @@
 package com.bakir.makhzan.ui.sheets
 
+import com.bakir.makhzan.core.logic.Phone
+import androidx.compose.ui.text.style.TextDirection
 import android.Manifest
 import android.content.pm.PackageManager
 import android.provider.ContactsContract
@@ -46,7 +48,7 @@ internal fun ContactPhonePicker(onSelect: (String) -> Unit) {
                         arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,ContactsContract.CommonDataKinds.Phone.NUMBER),
                         null,null,ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME+" ASC")?.use { cursor ->
                         while(cursor.moveToNext()) {
-                            val number=cursor.getString(1).orEmpty()
+                            val number=Phone.local(cursor.getString(1)?.substringBefore(',')?.substringBefore(';'))
                             if(number.isNotBlank()) rows.add(PhoneContact(cursor.getString(0).orEmpty(),number))
                         }
                     }
@@ -57,14 +59,15 @@ internal fun ContactPhonePicker(onSelect: (String) -> Unit) {
         AlertDialog(onDismissRequest = { open = false; contacts = null }, title = { Text("جهات الاتصال") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("بحث بالاسم أو الرقم")})
-                val list=contacts?.filter { it.name.contains(query,ignoreCase=true)||it.number.contains(query) }
+                val numberQuery=Phone.local(query)
+                val list=contacts?.filter { it.name.contains(query,ignoreCase=true)||numberQuery.isNotEmpty()&&it.number.contains(numberQuery) }
                 if(list==null) CircularProgressIndicator()
                 else if(list.isEmpty()) Text("لا توجد جهات اتصال مطابقة")
                 else LazyColumn(Modifier.heightIn(max=340.dp)) {
                     items(list) { contact ->
                         Column(Modifier.fillMaxWidth().clickable { onSelect(contact.number); open=false; contacts=null }.padding(vertical=10.dp)) {
                             Text(contact.name.ifBlank { "بدون اسم" },style=MaterialTheme.typography.titleSmall)
-                            Text(contact.number,style=MaterialTheme.typography.bodySmall)
+                            Text(contact.number,style=MaterialTheme.typography.bodySmall.copy(textDirection=TextDirection.Ltr))
                         }
                         HorizontalDivider()
                     }

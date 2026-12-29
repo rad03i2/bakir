@@ -27,5 +27,5 @@ public sealed record ActivityEntry(string Id, string Actor, string At, string Ta
     };
 }
 
-public sealed record ChatInboxMessage(string Id, string Sender, string Name, bool Group, string BookingId = "", string BookingKind = "", string Summary = "");
+public sealed record ChatInboxMessage(string Id, string Sender, string Name, bool Group, string BookingId = "", string BookingKind = "", string Summary = "", string StockProductId = "");
 public sealed record ChatInbox(string Cursor, IReadOnlyList<ChatInboxMessage> Items);

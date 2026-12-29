@@ -80,6 +80,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
             [PageId.Activity] = new ActivityViewModel(app, cloud, info.DataPath, OpenActivityAsync),
             [PageId.Chat] = new ChatViewModel(app, cloud, new TeamOutbox(info.DataPath), this),
             [PageId.Bookings] = new BookingsViewModel(app, dialogs, notify, _flows),
+            [PageId.Money] = new MoneyViewModel(app, _flows),
         };
         // الصفحات المخفية لا تعيد بناء نفسها مع كل تعديل؛ الحالية فقط (RebuildNav يفعّلها)
         foreach (var page in _pages.Values.OfType<PageViewModel>())
@@ -142,6 +143,15 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
             {
                 foreach (var message in inbox.Items)
                 {
+                    if (message.StockProductId.Length > 0)
+                    {
+                        if (_app.Access.CanViewProducts)
+                        {
+                            _chatNotify.Show(message.Name + " · " + message.Summary, cue: SoundCue.Notify);
+                            _chatSystem?.Notify(message.Name, message.Summary, new NoticeTarget("product", message.StockProductId).Key);
+                        }
+                        continue;
+                    }
                     if (message.BookingId.Length > 0)
                     {
                         if (!message.BookingKind.StartsWith("reminder:", StringComparison.Ordinal))
@@ -175,6 +185,11 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
                         BookingRules.Changed(_app.Db.Bookings, BookingRules.Merge(_app.Db.Bookings, remote)))
                     {
                         await _app.ApplyRemoteAsync(db => db with { Bookings = BookingRules.Merge(db.Bookings, remote) }).ConfigureAwait(true);
+                        foreach (var rejected in remote.Where(b => b.RejectedAt > 0 && _app.Db.Bookings.Any(x => x.Id == b.Id && x.RejectedAt == b.RejectedAt)))
+                        {
+                            _chatNotify.Show(rejected.StockError, cue: SoundCue.Notify);
+                            _chatSystem?.Notify("راجع حجز " + rejected.Name, rejected.StockError, new NoticeTarget("booking", rejected.Id).Key);
+                        }
                         Journal.Warm();
                     }
                 }
@@ -198,7 +213,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
                         var due = booking.Arrival.GetValueOrDefault().AddMinutes(-offset);
                         if (due > now || due < now.AddHours(-24) || due < DateTimeOffset.FromUnixTimeMilliseconds(booking.UpdatedAt).AddMinutes(-1)) continue;
                         if (!_bookingReminders.TryMark(user, booking.Id, booking.UpdatedAt, offset)) continue;
-                        var title = offset == 0 ? "حان موعد تسليم الحجز" : $"تذكير الحجز قبل {offset} دقيقة";
+                        var title = _app.ShopName + " · " + (offset == 0 ? "حان موعد تسليم الحجز" : $"تذكير الحجز قبل {offset} دقيقة");
                         var summary = $"{booking.Name} · {booking.Date} {booking.Time} · {booking.Location}";
                         _chatNotify.Show(title + ": " + summary, cue: SoundCue.Notify);
                         _chatSystem?.Notify(title, summary, new NoticeTarget("booking",booking.Id).Key);
@@ -236,6 +251,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         PageId.Inventory or PageId.Products or PageId.InventoryTable => _app.Access.CanViewProducts,
         PageId.Transactions => _app.Access.CanViewTransactions && _app.Access.CanViewProducts,
         PageId.Customers => _app.Access.CanViewCustomers,
+        PageId.Money => (_app.Access.CanViewCustomers && _app.Access.CanViewPayments) || (_app.Access.Can(Perm.SalesView) && _app.Access.CanViewProducts),
         PageId.Bookings => _app.Access.CanViewBookings,
         PageId.FollowUp => _app.Access.CanFollowUp,
         PageId.Reports => _app.Access.CanSeeFinance && _app.Access.CanViewReports,
@@ -301,6 +317,14 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         OnPropertyChanged(nameof(CurrentId));
     }
 
+    public void OpenMoney(bool sales)
+    {
+        var page = (MoneyViewModel)_pages[PageId.Money];
+        if (sales ? !page.CanSales : !page.CanPayments) { _chatNotify.Show("لا توجد صلاحية لعرض هذه التفاصيل"); return; }
+        page.Open(sales);
+        GoTo(PageId.Money);
+    }
+
     public void GoTo(PageId page)
     {
         if (Items.FirstOrDefault(i => i.Id == page) is { } item)
@@ -310,7 +334,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         }
         else if (_pages.ContainsKey(page) && Visible(page))
         {
-            var title = page switch { PageId.InventoryTable => "جدول المنتجات", PageId.Activity => "الإشعارات", PageId.Chat => "الرسائل", PageId.Bookings => "الحجوزات", PageId.Products => "المنتجات", _ => "" };
+            var title = page switch { PageId.InventoryTable => "جدول المنتجات", PageId.Activity => "الإشعارات", PageId.Chat => "الرسائل", PageId.Money => "المقبوض والمبيعات", PageId.Bookings => "الحجوزات", PageId.Products => "المنتجات", _ => "" };
             if (title.Length > 0) { Selected = null; OnSelectedChanged(new NavItem(page, title, "", "")); }
         }
     }
@@ -397,6 +421,13 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
 
         switch (t.Kind)
         {
+            case "product" when _app.Access.CanViewProducts:
+                var inventory = (InventoryViewModel)_pages[PageId.Inventory];
+                inventory.SelectedTruck = null;
+                inventory.IsAll = true;
+                inventory.Search = _app.FindProduct(t.Id)?.Name ?? "";
+                GoTo(PageId.Inventory);
+                break;
             case "booking":
                 OpenBooking(t.Id);
                 break;

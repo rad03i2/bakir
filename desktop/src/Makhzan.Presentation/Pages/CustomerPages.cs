@@ -24,6 +24,7 @@ public sealed partial class CustomersViewModel : PageViewModel
     private readonly INotificationService _notify;
     private readonly ICloud _cloud;
     private readonly Func<Task> _resync;
+    [RelayCommand] private void OpenCollections() => _flows.OpenCollections();
     private bool _refreshing;
 
     [ObservableProperty]

@@ -35,7 +35,7 @@ public sealed record NoticeTarget(string Kind, string Id = "")
         var id = i < 0 ? "" : key[(i + 1)..];
         return kind switch
         {
-            "chat" or "booking" => new NoticeTarget(kind, id),
+            "chat" or "booking" or "product" => new NoticeTarget(kind, id),
             CustomerKind or TruckKind => id.Length == 0 ? null : new NoticeTarget(kind, id),
             TransactionsKind or InventoryKind or CustomersKind or TrucksKind => id.Length == 0 ? new NoticeTarget(kind) : null,
             _ => null,

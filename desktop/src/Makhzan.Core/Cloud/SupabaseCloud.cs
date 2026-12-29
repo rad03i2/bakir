@@ -267,7 +267,7 @@ public sealed class SupabaseCloud(HttpClient http, CloudConfig config, ISessionS
     public async Task<ChatInbox> TeamInboxAsync(string? after, CancellationToken ct = default)
     {
         var r = await RpcAsync("api_chat_inbox", new JsonObject { ["p_after"] = after }, ct).ConfigureAwait(false);
-        return new ChatInbox(Str(r,"cursor"), [..r.GetProperty("items").EnumerateArray().Select(o => new ChatInboxMessage(Str(o,"id"),Str(o,"sender"),Str(o,"name"),o.GetProperty("group").GetBoolean(),Str(o,"booking_id"),Str(o,"booking_kind"),Str(o,"summary")))]);
+        return new ChatInbox(Str(r,"cursor"), [..r.GetProperty("items").EnumerateArray().Select(o => new ChatInboxMessage(Str(o,"id"),Str(o,"sender"),Str(o,"name"),o.GetProperty("group").GetBoolean(),Str(o,"booking_id"),Str(o,"booking_kind"),Str(o,"summary"),Str(o,"stock_product_id")))]);
     }
     public async Task<IReadOnlyList<TeamMember>> TeamMembersAsync(CancellationToken ct = default)
     {

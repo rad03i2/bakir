@@ -7,7 +7,7 @@ public static class Phone
     /// رقم دولي بلا «+» (للعراق: 0770… و770… و+964… و00964… كلها ← 964770…). تُقبل الأرقام العربية والفارسية.
     /// النتيجة الفارغة = رقم غير صالح.
     /// </summary>
-    public static string Normalize(string? phone)
+    private static string Digits(string? phone)
     {
         if (string.IsNullOrEmpty(phone))
         {
@@ -33,7 +33,19 @@ public static class Phone
             }
         }
 
-        var d = sb.ToString();
+        return sb.ToString();
+    }
+
+    public static string Local(string? phone)
+    {
+        var d = Digits(phone);
+        var n = Normalize(d);
+        return n.Length == 13 && n.StartsWith("9647", StringComparison.Ordinal) ? "0" + n[3..] : d;
+    }
+
+    public static string Normalize(string? phone)
+    {
+        var d = Digits(phone);
         if (d.Length == 0)
         {
             return "";

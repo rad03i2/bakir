@@ -25,14 +25,34 @@ public sealed record Booking
     public string Actor { get; init; } = "";
     public long UpdatedAt { get; init; }
     public bool Pending { get; init; }
+    public string StockError { get; init; } = "";
+    public long RejectedAt { get; init; }
     [JsonIgnore] public decimal Total => Lines.Sum(l => l.Total);
     [JsonIgnore] public DateTimeOffset? Arrival => DateTime.TryParseExact(Date + " " + Time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt)
         ? new DateTimeOffset(DateTime.SpecifyKind(dt, DateTimeKind.Unspecified), TimeSpan.FromHours(3)) : null;
-    [JsonIgnore] public string StatusText => Status switch { "delivered" => "تم التسليم", "cancelled" => "ملغى", _ => "مؤكد" };
+    [JsonIgnore] public string StatusText => Status switch { "conflict" => "غير مؤكد · راجع الكمية", "delivered" => "تم التسليم", "cancelled" => "ملغى", _ => "مؤكد" };
 }
 
 public static class BookingRules
 {
+    public static Dictionary<string, decimal> Available(InventoryReport report, IEnumerable<Booking> bookings, string? editing)
+    {
+        var free = report.Rows.ToDictionary(x => x.Id, x => Math.Max(x.Available, 0), StringComparer.Ordinal);
+        foreach (var b in bookings.Where(x => x.Status == "confirmed" && x.Id != editing))
+            foreach (var line in b.Lines)
+                if (free.TryGetValue(line.ProductId, out var n)) free[line.ProductId] = Math.Max(0, n - line.Qty);
+        return free;
+    }
+    public static string? Shortage(Dictionary<string, decimal> free, IEnumerable<BookingLine> lines)
+    {
+        foreach (var group in lines.GroupBy(l => l.ProductId, StringComparer.Ordinal))
+        {
+            var qty = group.Sum(l => Math.Max(0, l.Qty));
+            var limit = free.GetValueOrDefault(group.Key);
+            if (qty > limit) return $"كمية {group.First().Name} المطلوبة {qty:0.############################} تتجاوز المتاح للحجز {limit:0.##}";
+        }
+        return null;
+    }
     public static string? Validate(Booking b)
     {
         if (string.IsNullOrWhiteSpace(b.Name) || b.Name.Length > 200) return "اسم الزبون مطلوب";
@@ -49,7 +69,9 @@ public static class BookingRules
     {
         var result = local.ToDictionary(b => b.Id, StringComparer.Ordinal);
         foreach (var b in remote)
-            if (!result.TryGetValue(b.Id, out var old) || b.UpdatedAt >= old.UpdatedAt && (b.UpdatedAt > old.UpdatedAt || old.Pending))
+            if (b.RejectedAt > 0
+                ? result.TryGetValue(b.Id, out var sent) && sent.Pending && sent.UpdatedAt == b.RejectedAt
+                : !result.TryGetValue(b.Id, out var old) || b.UpdatedAt > old.UpdatedAt || (b.UpdatedAt == old.UpdatedAt && old.Pending))
                 result[b.Id] = b with { Pending = false };
         return [.. result.Values.OrderBy(b => b.Date, StringComparer.Ordinal).ThenBy(b => b.Time, StringComparer.Ordinal)];
     }

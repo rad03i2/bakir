@@ -236,7 +236,7 @@ class SupabaseCloud(
         val r = rpc("api_chat_inbox", buildJsonObject { put("p_after", after) }).jsonObject
         return ChatInbox(r.str("cursor"), r.getValue("items").jsonArray.map {
             val o = it.jsonObject
-            ChatInboxMessage(o.str("id"), o.str("sender"), o.str("name"), o.getValue("group").jsonPrimitive.booleanOrNull ?: false,o.str("booking_id"),o.str("booking_kind"),o.str("summary"))
+            ChatInboxMessage(o.str("id"), o.str("sender"), o.str("name"), o.getValue("group").jsonPrimitive.booleanOrNull ?: false,o.str("booking_id"),o.str("booking_kind"),o.str("summary"),o.str("stock_product_id"))
         })
     }
     override suspend fun teamMembers(): List<TeamMember> = rpc("api_chat_members").jsonArray.map {
