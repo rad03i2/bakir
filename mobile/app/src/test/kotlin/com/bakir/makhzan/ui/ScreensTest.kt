@@ -463,6 +463,22 @@ class ScreensTest {
     }
 
     @Test
+    fun stockAlertSettingsOfferShopWideChoices() {
+        var selected = 0
+        val actions = MoreActions({}, {}, {}, {}, {}, {}, {}, {}, onStockLimit = { selected = it })
+        rule.setContent { Host {
+            MoreScreen(demo, SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000), UpdateUi(UpdateState.Available, "تحديث"), "0.9.8", "A", actions)
+        } }
+        scrollTo(3)
+        rule.onNodeWithText("إعدادات إضافية").performClick()
+        rule.onNodeWithText("الحد الحالي 10",substring=true).assertExists()
+        rule.onNodeWithText("20").performClick()
+        rule.onNodeWithText("حفظ حد التنبيه للمخزن").performClick()
+        rule.runOnIdle { check(selected==20) }
+        shot("stock-limit")
+    }
+
+    @Test
     fun more_screen_has_update_and_no_sync_card_export_or_shop_settings() {
         rule.setContent {
             Host {

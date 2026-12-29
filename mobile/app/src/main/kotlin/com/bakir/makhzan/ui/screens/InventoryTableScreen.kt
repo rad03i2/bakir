@@ -43,7 +43,7 @@ fun InventoryTableScreen(state: AppState, truckId: String? = null, back: () -> U
         listOf(name, Display.num(line.purchasedQty),Display.num(line.soldQty),line.tiers.joinToString("\n") { "${Display.num(it.qty)} × ${Display.num(it.price)} = ${Display.num(it.total)}" }.ifBlank { "—" },Display.num(line.salesTotal),Display.num(line.availableQty),line.pallets?.let(Display::num) ?: "—") +
             if(finance) listOf(Display.num(if(line.purchasedQty.signum()>0) line.purchaseTotal.divide(line.purchasedQty,java.math.MathContext.DECIMAL64) else java.math.BigDecimal.ZERO),Display.num(line.purchaseTotal),Display.num(line.balance),Display.num(line.profit)) else emptyList()
     } else rows.map { r ->
-        listOf(r.name, r.row.product.unit, r.boughtQty, r.soldQty, r.available, r.pallets,r.statusText,r.avgSell,Display.num(r.row.soldTotal),Display.num(r.row.product.perPallet),Display.num(r.row.product.minStock),Display.num(r.row.product.sellPrice)) +
+        listOf(r.name, r.row.product.unit, r.boughtQty, r.soldQty, r.available, r.pallets,r.statusText,r.avgSell,Display.num(r.row.soldTotal),Display.num(r.row.product.perPallet),state.db.settings.stockAlertLimit.toString(),Display.num(r.row.product.sellPrice)) +
             if(finance) listOf(r.avgBuy,Display.num(r.row.boughtTotal),Display.num(r.row.stockValue),Display.num(r.row.balance),Display.num(r.row.profit),Display.num(r.row.product.buyPrice)) else emptyList()
     }
     val totals = if(truckId!=null && trailer!=null && query.isBlank()) {

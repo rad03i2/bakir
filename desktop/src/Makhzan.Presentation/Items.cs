@@ -77,7 +77,7 @@ public sealed class TransactionItem(Transaction tx, Product? product, string cus
 }
 
 /// <summary>سطر منتج في صفحة المنتجات.</summary>
-public sealed class ProductItem(InventoryRow row)
+public sealed class ProductItem(InventoryRow row, int alertLimit = 10)
 {
     public Product Model { get; } = row.Product;
     public string Name => Model.Name;
@@ -86,7 +86,7 @@ public sealed class ProductItem(InventoryRow row)
     public string BuyPrice => Display.Num(Model.BuyPrice);
     public string SellPrice => Display.Num(Model.SellPrice);
     public string PerPallet => Model.PerPallet > 0 ? Display.Num(Model.PerPallet) : "-";
-    public string MinStock => Model.MinStock > 0 ? Display.Num(Model.MinStock) : "-";
+    public string MinStock => Display.Num(alertLimit);
     public string Available => Display.Num(row.Available);
     public StockStatus Status => row.Status;
     public string StatusText => Display.StatusText(row.Status);

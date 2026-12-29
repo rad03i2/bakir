@@ -209,7 +209,7 @@ class MakhzanViewModel(private val application: Application) {
                             val due=arrival.minusSeconds(n*60L)
                             val key="$uid:${b.id}:${b.updatedAt}:$n"
                             if(!prefs.getBoolean(key,false)&&!due.isAfter(now)&&due.isAfter(now.minusSeconds(86400))&&due.toEpochMilli()>=b.updatedAt-60000){
-                                val title=m.state.value.shopName+" · "+if(n==0)"حان موعد وصول الحجز" else "تذكير بالحجز"
+                                val title=(m.me?.shopName?.takeIf{it.isNotBlank()}?:m.state.value.shopName)+" · "+if(n==0)"حان موعد وصول الحجز" else "تذكير بالحجز"
                                 if(AndroidNotifier.booking(application,title,"${b.name} · ${b.date} ${b.time} · ${b.location}","booking:${b.id}",key.hashCode()))prefs.edit().putBoolean(key,true).apply()
                             }
                         }

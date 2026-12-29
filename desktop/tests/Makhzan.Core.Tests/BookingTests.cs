@@ -26,6 +26,17 @@ public class BookingTests
         Assert.NotNull(BookingRules.Validate(b with { Reminders = [] }));
     }
     [Fact]
+    public void Shared_limit_controls_stock_status_without_changing_the_quantity()
+    {
+        var db = new Database { Products = [new Product { Id = "p", MinStock = 99 }], Transactions = [new Transaction { ProductId = "p", Type = TransactionType.Buy, Qty = 10 }] };
+        var report = InventoryCalculator.Compute(db);
+        Assert.Equal(1, report.Totals.LowCount);
+        var lower = InventoryCalculator.Compute(db with { Settings = db.Settings with { StockAlertLimit = 5 } });
+        Assert.Equal(0, lower.Totals.LowCount);
+        Assert.Equal(report.Rows[0].Available, lower.Rows[0].Available);
+    }
+
+    [Fact]
     public void Stock_excludes_other_confirmed_bookings_and_groups_duplicate_lines()
     {
         var db = new Database { Products = [new Product { Id = "p" }], Transactions = [new Transaction { ProductId = "p", Type = TransactionType.Buy, Qty = 13 }] };

@@ -72,7 +72,7 @@ data class Product(
     @Serializable(with = DecimalSerializer::class) val perPallet: BigDecimal = BigDecimal.ZERO,
     @Serializable(with = DecimalSerializer::class) val buyPrice: BigDecimal = BigDecimal.ZERO,
     @Serializable(with = DecimalSerializer::class) val sellPrice: BigDecimal = BigDecimal.ZERO,
-    /** حد التنبيه: إذا قلّ المتوفر عنه يظهر المنتج "قارب على النفاد" (0 = بلا تنبيه). */
+    /** قيمة المنتج القديمة محفوظة للتوافق. حد التنبيه الحالي في إعدادات المخزن. */
     @Serializable(with = DecimalSerializer::class) val minStock: BigDecimal = BigDecimal.ZERO,
     val color: String = "#0f766e",
     @Serializable(with = LenientLongSerializer::class) val updatedAt: Long = 0,

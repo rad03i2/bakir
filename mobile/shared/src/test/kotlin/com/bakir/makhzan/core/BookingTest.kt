@@ -20,6 +20,15 @@ class BookingTest {
         assertNotNull(BookingRules.validate(b.copy(lines=emptyList())))
         assertNotNull(BookingRules.validate(b.copy(reminders=emptyList())))
     }
+    @Test fun shopThresholdControlsInventory() {
+        val db=Database(products=listOf(Product(id="p",minStock=99.toBigDecimal())),
+            transactions=listOf(Transaction(productId="p",type=TransactionType.Buy,qty=10.toBigDecimal())))
+        val low=InventoryCalculator.compute(db)
+        assertEquals(1,low.totals.lowCount)
+        val lower=InventoryCalculator.compute(db.copy(settings=db.settings.copy(stockAlertLimit=5)))
+        assertEquals(0,lower.totals.lowCount)
+        assertEquals(low.rows.first().available,lower.rows.first().available)
+    }
     @Test fun bookableStockAndPhones() {
         val stock=mapOf("p" to BigDecimal("13"))
         fun line(n:Int)=BookingLine("p","كولا",n.toBigDecimal(),BigDecimal.ONE)

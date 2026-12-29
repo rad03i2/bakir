@@ -54,7 +54,7 @@ public sealed partial class InventoryTableViewModel : PageViewModel
         foreach (var r in InventoryList.Rows(App.Report, Search, StockFilter.All))
         {
             var item = new InventoryRowItem(r);
-            List<string> values = [item.Name,r.Product.Unit,item.BoughtQty,item.SoldQty,item.Available,item.Pallets,item.StatusText,item.AvgSell,item.SoldTotal,Display.Num(r.Product.PerPallet),Display.Num(r.Product.MinStock),Display.Num(r.Product.SellPrice)];
+            List<string> values = [item.Name,r.Product.Unit,item.BoughtQty,item.SoldQty,item.Available,item.Pallets,item.StatusText,item.AvgSell,item.SoldTotal,Display.Num(r.Product.PerPallet),Display.Num(App.Db.Settings.StockAlertLimit),Display.Num(r.Product.SellPrice)];
             if (finance) values.AddRange([item.AvgBuy,item.BoughtTotal,Display.Num(r.StockValue),item.Balance,item.Profit,Display.Num(r.Product.BuyPrice)]);
             output.Add(Line(values,false,output.Count%2==0));
         }

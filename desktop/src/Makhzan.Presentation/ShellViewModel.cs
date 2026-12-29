@@ -216,7 +216,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
                         var due = booking.Arrival.GetValueOrDefault().AddMinutes(-offset);
                         if (due > now || due < now.AddHours(-24) || due < DateTimeOffset.FromUnixTimeMilliseconds(booking.UpdatedAt).AddMinutes(-1)) continue;
                         if (!_bookingReminders.TryMark(user, booking.Id, booking.UpdatedAt, offset)) continue;
-                        var title = _app.ShopName + " · " + (offset == 0 ? "حان موعد تسليم الحجز" : $"تذكير الحجز قبل {offset} دقيقة");
+                        var title = (_app.Me?.ShopName is { Length: > 0 } shop ? shop : _app.ShopName) + " · " + (offset == 0 ? "حان موعد تسليم الحجز" : $"تذكير الحجز قبل {offset} دقيقة");
                         var summary = $"{booking.Name} · {booking.Date} {booking.Time} · {booking.Location}";
                         _chatNotify.Show(title + ": " + summary, cue: SoundCue.Notify);
                         _chatSystem?.Notify(title, summary, new NoticeTarget("booking",booking.Id).Key);
