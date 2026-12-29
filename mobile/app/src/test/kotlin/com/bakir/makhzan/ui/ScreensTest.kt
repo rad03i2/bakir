@@ -153,6 +153,15 @@ class ScreensTest {
 
     // ------------------------------------------------------------ الرئيسية
     @Test
+    fun moneyShowsSalesAndSwitchesToMonthlyPayments() {
+        rule.setContent { Host { com.bakir.makhzan.ui.screens.MoneyScreen(demo,today,true,{},{},{}) } }
+        rule.onNodeWithText(Display.num(demo.report.totals.soldTotal)+" د.ع").assertIsDisplayed()
+        shot("money-sales")
+        rule.onNodeWithText("المقبوض هذا الشهر").performClick()
+        rule.onNodeWithText("تسديدات 12 / 2026").assertIsDisplayed()
+    }
+
+    @Test
     fun home_shows_totals_quick_actions_and_debts() {
         var truck = 0
         rule.setContent { Host { HomeScreen(demo, today, HomeActions({}, {}, {}, {}, {}, {}, {}, {}, { truck++ }), sync = SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000)) } }

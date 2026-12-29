@@ -114,7 +114,7 @@ public static class InventoryCalculator
             {
                 status = StockStatus.Out;
             }
-            else if (p.MinStock > 0 && available <= p.MinStock)
+            else if (available <= db.Settings.StockAlertLimit)
             {
                 status = StockStatus.Low;
             }

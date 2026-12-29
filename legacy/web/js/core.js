@@ -164,7 +164,7 @@
       if (r.boughtQty === 0 && r.soldQty === 0) r.status = 'none';
       else if (r.available < 0) r.status = 'negative';
       else if (r.available === 0) r.status = 'out';
-      else if (p.minStock > 0 && r.available <= p.minStock) r.status = 'low';
+      else if (r.available <= ((db.settings && db.settings.stockAlertLimit) || 10)) r.status = 'low';
       else r.status = 'ok';
       if (r.status === 'low') totals.lowCount++;
       if (r.status === 'out') totals.outCount++;

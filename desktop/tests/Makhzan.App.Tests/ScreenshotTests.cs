@@ -60,15 +60,20 @@ public class ScreenshotTests
         page.Date = new DateTime(2026, 12, 20);
         page.Time = "17:30";
         page.PaymentMode = 1;
-        page.Lines[0].Product = page.Lines[0].Products[0];
+        page.Lines[0].Product = page.Lines[0].Products.Single(p => p.Name == "كولا");
         page.Lines[0].Quantity = "10";
         page.Lines[0].Price = "1500";
         page.AddLineCommand.Execute(null);
-        page.Lines[1].Product = page.Lines[1].Products[1];
+        Assert.False(page.CanSave);
+        Assert.Contains("المتاح", page.StockError, StringComparison.Ordinal);
+        page.Lines[0].Product = page.Lines[0].Products.Single(p => p.Name == "بطل 500ml");
+        page.Lines[0].Price = "1500";
+        page.Lines[1].Product = page.Lines[1].Products.Single(p => p.Name == "بطل 420ml");
         page.Lines[1].Quantity = "5";
         page.Lines[1].Price = "1000";
         await h.SettleAsync();
         AssertDrawn(await h.ShotAsync("win-booking-editor"));
+        Assert.True(page.CanSave);
         // Existing phone must be rejected, then a unique synthetic customer can be saved.
         await page.SaveCommand.ExecuteAsync(null);
         Assert.Contains("الرقم مسجل", page.Error, StringComparison.Ordinal);
@@ -81,6 +86,28 @@ public class ScreenshotTests
         Assert.Equal(row.Model.Id, page.Detail?.Model.Id);
         await h.SettleAsync();
         AssertDrawn(await h.ShotAsync("win-booking-details"));
+    }
+
+    [AvaloniaFact]
+    public async Task Money_pages_open_filter_and_match_totals()
+    {
+        using var h = await Harness.OpenAsync();
+        await h.GoAsync(PageId.Dashboard);
+        var home = Assert.IsType<DashboardViewModel>(h.Main.Shell!.CurrentPage);
+        home.OpenSalesCommand.Execute(null);
+        var page = Assert.IsType<MoneyViewModel>(h.Main.Shell.CurrentPage);
+        Assert.Equal(home.SoldText + " د.ع", page.Sum);
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-money"));
+        page.Search = "A-0001";
+        Assert.Equal("مطعم الرافدين", Assert.Single(page.Rows).Name);
+        page.PaymentsCommand.Execute(null);
+        Assert.Equal(home.CollectedText + " د.ع", page.Sum);
+        await h.GoAsync(PageId.Customers);
+        var customers = Assert.IsType<CustomersViewModel>(h.Main.Shell.CurrentPage);
+        customers.OpenCollectionsCommand.Execute(null);
+        Assert.Same(page, h.Main.Shell.CurrentPage);
+        Assert.Equal(customers.CollectedText + " د.ع", page.Sum);
     }
 
     [AvaloniaFact]

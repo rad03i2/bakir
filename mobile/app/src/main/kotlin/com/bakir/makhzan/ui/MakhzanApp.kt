@@ -490,7 +490,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                             onOpenUsers = { pages.add(Page.Users); if (!usersUi.loaded) vm.loadUsers() },
                             onOpenReminders = { pages.add(Page.FollowUp) },
                             onBackgroundSettings = { Launch.backgroundSettings(context) },
-                            onAutostartSettings = { Launch.autostartSettings(context) }, batteryExempt = batteryExempt, onSaleMode = vm::setSaleMode,
+                            onAutostartSettings = { Launch.autostartSettings(context) }, batteryExempt = batteryExempt, onSaleMode = vm::setSaleMode, onStockLimit = vm::setStockLimit,
                         ),
                         listState = moreList,
                     )

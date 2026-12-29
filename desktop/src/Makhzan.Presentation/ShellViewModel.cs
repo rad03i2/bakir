@@ -73,7 +73,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
             [PageId.Customers] = _customers,
             [PageId.Trucks] = _trucks,
             [PageId.Users] = _users,
-            [PageId.More] = new MoreViewModel(app, sync, Update, dialogs, info, startup, sounds),
+            [PageId.More] = new MoreViewModel(app, sync, Update, dialogs, info, startup, sounds, cloud),
             [PageId.Reports] = new ReportsViewModel(app),
             [PageId.FollowUp] = new FollowUpViewModel(app, _flows, this),
             [PageId.InventoryTable] = new InventoryTableViewModel(app),
@@ -141,6 +141,9 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
             var inbox = await chat.PollInboxAsync().ConfigureAwait(true);
             if (!_disposed && inbox is not null)
             {
+                if (inbox.Stock is { } limit && _app.Me?.UserId is { } user)
+                    await ((MoreViewModel)_pages[PageId.More]).ApplyLimitAsync(limit, user).ConfigureAwait(true);
+                if (inbox.Items.Any(m => m.StockProductId.Length > 0 || m.BookingKind.StartsWith("reminder:", StringComparison.Ordinal))) Journal.Warm();
                 foreach (var message in inbox.Items)
                 {
                     if (message.StockProductId.Length > 0)

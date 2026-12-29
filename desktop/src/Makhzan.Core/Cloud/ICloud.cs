@@ -24,6 +24,7 @@ public sealed record CloudConfig(string Url, string Key)
 public interface ICloud
 {
     Task<IReadOnlyList<Booking>> SyncBookingsAsync(IReadOnlyList<Booking> pending, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<Booking>>([]);
+    Task<StockLimit> SetStockLimitAsync(int limit, CancellationToken ct = default) => throw new NotSupportedException();
     Task<ChatInbox> TeamInboxAsync(string? after, CancellationToken ct = default) => Task.FromResult(new ChatInbox(after ?? "", []));
     Task<IReadOnlyList<TeamMember>> TeamMembersAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<TeamMember>>([]);
     Task<IReadOnlyList<TeamMessage>> TeamMessagesAsync(string? peer, string? before = null, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<TeamMessage>>([]);

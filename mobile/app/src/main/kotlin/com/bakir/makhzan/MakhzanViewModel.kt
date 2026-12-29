@@ -226,6 +226,10 @@ class MakhzanViewModel(private val application: Application) {
                     try {
                         val inbox = cloud.teamInbox(teamOutbox.cursor(uid))
                         if (model?.me?.userId == uid && _session.value == Session.SignedIn) {
+                            val currentModel=model
+                            if(currentModel!=null)inbox.stock?.let{applyLimit(currentModel,uid,it)}
+                            if(inbox.items.any{it.stockProductId.isNotEmpty()||it.bookingKind.startsWith("reminder:")})
+                                syncScope.launch{journal.refresh()}
                             teamOutbox.cursor(uid,inbox.cursor)
                             for (msg in inbox.items) {
                                 if(msg.stockProductId.isNotBlank()){
@@ -516,6 +520,30 @@ class MakhzanViewModel(private val application: Application) {
                 } ?: stockError
                 if(e!=null)onError(e) else{notify("تم حفظ الحجز");onSaved(b.id)}
             }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){onError("تعذر حفظ الحجز")}
+        }
+    }
+
+    private var settingLimit=false
+    private suspend fun applyLimit(m:AppModel,user:String,value:com.bakir.makhzan.core.cloud.StockLimit){
+        if(m.me?.userId!=user || value.limit !in listOf(5,10,15,20,30,50) ||
+            m.db.settings.stockAlertRevision>=value.revision && m.db.settings.stockAlertLimit==value.limit)return
+        m.applyRemote{db->
+            if(m.me?.userId!=user || value.revision<db.settings.stockAlertRevision)db else
+                db.copy(settings=db.settings.copy(stockAlertLimit=value.limit,stockAlertRevision=value.revision))
+        }
+    }
+    fun setStockLimit(limit:Int) {
+        val m=model?:return
+        val user=m.me?.userId?:return
+        if(settingLimit || !allow(com.bakir.makhzan.core.cloud.Perm.SETTINGS_EDIT,"تغيير حد التنبيه"))return
+        settingLimit=true
+        scope.launch{
+            try{
+                withContext(Dispatchers.IO){applyLimit(m,user,cloud.setStockLimit(limit))}
+                if(m.me?.userId==user)notify("تم حفظ حد التنبيه للمخزن")
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){notify("تعذّر حفظ حد التنبيه. تحقق من الاتصال والصلاحية",isError=true)}
+            finally{settingLimit=false}
         }
     }
 

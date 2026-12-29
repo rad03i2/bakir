@@ -104,6 +104,15 @@
                     <Border Classes="card" Padding="20">
                         <StackPanel Spacing="8">
                             <TextBlock Classes="title" Text="إعدادات إضافية"/>
+                            <StackPanel Spacing="8" IsVisible="{Binding Access.CanViewProducts}">
+                                <TextBlock Classes="sub" Text="تنبيه قرب النفاد"/>
+                                <TextBlock Classes="caption" Text="{Binding LimitText}" TextWrapping="Wrap"/>
+                                <Grid ColumnDefinitions="*,2*" ColumnSpacing="10" IsVisible="{Binding CanSetLimit}">
+                                    <ComboBox ItemsSource="{Binding Limits}" SelectedItem="{Binding SelectedLimit, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+                                    <Button Grid.Column="1" Classes="mk tonal" Command="{Binding SaveLimitCommand}" Content="حفظ حد التنبيه للمخزن" HorizontalAlignment="Stretch"/>
+                                </Grid>
+                                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding LimitStatus}"/>
+                            </StackPanel>
                             <TextBlock Classes="caption" Text="طريقة البيع: المنتجات / التريلات"/>
                             <ToggleSwitch IsChecked="{Binding SellFromTrailers}" OnContent="من التريلات" OffContent="من المنتجات"/>
                             <Button Classes="mk tonal" HorizontalAlignment="Stretch" Click="LockSettingsClicked">

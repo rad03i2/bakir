@@ -232,12 +232,19 @@ class SupabaseCloud(
         val codec = com.bakir.makhzan.core.storage.MakhzanJson.format
         return codec.decodeFromJsonElement(serializer, rpc("api_bookings_sync",buildJsonObject { put("p_items",codec.encodeToJsonElement(serializer,pending)) }))
     }
+    private fun readLimit(r:JsonObject):StockLimit? {
+        val value=r["stock_limit"]?.jsonPrimitive?.intOrNull ?: return null
+        return StockLimit(value,r["stock_revision"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L)
+    }
+    override suspend fun setStockLimit(limit:Int):StockLimit =
+        requireNotNull(readLimit(rpc("api_set_stock_limit",buildJsonObject{put("p_limit",limit)}).jsonObject))
+
     override suspend fun teamInbox(after: String?): ChatInbox {
         val r = rpc("api_chat_inbox", buildJsonObject { put("p_after", after) }).jsonObject
         return ChatInbox(r.str("cursor"), r.getValue("items").jsonArray.map {
             val o = it.jsonObject
             ChatInboxMessage(o.str("id"), o.str("sender"), o.str("name"), o.getValue("group").jsonPrimitive.booleanOrNull ?: false,o.str("booking_id"),o.str("booking_kind"),o.str("summary"),o.str("stock_product_id"))
-        })
+        }, readLimit(r))
     }
     override suspend fun teamMembers(): List<TeamMember> = rpc("api_chat_members").jsonArray.map {
         val o = it.jsonObject; TeamMember(o.str("id"), o.str("name"), o.str("role"))

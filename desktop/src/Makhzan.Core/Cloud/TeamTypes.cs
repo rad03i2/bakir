@@ -28,4 +28,5 @@ public sealed record ActivityEntry(string Id, string Actor, string At, string Ta
 }
 
 public sealed record ChatInboxMessage(string Id, string Sender, string Name, bool Group, string BookingId = "", string BookingKind = "", string Summary = "", string StockProductId = "");
-public sealed record ChatInbox(string Cursor, IReadOnlyList<ChatInboxMessage> Items);
+public sealed record StockLimit(int Limit, long Revision);
+public sealed record ChatInbox(string Cursor, IReadOnlyList<ChatInboxMessage> Items, StockLimit? Stock = null);

@@ -264,10 +264,19 @@ public sealed class SupabaseCloud(HttpClient http, CloudConfig config, ISessionS
         var r = await RpcAsync("api_bookings_sync", new JsonObject { ["p_items"] = JsonSerializer.SerializeToNode(pending, Makhzan.Core.Storage.MakhzanJson.Options) }, ct).ConfigureAwait(false);
         return JsonSerializer.Deserialize<List<Booking>>(r, Makhzan.Core.Storage.MakhzanJson.Options) ?? [];
     }
+    private static StockLimit? ReadLimit(JsonElement r) => r.TryGetProperty("stock_limit", out var value)
+        ? new StockLimit(value.GetInt32(), r.GetProperty("stock_revision").GetInt64()) : null;
+
+    public async Task<StockLimit> SetStockLimitAsync(int limit, CancellationToken ct = default)
+    {
+        var r = await RpcAsync("api_set_stock_limit", new JsonObject { ["p_limit"] = limit }, ct).ConfigureAwait(false);
+        return ReadLimit(r) ?? throw new JsonException();
+    }
+
     public async Task<ChatInbox> TeamInboxAsync(string? after, CancellationToken ct = default)
     {
         var r = await RpcAsync("api_chat_inbox", new JsonObject { ["p_after"] = after }, ct).ConfigureAwait(false);
-        return new ChatInbox(Str(r,"cursor"), [..r.GetProperty("items").EnumerateArray().Select(o => new ChatInboxMessage(Str(o,"id"),Str(o,"sender"),Str(o,"name"),o.GetProperty("group").GetBoolean(),Str(o,"booking_id"),Str(o,"booking_kind"),Str(o,"summary"),Str(o,"stock_product_id")))]);
+        return new ChatInbox(Str(r,"cursor"), [..r.GetProperty("items").EnumerateArray().Select(o => new ChatInboxMessage(Str(o,"id"),Str(o,"sender"),Str(o,"name"),o.GetProperty("group").GetBoolean(),Str(o,"booking_id"),Str(o,"booking_kind"),Str(o,"summary"),Str(o,"stock_product_id")))], ReadLimit(r));
     }
     public async Task<IReadOnlyList<TeamMember>> TeamMembersAsync(CancellationToken ct = default)
     {

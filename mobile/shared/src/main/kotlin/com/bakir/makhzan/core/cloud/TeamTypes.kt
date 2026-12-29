@@ -16,4 +16,5 @@ data class ActivityEntry(
 }
 
 data class ChatInboxMessage(val id: String, val sender: String, val name: String, val group: Boolean, val bookingId:String="", val bookingKind:String="", val summary:String="", val stockProductId:String="")
-data class ChatInbox(val cursor: String, val items: List<ChatInboxMessage>)
+data class StockLimit(val limit: Int, val revision: Long)
+data class ChatInbox(val cursor: String, val items: List<ChatInboxMessage>, val stock: StockLimit?=null)

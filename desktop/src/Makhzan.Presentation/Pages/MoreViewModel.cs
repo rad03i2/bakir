@@ -1,3 +1,4 @@
+using Makhzan.Core.Cloud;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Makhzan.Presentation.Services;
@@ -36,9 +37,10 @@ public sealed partial class MoreViewModel : PageViewModel
     [ObservableProperty]
     private string _shopName = "";
 
-    public MoreViewModel(AppModel app, SyncCoordinator sync, UpdateViewModel update, IDialogService dialogs, AppInfo info, IStartupService? startup = null, ISoundPlayer? sounds = null)
+    public MoreViewModel(AppModel app, SyncCoordinator sync, UpdateViewModel update, IDialogService dialogs, AppInfo info, IStartupService? startup = null, ISoundPlayer? sounds = null, ICloud? cloud = null)
         : base(app)
     {
+        _cloud = cloud;
         _sounds = sounds;
         _app = app;
         _dialogs = dialogs;
@@ -48,6 +50,39 @@ public sealed partial class MoreViewModel : PageViewModel
         Update = update;
         Info = info;
         Refresh();
+    }
+
+    private readonly ICloud? _cloud;
+    public IReadOnlyList<int> Limits { get; } = [5, 10, 15, 20, 30, 50];
+    [ObservableProperty] private int _selectedLimit = 10;
+    [ObservableProperty] private string _limitStatus = "";
+    [ObservableProperty] private string _limitText = "";
+    public bool CanSetLimit => Access.Can(Perm.SettingsEdit);
+    private int _shownLimit;
+
+    internal async Task ApplyLimitAsync(StockLimit value, string user)
+    {
+        if (App.Me?.UserId != user || !Limits.Contains(value.Limit) || value.Revision < App.Db.Settings.StockAlertRevision ||
+            (App.Db.Settings.StockAlertLimit == value.Limit && App.Db.Settings.StockAlertRevision == value.Revision)) return;
+        await App.ApplyRemoteAsync(db => App.Me?.UserId != user || db.Settings.StockAlertRevision > value.Revision ? db :
+            db with { Settings = db.Settings with { StockAlertLimit = value.Limit, StockAlertRevision = value.Revision } }).ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private async Task SaveLimitAsync()
+    {
+        if (_cloud is null || !CanSetLimit || !Limits.Contains(SelectedLimit) || App.Me?.UserId is not { } user) return;
+        LimitStatus = "جارٍ الحفظ…";
+        try
+        {
+            var result = await _cloud.SetStockLimitAsync(SelectedLimit).ConfigureAwait(true);
+            await ApplyLimitAsync(result, user).ConfigureAwait(true);
+            LimitStatus = "تم حفظ حد التنبيه للمخزن";
+        }
+        catch (Exception ex) when (ex is CloudException or IOException or NotSupportedException or System.Text.Json.JsonException or OperationCanceledException)
+        {
+            LimitStatus = "تعذّر الحفظ. تحقق من الاتصال والصلاحية";
+        }
     }
 
     public bool SellFromTrailers
@@ -98,6 +133,15 @@ public sealed partial class MoreViewModel : PageViewModel
         AccountRole = me is null ? "" : me.IsManager ? "مدير" : "مشرف";
         AccountSub = me is null ? "" : $"{AccountRole} · {AccountLogin}";
         ShopName = _app.ShopName;
+        OnPropertyChanged(nameof(CanSetLimit));
+        var limit = App.Db.Settings.StockAlertLimit;
+        if (_shownLimit != limit)
+        {
+            SelectedLimit = limit;
+            _shownLimit = limit;
+            LimitText = $"الحد الحالي {limit} قطع أو أقل لكل المنتجات. يصلك تنبيه مستقل عند النفاد.";
+            LimitStatus = "";
+        }
         OnPropertyChanged(nameof(SellFromTrailers));
         OnPropertyChanged(nameof(DeviceCode));
         OnPropertyChanged(nameof(RejectionCount));

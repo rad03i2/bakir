@@ -63,6 +63,7 @@ class MoreActions(
     /** هل التطبيق مستثنى من توفير البطارية (شرط وصول الإشعارات والشاشة مغلقة)؟ */
     val batteryExempt: Boolean = true,
     val onSaleMode: (Boolean) -> Unit = {},
+    val onStockLimit: (Int) -> Unit = {},
 )
 
 private val HPad = 18.dp
@@ -128,6 +129,26 @@ fun MoreScreen(
             SurfaceCard(Modifier.padding(horizontal=HPad)) {
                 NavRow("إعدادات إضافية",Ph.GearSix) { additionalExpanded=!additionalExpanded }
                 if(additionalExpanded) Column(Modifier.padding(16.dp)) {
+                    if(acc.canViewProducts){
+                        val limit=state.db.settings.stockAlertLimit
+                        var selected by remember(limit){mutableStateOf(limit)}
+                        Text("تنبيه قرب النفاد",style=MaterialTheme.typography.titleMedium,color=c.ink)
+                        Text("الحد الحالي "+limit+" قطع أو أقل لكل المنتجات. يصلك تنبيه مستقل عند النفاد.",
+                            style=MaterialTheme.typography.bodySmall,color=c.inkSoft)
+                        if(acc.can(com.bakir.makhzan.core.cloud.Perm.SETTINGS_EDIT)){
+                            listOf(listOf(5,10,15),listOf(20,30,50)).forEach{options->
+                                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                    options.forEach{value->
+                                        androidx.compose.material3.FilterChip(selected==value,{selected=value},
+                                            {Text(value.toString())},modifier=Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                            androidx.compose.material3.Button(onClick={actions.onStockLimit(selected)},
+                                enabled=selected!=limit,modifier=Modifier.fillMaxWidth()){Text("حفظ حد التنبيه للمخزن")}
+                        }
+                        HorizontalDivider(Modifier.padding(vertical=14.dp),color=c.outlineSoft)
+                    }
                     Text("طريقة البيع",style=MaterialTheme.typography.titleSmall,color=c.ink)
                     androidx.compose.material3.RadioButton(selected=!state.db.settings.sellFromTrailers,onClick={actions.onSaleMode(false)})
                     Text("من المنتجات",color=c.ink)

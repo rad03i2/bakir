@@ -95,7 +95,7 @@ object InventoryCalculator {
                 a.boughtQty.signum() == 0 && a.soldQty.signum() == 0 -> StockStatus.None
                 available.signum() < 0 -> StockStatus.Negative
                 available.signum() == 0 -> StockStatus.Out
-                p.minStock.signum() > 0 && available <= p.minStock -> StockStatus.Low
+                available <= db.settings.stockAlertLimit.toBigDecimal() -> StockStatus.Low
                 else -> StockStatus.Ok
             }
             InventoryRow(
