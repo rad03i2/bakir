@@ -31,6 +31,9 @@ public sealed partial class MoreViewModel : PageViewModel
     private string _accountRole = "";
 
     [ObservableProperty]
+    private string _accountLogin = "";
+
+    [ObservableProperty]
     private string _shopName = "";
 
     public MoreViewModel(AppModel app, SyncCoordinator sync, UpdateViewModel update, IDialogService dialogs, AppInfo info, IStartupService? startup = null, ISoundPlayer? sounds = null)
@@ -91,8 +94,9 @@ public sealed partial class MoreViewModel : PageViewModel
         var me = _app.Me;
         AccountIcon = me?.IsManager == true ? "manager" : "user-circle-fill";
         AccountName = me?.FullName is { Length: > 0 } n ? n : "المستخدم";
-        AccountSub = me is null ? "" : Display.Login(me.Email);
+        AccountLogin = me is null ? "" : Display.Login(me.Email);
         AccountRole = me is null ? "" : me.IsManager ? "مدير" : "مشرف";
+        AccountSub = me is null ? "" : $"{AccountRole} · {AccountLogin}";
         ShopName = _app.ShopName;
         OnPropertyChanged(nameof(SellFromTrailers));
         OnPropertyChanged(nameof(DeviceCode));
