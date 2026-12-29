@@ -21,7 +21,8 @@ public sealed record BookingRow(Booking Model)
     public string When => Model.Date + "  ·  " + Model.Time;
     public string TotalText => Display.Num(Model.Total) + " د.ع";
     public string Status => Model.StatusText;
-    public string SyncText => Model.Pending ? "بانتظار المزامنة" : "محفوظ";
+    public string SyncText => Model.StockError.Length > 0 ? Model.StockError : Model.Pending ? "بانتظار المزامنة" : "محفوظ";
+    public string DisplayPhone => Phone.Local(Model.Phone);
     public string PaymentText => Model.Payment == "debt" ? "دين" : "نقد";
     public string ReminderText => string.Join(" · ", Model.Reminders.OrderDescending().Select(m => m switch
     { 0 => "عند الموعد", 30 => "قبل نصف ساعة", 60 => "قبل ساعة", 120 => "قبل ساعتين", 1440 => "قبل يوم", 2880 => "قبل يومين", _ => $"قبل {m} دقيقة" }));
@@ -36,6 +37,7 @@ public sealed partial class BookingLineEditor(BookingsViewModel parent, IReadOnl
     partial void OnProductChanged(Product? value) { if (value is not null) Price = Display.Num(value.SellPrice); parent.UpdateTotal(); }
     partial void OnQuantityChanged(string value) => parent.UpdateTotal();
     partial void OnPriceChanged(string value) => parent.UpdateTotal();
+    [ObservableProperty] private string _stockText = "";
     public BookingLine? Line => Product is { } p && Numbers.Parse(Quantity) is > 0 and <= 1_000_000_000 && Numbers.Parse(Price) is > 0 and <= 1_000_000_000
         ? new BookingLine(p.Id, p.Name, Numbers.Parse(Quantity), Numbers.Parse(Price)) : null;
     [RelayCommand] private void Remove() => parent.RemoveLine(this);
@@ -74,7 +76,16 @@ public sealed partial class BookingsViewModel : PageViewModel
     [ObservableProperty] private string _customerSearch = "";
     [ObservableProperty] private Customer? _selectedCustomer;
     [ObservableProperty] private string _name = "";
-    [ObservableProperty] private string _phone = "";
+    private string _phone = "";
+    public string Phone
+    {
+        get => _phone;
+        set { if (SetProperty(ref _phone, Makhzan.Core.Logic.Phone.Local(value))) OnPropertyChanged(nameof(HasPhone)); }
+    }
+    public bool HasPhone => Phone.Length > 0;
+    [RelayCommand] private void ClearPhone() => Phone = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanSave))] private string _stockError = "";
+    public bool CanSave => !Saving && StockError.Length == 0;
     [ObservableProperty] private string _location = "";
     [ObservableProperty] private DateTime? _date;
     [ObservableProperty] private string _time = "";
@@ -87,14 +98,14 @@ public sealed partial class BookingsViewModel : PageViewModel
     [ObservableProperty] private bool _beforeTwoDays;
     [ObservableProperty] private string _total = "0 د.ع";
     [ObservableProperty] private string _error = "";
-    [ObservableProperty] private bool _saving;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanSave))] private bool _saving;
     public IReadOnlyList<Customer> MatchingCustomers => Customers.Where(c => CustomerList.Matches(c, CustomerSearch)).ToArray();
     public bool Existing => CustomerMode == 0;
     public bool IsList => !IsEditing && Detail is null;
     public bool IsDetails => !IsEditing && Detail is not null;
     public bool CanRecordSale => Access.CanSell && Detail?.Model.Status == "confirmed";
     public bool CanChange => Access.CanEditBookings && Detail?.Model.Status == "confirmed";
-    public bool CanEdit => Access.CanEditBookings && Detail is not null && Detail.Model.Status == "confirmed";
+    public bool CanEdit => Detail?.Model.Status == "conflict" ? Access.CanCreateBookings : CanChange;
     public string EditorTitle => _editingId is null ? "حجز جديد" : "تعديل الحجز";
     partial void OnSelectedDayChanged(DateTime? value) => Refresh();
     partial void OnSearchChanged(string value) => Refresh();
@@ -116,6 +127,7 @@ public sealed partial class BookingsViewModel : PageViewModel
     {
         if (!Access.CanViewBookings) { Rows.Clear(); Days.Clear(); Detail = null; IsEditing = false; return; }
         var all = App.Db.Bookings;
+        if (IsEditing) UpdateTotal();
         if (_focusId is not null && all.FirstOrDefault(b => b.Id == _focusId) is { } current && !IsEditing)
             Detail = new BookingRow(current);
         MonthText = _month.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("ar-IQ"));
@@ -161,10 +173,20 @@ public sealed partial class BookingsViewModel : PageViewModel
     }
     [RelayCommand] private void AddLine() { if (Lines.Count < 40) Lines.Add(new BookingLineEditor(this, App.ActiveProducts.OrderBy(p => p.Name, StringComparer.CurrentCulture).ToArray())); }
     public void RemoveLine(BookingLineEditor line) { if (Lines.Count > 1) { Lines.Remove(line); UpdateTotal(); } }
-    public void UpdateTotal() => Total = Display.Num(Lines.Sum(l => l.Line?.Total ?? 0)) + " د.ع";
+    public void UpdateTotal()
+    {
+        Total = Display.Num(Lines.Sum(l => l.Line?.Total ?? 0)) + " د.ع";
+        var free = BookingRules.Available(App.Report, App.Db.Bookings, _editingId);
+        var order = Lines.Where(l => l.Product != null).Select(l => new BookingLine(l.Product!.Id, l.Product!.Name,
+            Math.Clamp(Numbers.Parse(l.Quantity), 0, 1_000_000_001m), 0)).ToArray();
+        StockError = BookingRules.Shortage(free, order) ?? "";
+        foreach (var line in Lines)
+            line.StockText = line.Product is { } p ? "المتاح للحجز " + Display.Num(free.GetValueOrDefault(p.Id)) +
+                "   ·   مجموع المطلوب " + Display.Num(order.Where(l => l.ProductId == p.Id).Sum(l => l.Qty)) : "";
+    }
     [RelayCommand] private async Task SaveAsync()
     {
-        if (Saving || (_editingId is null ? !Access.CanCreateBookings : !Access.CanEditBookings)) return;
+        if (!CanSave || (_editingId is null || Detail?.Model.Status == "conflict" ? !Access.CanCreateBookings : !Access.CanEditBookings)) return;
         Error = "";
         var phone = Makhzan.Core.Logic.Phone.Normalize(Phone);
         var customer = SelectedCustomer;
@@ -194,8 +216,15 @@ public sealed partial class BookingsViewModel : PageViewModel
         Saving = true;
         try
         {
-            await App.CommitAsync(db => db with { Bookings = [.. db.Bookings.Where(b => b.Id != booking.Id), booking],
-                Customers = newCustomer is null ? db.Customers : [.. db.Customers, newCustomer] }).ConfigureAwait(true);
+            string? shortage = null;
+            await App.CommitAsync(db =>
+            {
+                var free = BookingRules.Available(App.Report, db.Bookings, booking.Id);
+                shortage = BookingRules.Shortage(free, booking.Lines);
+                return shortage is not null ? db : db with { Bookings = [.. db.Bookings.Where(b => b.Id != booking.Id), booking],
+                    Customers = newCustomer is null ? db.Customers : [.. db.Customers, newCustomer] };
+            }).ConfigureAwait(true);
+            if (shortage is not null) { StockError = shortage; return; }
             _focusId = booking.Id; IsEditing = false; _month = booking.Arrival.GetValueOrDefault().Date.AddDays(1 - booking.Arrival.GetValueOrDefault().Day);
             SelectedDay = null; Refresh(); _notify.Show("تم حفظ الحجز");
         }
@@ -209,7 +238,7 @@ public sealed partial class BookingsViewModel : PageViewModel
         if (!CanChange || Detail?.Model is not { } b || status is not ("delivered" or "cancelled")) return;
         var prompt = status == "delivered" ? "هل تم تسليم الطلب وتسجيل البيع؟ لا يُخصم المخزون ولا يُسجّل الدين من الحجز نفسه." : "إلغاء هذا الحجز وإيقاف تذكيراته؟ سيبقى في السجل.";
         if (!await _dialogs.ConfirmAsync(prompt, status == "delivered" ? "تم التسليم" : "إلغاء الحجز", status == "cancelled").ConfigureAwait(true)) return;
-        await App.CommitAsync(db => db with { Bookings = db.Bookings.Select(x => x.Id == b.Id ? x with { Status = status, Actor = App.Me?.FullName ?? "", UpdatedAt = App.Now, Pending = true } : x).ToArray() }).ConfigureAwait(true);
+        await App.CommitAsync(db => db with { Bookings = db.Bookings.Select(x => x.Id == b.Id ? x with { Status = status, StockError = "", RejectedAt = 0, Actor = App.Me?.FullName ?? "", UpdatedAt = App.Now, Pending = true } : x).ToArray() }).ConfigureAwait(true);
         _notify.Show("تم تحديث الحجز");
     }
 }

@@ -72,7 +72,8 @@
                                             </StackPanel>
                                         </StackPanel>
                                         <Rectangle Grid.Column="1" Classes="vsep" Fill="#33FFFFFF" Margin="18,0"/>
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12">
+                                        <Button Grid.Column="2" Padding="0" Background="Transparent" Command="{Binding OpenSalesCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Cursor="Hand" ToolTip.Tip="عرض المبيعات">
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
                                             <Border Classes="glass" Width="38" Height="38" Background="#22FFFFFF">
                                                 <c:PhIcon Kind="arrow-up-right" Size="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
@@ -80,7 +81,7 @@
                                                 <TextBlock Classes="caption dim" Text="إجمالي المبيعات"/>
                                                 <TextBlock Classes="num" Text="{Binding SoldText}" FontSize="20" LineHeight="28" FontWeight="Bold" HorizontalAlignment="Left"/>
                                             </StackPanel>
-                                        </StackPanel>
+                                        </StackPanel></Button>
                                     </Grid>
                                 </Border>
 
@@ -130,6 +131,18 @@
                 </Grid>
 
             </StackPanel>
+            <Border Classes="card" IsVisible="{Binding HasDebts}" Padding="20,12" MaxWidth="1240">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Classes="caption" Text="ديون الزبائن"/>
+                        <TextBlock Classes="num bold" Text="{Binding ReceivableText}" FontSize="22" Foreground="{DynamicResource Neg}"/>
+                        <TextBlock Classes="caption" Text="{Binding DebtorsText}"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="mk tonal" Command="{Binding OpenCollectionsCommand}" HorizontalAlignment="Stretch" Padding="12,8" Height="78" Cursor="Hand">
+                        <StackPanel><TextBlock Text="المقبوض هذا الشهر"/><TextBlock Classes="num bold" FontSize="22" Text="{Binding CollectedText}" HorizontalAlignment="Center"/></StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
             <Border Classes="card" Padding="12" MaxWidth="1240"><Grid ColumnDefinitions="*,*,*,*" RowDefinitions="Auto,Auto" RowSpacing="6" ColumnSpacing="6">
 <Button Grid.Row="0" Grid.Column="0" Classes="mk tonal" HorizontalAlignment="Stretch" Command="{Binding OpenTrucksCommand}" IsVisible="{Binding Access.CanViewTrucks}"><StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"><c:PhIcon Kind="truck-trailer" Size="20"/><TextBlock Text="التريلات"/></StackPanel></Button>
 <Button Grid.Row="0" Grid.Column="1" Classes="mk tonal" HorizontalAlignment="Stretch" Command="{Binding NewSellCommand}" IsVisible="{Binding Access.CanSell}"><StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"><c:PhIcon Kind="hand-coins" Size="20"/><TextBlock Text="بيع"/></StackPanel></Button>

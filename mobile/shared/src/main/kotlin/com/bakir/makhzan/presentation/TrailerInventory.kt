@@ -9,7 +9,7 @@ object TrailerInventory {
             val p=state.product(line.productId) ?: return@mapNotNull null
             val avgBuy=if(line.purchasedQty.signum()>0) line.purchaseTotal.divide(line.purchasedQty,Numbers.MC) else p.buyPrice
             val avgSell=if(line.soldQty.signum()>0) line.salesTotal.divide(line.soldQty,Numbers.MC) else p.sellPrice
-            val status=when {line.availableQty.signum()<0 -> StockStatus.Negative; line.availableQty.signum()==0 -> StockStatus.Out; p.minStock.signum()>0 && line.availableQty<=p.minStock -> StockStatus.Low; else -> StockStatus.Ok}
+            val status=when {line.availableQty.signum()<0 -> StockStatus.Negative; line.availableQty.signum()==0 -> StockStatus.Out; line.availableQty<=state.db.settings.stockAlertLimit.toBigDecimal() -> StockStatus.Low; else -> StockStatus.Ok}
             InventoryRow(p,line.purchasedQty,line.purchaseTotal,line.soldQty,line.salesTotal,avgBuy,avgSell,line.availableQty,line.pallets,line.balance,line.profit,line.purchaseTotal-line.soldCost,status)
         }
         fun sum(f:(InventoryRow)->BigDecimal)=rows.fold(BigDecimal.ZERO){a,r->a+f(r)}

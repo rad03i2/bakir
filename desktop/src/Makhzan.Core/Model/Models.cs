@@ -36,6 +36,8 @@ public sealed record Settings
 {
     public string ShopName { get; init; } = "المخزن";
     public bool SellFromTrailers { get; init; }
+    public int StockAlertLimit { get; init; } = 10;
+    public long StockAlertRevision { get; init; }
     public long UpdatedAt { get; init; }
 }
 

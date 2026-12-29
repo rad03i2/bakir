@@ -1,5 +1,8 @@
 package com.bakir.makhzan.ui.screens
 
+import com.bakir.makhzan.core.logic.Phone
+import androidx.compose.ui.text.style.TextDirection
+import java.math.BigDecimal
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -67,7 +70,8 @@ fun BookingsScreen(vm:MakhzanViewModel,state:AppState,initialId:String?,onSale:(
                         IconTile(Ph.CalendarBlank,c.brand,c.brandSoft,size=52.dp); Column(Modifier.weight(1f)){Text(b.name,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold);Text("${b.date} · ${b.time}",color=c.brand)}
                         Pill(b.statusText,c.brand,c.brandSoft)
                     }
-                    Text("الهاتف: ${b.phone}");Text("الموقع: ${b.location}");Text("الدفع: "+if(b.payment=="debt")"دين" else "نقد")
+                    Text("الهاتف: \u2066${Phone.local(b.phone)}\u2069");Text("الموقع: ${b.location}");Text("الدفع: "+if(b.payment=="debt")"دين" else "نقد")
+                    if(b.stockError.isNotEmpty())Text(b.stockError,color=c.neg,fontWeight=FontWeight.Bold)
                     if(b.pending)Text("محفوظ محلياً · بانتظار المزامنة",color=c.warn)
                 }}}
                 item{Text("المنتجات المطلوبة",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)}
@@ -81,6 +85,9 @@ fun BookingsScreen(vm:MakhzanViewModel,state:AppState,initialId:String?,onSale:(
                     Text("آخر تعديل: ${b.actor}",color=c.inkSoft)
                 }}}
                 if(b.status=="confirmed"&&state.access.canSell)item{Button({onSale(b)},Modifier.fillMaxWidth()){Text("تسجيل البيع من الحجز")}}
+                if(b.status=="conflict"&&state.access.canCreateBookings)item{
+                    Button({editing=b},Modifier.fillMaxWidth()){Text("مراجعة الكمية وإعادة الحجز")}
+                }
                 if(b.status=="confirmed"&&state.access.canEditBookings)item{
                     Button({editing=b},Modifier.fillMaxWidth()){Text("تعديل الحجز")}
                     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
@@ -95,7 +102,7 @@ fun BookingsScreen(vm:MakhzanViewModel,state:AppState,initialId:String?,onSale:(
         return
     }
     val confirmed=all.filter{it.status=="confirmed"}
-    val visible=all.filter{(status=="all"||it.status==status)&& it.date.startsWith(month.toString()) && (day==null||it.date==day.toString()) && (it.name.contains(search,ignoreCase=true)||it.phone.contains(search)||it.location.contains(search,ignoreCase=true))}.sortedWith(compareBy({it.date},{it.time}))
+    val visible=all.filter{(status=="all"||it.status==status||status=="confirmed"&&it.status=="conflict")&& it.date.startsWith(month.toString()) && (day==null||it.date==day.toString()) && (it.name.contains(search,ignoreCase=true)||it.phone.contains(search)||it.location.contains(search,ignoreCase=true))}.sortedWith(compareBy({it.date},{it.time}))
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         item{ScreenHeader("الحجوزات","تقويم الطلبات ومواعيد الوصول",Modifier.statusBarsPadding(),onBack=back)}
         item{SurfaceCard(Modifier.padding(horizontal=16.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -149,7 +156,7 @@ private fun BookingEditor(vm:MakhzanViewModel,state:AppState,original:Booking?,s
     var existing by remember{mutableStateOf(original?.customerId!=null||state.activeCustomers.isNotEmpty()||!state.access.canCreateCustomers)}
     var customer by remember{mutableStateOf(state.activeCustomers.firstOrNull{it.id==original?.customerId})}
     var name by remember{mutableStateOf(original?.name.orEmpty())}
-    var phone by remember{mutableStateOf(original?.phone.orEmpty())}
+    var phone by remember{mutableStateOf(Phone.local(original?.phone))}
     var location by remember{mutableStateOf(original?.location.orEmpty())}
     var date by remember{mutableStateOf(original?.date?.let{runCatching{LocalDate.parse(it)}.getOrNull()}?:suggestedDay)}
     var time by remember{mutableStateOf(original?.time.orEmpty())}
@@ -161,6 +168,12 @@ private fun BookingEditor(vm:MakhzanViewModel,state:AppState,original:Booking?,s
     var error by remember{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)}
     fun update(i:Int,line:DraftLine){lines=lines.toMutableList().also{it[i]=line}}
+    val free=remember(state.report,state.db.bookings,original?.id) {
+        BookingRules.available(state.report.rows.associate { it.id to it.available },state.db.bookings,original?.id)
+    }
+    val order=lines.map{l->BookingLine(l.product?.id.orEmpty(),l.product?.name.orEmpty(),Numbers.parse(l.qty),Numbers.parse(l.price))}
+    val requested=BookingRules.requested(order)
+    val shortage=BookingRules.shortage(free,order)
     val total=lines.fold(java.math.BigDecimal.ZERO){a,l->a+Numbers.r2(Numbers.parse(l.qty)*Numbers.parse(l.price))}
     Column(Modifier.fillMaxSize().imePadding()){
         ScreenHeader(if(original==null)"حجز جديد" else "تعديل الحجز","",Modifier.statusBarsPadding(),onBack=back)
@@ -173,7 +186,10 @@ private fun BookingEditor(vm:MakhzanViewModel,state:AppState,original:Booking?,s
                 }
                 if(existing)OutlinedButton({customerPicker=true},Modifier.fillMaxWidth()){Text(customer?.name?:"اختيار الزبون")}
                 OutlinedTextField(name,{name=it},Modifier.fillMaxWidth(),label={Text("اسم الزبون *")},singleLine=true,readOnly=existing)
-                OutlinedTextField(phone,{phone=it},Modifier.fillMaxWidth(),label={Text("رقم الهاتف *")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone))
+                OutlinedTextField(phone,{phone=Phone.local(it)},Modifier.fillMaxWidth(),label={Text("رقم الهاتف *")},
+                    textStyle=LocalTextStyle.current.copy(textDirection=TextDirection.Ltr),singleLine=true,
+                    trailingIcon={if(phone.isNotEmpty())TextButton({phone=""}){Text("حذف",color=c.neg)}},
+                    keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone))
                 ContactPhonePicker{phone=it}
                 OutlinedTextField(location,{location=it},Modifier.fillMaxWidth(),label={Text("الموقع / عنوان الحفل *")},minLines=2)
             }}}
@@ -190,13 +206,18 @@ private fun BookingEditor(vm:MakhzanViewModel,state:AppState,original:Booking?,s
             item{Text("المنتجات المطلوبة",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)}
             items(lines.size){i->
                 val line=lines[i]
+                val id=line.product?.id.orEmpty()
+                val limit=free[id]?:BigDecimal.ZERO
+                val exceeds=id.isNotEmpty() && requested.getValue(id)>limit
                 SurfaceCard{Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically){Text("المنتج ${i+1}",Modifier.weight(1f),fontWeight=FontWeight.Bold);if(lines.size>1)TextButton({lines=lines.filterIndexed{j,_->i!=j}}){Text("إزالة")}}
                     OutlinedButton({productPicker=i},Modifier.fillMaxWidth()){Text(line.product?.name?:"اختر المنتج *")}
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        OutlinedTextField(line.qty,{update(i,line.copy(qty=it))},Modifier.weight(1f),label={Text("العدد *")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                        OutlinedTextField(line.qty,{update(i,line.copy(qty=it))},Modifier.weight(1f),label={Text("العدد *")},isError=exceeds,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
                         OutlinedTextField(line.price,{update(i,line.copy(price=it))},Modifier.weight(1f),label={Text("السعر *")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
                     }
+                    if(id.isNotEmpty()) Text("المتاح للحجز "+Display.num(limit)+"   ·   مجموع المطلوب "+Display.num(requested.getValue(id)),
+                        color=if(exceeds)c.neg else c.inkSoft,style=MaterialTheme.typography.bodyMedium)
                     Text("الإجمالي: ${Display.num(Numbers.r2(Numbers.parse(line.qty)*Numbers.parse(line.price)))} د.ع",color=c.brand,fontWeight=FontWeight.SemiBold)
                 }}
             }
@@ -210,18 +231,19 @@ private fun BookingEditor(vm:MakhzanViewModel,state:AppState,original:Booking?,s
         }
         Surface(tonalElevation=4.dp){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("إجمالي الحجز",style=MaterialTheme.typography.titleMedium);Text("${Display.num(total)} د.ع",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold,color=c.brand)}
+            if(shortage!=null)Text(shortage,color=c.neg,fontWeight=FontWeight.Bold)
             Button({
                 if(existing&&customer==null){error="اختر الزبون المسجل";return@Button}
-                val b=Booking(id=original?.id.orEmpty(),customerId=customer?.id,name=name.trim(),phone=phone.trim(),location=location.trim(),date=date?.toString().orEmpty(),time=time,payment=payment,status=original?.status?:"confirmed",lines=lines.map{l->BookingLine(l.product?.id.orEmpty(),l.product?.name.orEmpty(),Numbers.parse(l.qty),Numbers.parse(l.price))},reminders=reminders.toList().sortedDescending())
+                val b=Booking(id=original?.id.orEmpty(),customerId=customer?.id,name=name.trim(),phone=phone.trim(),location=location.trim(),date=date?.toString().orEmpty(),time=time,payment=payment,status="confirmed",lines=order,reminders=reminders.toList().sortedDescending())
                 error=com.bakir.makhzan.core.model.BookingRules.validate(b.copy(customerId=b.customerId?:"new")).orEmpty()
                 if(error.isNotEmpty())return@Button
                 busy=true
                 vm.saveBooking(b,onError={error=it;busy=false},onSaved={id->busy=false;saved(id)})
-            },Modifier.fillMaxWidth(),enabled=!busy){Text(if(busy)"جارٍ الحفظ…" else "حفظ الحجز")}
+            },Modifier.fillMaxWidth(),enabled=!busy&&shortage==null){Text(if(busy)"جارٍ الحفظ…" else "حفظ الحجز")}
         }}
     }
-    if(customerPicker)ChoiceDialog("اختيار الزبون",state.activeCustomers,{it.name+" · "+it.phone},{selected->customer=selected;name=selected.name;phone=selected.phone;location=selected.address;customerPicker=false},{customerPicker=false})
-    productPicker?.let{i->ChoiceDialog("اختيار المنتج",state.activeProducts,{it.name},{p->update(i,lines[i].copy(product=p,price=if(p.sellPrice.signum()>0)Numbers.plain(p.sellPrice)else ""));productPicker=null},{productPicker=null})}
+    if(customerPicker)ChoiceDialog("اختيار الزبون",state.activeCustomers,{it.name+" · "+it.phone},{selected->customer=selected;name=selected.name;phone=Phone.local(selected.phone);location=selected.address;customerPicker=false},{customerPicker=false})
+    productPicker?.let{i->ChoiceDialog("اختيار المنتج",state.activeProducts,{it.name+" · متاح للحجز "+Display.num(free[it.id]?:BigDecimal.ZERO)},{p->update(i,lines[i].copy(product=p,price=if(p.sellPrice.signum()>0)Numbers.plain(p.sellPrice)else ""));productPicker=null},{productPicker=null})}
 }
 @Composable
 private fun <T> ChoiceDialog(title:String,values:List<T>,label:(T)->String,select:(T)->Unit,close:()->Unit){

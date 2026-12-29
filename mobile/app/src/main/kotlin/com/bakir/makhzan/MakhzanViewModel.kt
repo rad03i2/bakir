@@ -187,6 +187,10 @@ class MakhzanViewModel(private val application: Application) {
                             val merged=BookingRules.merge(m.db.bookings,remote)
                             if(merged!=m.db.bookings) {
                                 m.applyRemote{it.copy(bookings=BookingRules.merge(it.bookings,remote))}
+                                for (b in remote.filter{it.rejectedAt>0 && merged.contains(it)}) {
+                                    notify(b.stockError,isError=true)
+                                    AndroidNotifier.booking(application,"راجع حجز "+b.name,b.stockError,"booking:"+b.id,b.id.hashCode())
+                                }
                                 syncScope.launch { journal.refresh() }
                             }
                         }
@@ -205,7 +209,7 @@ class MakhzanViewModel(private val application: Application) {
                             val due=arrival.minusSeconds(n*60L)
                             val key="$uid:${b.id}:${b.updatedAt}:$n"
                             if(!prefs.getBoolean(key,false)&&!due.isAfter(now)&&due.isAfter(now.minusSeconds(86400))&&due.toEpochMilli()>=b.updatedAt-60000){
-                                val title=if(n==0)"حان موعد وصول الحجز" else "تذكير بالحجز"
+                                val title=(m.me?.shopName?.takeIf{it.isNotBlank()}?:m.state.value.shopName)+" · "+if(n==0)"حان موعد وصول الحجز" else "تذكير بالحجز"
                                 if(AndroidNotifier.booking(application,title,"${b.name} · ${b.date} ${b.time} · ${b.location}","booking:${b.id}",key.hashCode()))prefs.edit().putBoolean(key,true).apply()
                             }
                         }
@@ -222,8 +226,19 @@ class MakhzanViewModel(private val application: Application) {
                     try {
                         val inbox = cloud.teamInbox(teamOutbox.cursor(uid))
                         if (model?.me?.userId == uid && _session.value == Session.SignedIn) {
+                            val currentModel=model
+                            if(currentModel!=null)inbox.stock?.let{applyLimit(currentModel,uid,it)}
+                            if(inbox.items.any{it.stockProductId.isNotEmpty()||it.bookingKind.startsWith("reminder:")})
+                                syncScope.launch{journal.refresh()}
                             teamOutbox.cursor(uid,inbox.cursor)
                             for (msg in inbox.items) {
+                                if(msg.stockProductId.isNotBlank()){
+                                    if(model?.access?.canViewProducts==true){
+                                        AndroidNotifier.change(application,msg.name,msg.summary,"product:"+msg.stockProductId)
+                                        if(AppForeground.visible) notify(msg.name+" · "+msg.summary,cue=SoundCue.Notify)
+                                    }
+                                    continue
+                                }
                                 if(msg.bookingId.isNotBlank()){
                                     if(!msg.bookingKind.startsWith("reminder:"))AndroidNotifier.booking(application,"الحجوزات",msg.summary,"booking:${msg.bookingId}",msg.id.hashCode())
                                     continue
@@ -483,19 +498,52 @@ class MakhzanViewModel(private val application: Application) {
         val m=model?:return
         val acc=m.state.value.access
         val old=m.db.bookings.firstOrNull{it.id==draft.id}
-        if(if(old==null)!acc.canCreateBookings else !acc.canEditBookings){onError("ليست لديك صلاحية حفظ الحجز");return}
+        if(if(old==null||old.status=="conflict")!acc.canCreateBookings else !acc.canEditBookings){onError("ليست لديك صلاحية حفظ الحجز");return}
         val fresh=if(draft.customerId==null){
             if(!acc.canCreateCustomers){onError("يلزم إذن إضافة الزبائن");return}
             if(m.db.customers.any{!it.deleted&&(com.bakir.makhzan.core.logic.Phone.normalize(it.phone)==com.bakir.makhzan.core.logic.Phone.normalize(draft.phone)||com.bakir.makhzan.core.logic.Phone.normalize(it.phone2)==com.bakir.makhzan.core.logic.Phone.normalize(draft.phone))}){onError("رقم الهاتف مسجل سابقًا، اختر الزبون الموجود");return}
             Customer(id=newId(),name=draft.name,phone=draft.phone,address=draft.location,category="حجوزات",updatedAt=m.now())
         }else null
-        val b=draft.copy(id=draft.id.ifBlank{newId()},customerId=draft.customerId?:fresh?.id,actor=m.me?.fullName.orEmpty(),updatedAt=m.now(),pending=true)
+        val b=draft.copy(stockError="",rejectedAt=0,id=draft.id.ifBlank{newId()},customerId=draft.customerId?:fresh?.id,actor=m.me?.fullName.orEmpty(),updatedAt=m.now(),pending=true)
         BookingRules.validate(b)?.let{onError(it);return}
         scope.launch{
             try{
-                val e=withContext(Dispatchers.IO){m.commit{db->db.copy(customers=if(fresh==null)db.customers else db.customers+fresh,bookings=db.bookings.filterNot{it.id==b.id}+b)}}
+                var stockError:String?=null
+                val e=withContext(Dispatchers.IO){
+                    m.commit{db->
+                        if(b.status=="confirmed") {
+                            val free=BookingRules.available(m.report.rows.associate{it.id to it.available},db.bookings,b.id)
+                            stockError=BookingRules.shortage(free,b.lines)
+                        }
+                        if(stockError!=null) db else db.copy(customers=if(fresh==null)db.customers else db.customers+fresh,bookings=db.bookings.filterNot{it.id==b.id}+b)
+                    }
+                } ?: stockError
                 if(e!=null)onError(e) else{notify("تم حفظ الحجز");onSaved(b.id)}
             }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){onError("تعذر حفظ الحجز")}
+        }
+    }
+
+    private var settingLimit=false
+    private suspend fun applyLimit(m:AppModel,user:String,value:com.bakir.makhzan.core.cloud.StockLimit){
+        if(m.me?.userId!=user || value.limit !in listOf(5,10,15,20,30,50) ||
+            m.db.settings.stockAlertRevision>=value.revision && m.db.settings.stockAlertLimit==value.limit)return
+        m.applyRemote{db->
+            if(m.me?.userId!=user || value.revision<db.settings.stockAlertRevision)db else
+                db.copy(settings=db.settings.copy(stockAlertLimit=value.limit,stockAlertRevision=value.revision))
+        }
+    }
+    fun setStockLimit(limit:Int) {
+        val m=model?:return
+        val user=m.me?.userId?:return
+        if(settingLimit || !allow(com.bakir.makhzan.core.cloud.Perm.SETTINGS_EDIT,"تغيير حد التنبيه"))return
+        settingLimit=true
+        scope.launch{
+            try{
+                withContext(Dispatchers.IO){applyLimit(m,user,cloud.setStockLimit(limit))}
+                if(m.me?.userId==user)notify("تم حفظ حد التنبيه للمخزن")
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){notify("تعذّر حفظ حد التنبيه. تحقق من الاتصال والصلاحية",isError=true)}
+            finally{settingLimit=false}
         }
     }
 

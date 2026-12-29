@@ -122,6 +122,9 @@ public sealed partial class DashboardViewModel : PageViewModel
 
     [RelayCommand]
     private void OpenTrucks() => _nav.GoTo(PageId.Trucks);
+    [RelayCommand] private void OpenSales() => _nav.OpenMoney(true);
+    [RelayCommand] private void OpenCollections() => _nav.OpenMoney(false);
+    [ObservableProperty] private string _collectedText = "0";
     [RelayCommand] private void OpenBookings() => _nav.GoTo(PageId.Bookings);
     [RelayCommand] private void OpenFollowUp() => _nav.GoTo(PageId.FollowUp);
     [RelayCommand] private void OpenInventory() => _nav.GoTo(PageId.Reports);
@@ -231,6 +234,7 @@ public sealed partial class DashboardViewModel : PageViewModel
 
         var s = CustomerList.Stats(_app.Db, _app.Accounts, _app.Clock.Today);
         HasDebts = s.Total > 0;
+        CollectedText = Display.Num(s.CollectedThisMonth);
         ReceivableText = Display.Num(s.Receivable);
         DebtorsText = s.WithDebt == 0 ? "لا ديون مستحقة" : $"{Display.Num(s.WithDebt)} زبون مدين";
         HasOverdue = s.Overdue > 0;

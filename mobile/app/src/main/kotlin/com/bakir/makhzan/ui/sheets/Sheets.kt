@@ -201,7 +201,7 @@ fun ProductSheet(
             if (showBuyPrice) MkField(form.buyPrice, { form = form.copy(buyPrice = it) }, "سعر الشراء", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true, suffix = currency)
             MkField(form.sellPrice, { form = form.copy(sellPrice = it) }, "سعر البيع", Modifier.weight(1f), keyboard = DecimalKeyboard, numeric = true, suffix = currency)
         }
-        MkField(form.minStock, { form = form.copy(minStock = it) }, "حد التنبيه (اختياري)", keyboard = DecimalKeyboard, numeric = true, leading = Ph.Bell)
+        Text("تضبط حد قرب النفاد لكل المنتجات من المزيد ثم إعدادات إضافية", style=MaterialTheme.typography.bodySmall, color=c.inkSoft)
 
         Text("لون المنتج", style = MaterialTheme.typography.labelLarge, color = c.inkSoft)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

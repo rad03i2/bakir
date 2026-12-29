@@ -33,7 +33,7 @@ public sealed partial class ProductsViewModel : PageViewModel
 
     protected override void Refresh()
     {
-        Items.ReplaceAll(_app.Report.Rows.Select(r => new ProductItem(r)));
+        Items.ReplaceAll(_app.Report.Rows.Select(r => new ProductItem(r, _app.Db.Settings.StockAlertLimit)));
 
         HasItems = Items.Count > 0;
     }

@@ -116,7 +116,7 @@ public sealed partial class InventoryViewModel : PageViewModel
                 if(p is null) return null;
                 var buy = l.PurchasedQty>0?l.PurchaseTotal/l.PurchasedQty:p.BuyPrice;
                 var sell = l.SoldQty>0?l.SalesTotal/l.SoldQty:p.SellPrice;
-                var status=l.AvailableQty<0?StockStatus.Negative:l.AvailableQty==0?StockStatus.Out:p.MinStock>0&&l.AvailableQty<=p.MinStock?StockStatus.Low:StockStatus.Ok;
+                var status=l.AvailableQty<0?StockStatus.Negative:l.AvailableQty==0?StockStatus.Out:l.AvailableQty<=_app.Db.Settings.StockAlertLimit?StockStatus.Low:StockStatus.Ok;
                 return new InventoryRow(p,l.PurchasedQty,l.PurchaseTotal,l.SoldQty,l.SalesTotal,buy,sell,l.AvailableQty,l.Pallets,l.Balance,l.Profit,l.PurchaseTotal-l.SoldCost,status);
             }).OfType<InventoryRow>().ToArray();
             report=new InventoryReport(rows,new InventoryTotals(rows.Sum(r=>r.BoughtTotal),rows.Sum(r=>r.SoldTotal),rows.Sum(r=>r.Balance),rows.Sum(r=>r.Profit),rows.Sum(r=>r.StockValue),rows.Length,rows.Count(r=>r.Status==StockStatus.Low),rows.Count(r=>r.Status==StockStatus.Out)));

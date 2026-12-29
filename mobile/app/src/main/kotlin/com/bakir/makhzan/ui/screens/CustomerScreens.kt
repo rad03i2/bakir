@@ -98,6 +98,7 @@ class CustomerActions(
     val onRemind: (String) -> Unit,
     val onPay: (String) -> Unit,
     val onOpenReminders: () -> Unit,
+    val onCollected: () -> Unit = {},
 )
 
 // ================================================================== قائمة الزبائن
@@ -131,7 +132,7 @@ fun CustomersScreen(state: AppState, today: LocalDate, actions: CustomerActions,
             }
             return@LazyColumn
         }
-        item { StatsRow(stats, state.currency, Modifier.padding(horizontal = HPad)) }
+        item { StatsRow(stats, state.currency, Modifier.padding(horizontal = HPad), actions.onCollected) }
         item {
             Row(Modifier.padding(horizontal = HPad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SearchField(query, { query = it }, "اسم، هاتف، منطقة، ملاحظة…", Modifier.weight(1f))
@@ -151,7 +152,7 @@ fun CustomersScreen(state: AppState, today: LocalDate, actions: CustomerActions,
 }
 
 @Composable
-private fun StatsRow(stats: CustomerStats, currency: String, modifier: Modifier) {
+private fun StatsRow(stats: CustomerStats, currency: String, modifier: Modifier, open: () -> Unit) {
     val c = Mk.c
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SurfaceCard(Modifier.weight(1.3f), shape = RoundedCornerShape(24.dp)) {
@@ -168,14 +169,14 @@ private fun StatsRow(stats: CustomerStats, currency: String, modifier: Modifier)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MiniStat("متأخرون", Display.num(BigDecimal(stats.overdue)), c.warn, c.warnSoft)
-            MiniStat("المقبوض هذا الشهر", Display.num(stats.collectedThisMonth), c.sale, c.saleSoft)
+            MiniStat("المقبوض هذا الشهر", Display.num(stats.collectedThisMonth), c.sale, c.saleSoft, Modifier.clickable(onClick=open))
         }
     }
 }
 
 @Composable
-private fun MiniStat(label: String, value: String, tint: Color, soft: Color) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(soft).padding(horizontal = 14.dp, vertical = 9.dp)) {
+private fun MiniStat(label: String, value: String, tint: Color, soft: Color, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(soft).padding(horizontal = 14.dp, vertical = 9.dp)) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = tint.copy(alpha = 0.9f), maxLines = 1)
         NumText(value, color = tint, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
     }

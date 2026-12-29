@@ -13,6 +13,7 @@ namespace Makhzan.Presentation;
 public sealed class Workflows(AppModel app, IDialogService dialogs, INotificationService notify, Messaging messaging, ILauncher launcher, INavigator navigator)
 {
     public Messaging Messaging { get; } = messaging;
+    public void OpenCollections() => navigator.OpenMoney(false);
 
     private bool Allow(string permission, string what)
     {

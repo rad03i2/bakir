@@ -153,6 +153,15 @@ class ScreensTest {
 
     // ------------------------------------------------------------ الرئيسية
     @Test
+    fun moneyShowsSalesAndSwitchesToMonthlyPayments() {
+        rule.setContent { Host { com.bakir.makhzan.ui.screens.MoneyScreen(demo,today,true,{},{},{}) } }
+        rule.onNodeWithText(Display.num(demo.report.totals.soldTotal)+" د.ع").assertIsDisplayed()
+        shot("money-sales")
+        rule.onNodeWithText("المقبوض هذا الشهر").performClick()
+        rule.onNodeWithText("تسديدات 12 / 2026").assertIsDisplayed()
+    }
+
+    @Test
     fun home_shows_totals_quick_actions_and_debts() {
         var truck = 0
         rule.setContent { Host { HomeScreen(demo, today, HomeActions({}, {}, {}, {}, {}, {}, {}, {}, { truck++ }), sync = SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000)) } }
@@ -451,6 +460,22 @@ class ScreensTest {
         shot("activity")
         rule.onNodeWithText(data[1].title).performClick()
         rule.onNodeWithText("تفاصيل العملية المحذوفة").assertExists()
+    }
+
+    @Test
+    fun stockAlertSettingsOfferShopWideChoices() {
+        var selected = 0
+        val actions = MoreActions({}, {}, {}, {}, {}, {}, {}, {}, onStockLimit = { selected = it })
+        rule.setContent { Host {
+            MoreScreen(demo, SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000), UpdateUi(UpdateState.Available, "تحديث"), "0.9.8", "A", actions)
+        } }
+        scrollTo(3)
+        rule.onNodeWithText("إعدادات إضافية").performClick()
+        rule.onNodeWithText("الحد الحالي 10",substring=true).assertExists()
+        rule.onNodeWithText("20").performClick()
+        rule.onNodeWithText("حفظ حد التنبيه للمخزن").performClick()
+        rule.runOnIdle { check(selected==20) }
+        shot("stock-limit")
     }
 
     @Test

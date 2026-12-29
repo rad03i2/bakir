@@ -89,6 +89,7 @@ public enum PageId
     Activity,
     Chat,
     Bookings,
+    Money,
 }
 
 public interface INavigator
@@ -101,6 +102,7 @@ public interface INavigator
     /// <summary>يفتح صفحة التريلات على تفاصيل تريلة.</summary>
     void OpenTruck(string truckId);
     void OpenBooking(string bookingId) => GoTo(PageId.Bookings);
+    void OpenMoney(bool sales) => GoTo(PageId.Money);
 }
 
 /// <summary>معلومات للعرض في صفحة «المزيد».</summary>

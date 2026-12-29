@@ -63,6 +63,7 @@ class MoreActions(
     /** هل التطبيق مستثنى من توفير البطارية (شرط وصول الإشعارات والشاشة مغلقة)؟ */
     val batteryExempt: Boolean = true,
     val onSaleMode: (Boolean) -> Unit = {},
+    val onStockLimit: (Int) -> Unit = {},
 )
 
 private val HPad = 18.dp
@@ -94,16 +95,16 @@ fun MoreScreen(
 
         // الحساب
         item {
-            SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    IconTile(if (acc.isManager) com.bakir.makhzan.R.drawable.ic_manager else Ph.UserCircle,
-                        c.brand, c.brandSoft, size = 64.dp, radius = 23.dp, iconSize = 36.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text(me?.fullName?.ifEmpty { null } ?: "حسابي", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                        Text(me?.email?.let { com.bakir.makhzan.presentation.Display.login(it) + " · " + state.shopName } ?: state.shopName, style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
-                    }
-                    Pill(if (acc.isManager) "مدير" else "مشرف", if (acc.isManager) c.purchase else c.inkSoft, if (acc.isManager) c.purchaseSoft else c.surfaceAlt)
+            Column(Modifier.fillMaxWidth().padding(horizontal=HPad,vertical=8.dp),
+                horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                IconTile(if (acc.isManager) com.bakir.makhzan.R.drawable.ic_manager else Ph.UserCircle,
+                    c.brand, c.brandSoft, size=96.dp, radius=48.dp, iconSize=56.dp)
+                Text(me?.fullName?.ifEmpty { null } ?: "حسابي", style=MaterialTheme.typography.headlineSmall,
+                    fontWeight=androidx.compose.ui.text.font.FontWeight.Bold, color=c.ink, textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                me?.email?.takeIf { it.isNotBlank() }?.let {
+                    Text(com.bakir.makhzan.presentation.Display.login(it), style=MaterialTheme.typography.bodyMedium, color=c.inkSoft)
                 }
+                Pill(if (acc.isManager) "مدير" else "مشرف", c.brand, c.brandSoft)
             }
         }
 
@@ -128,6 +129,26 @@ fun MoreScreen(
             SurfaceCard(Modifier.padding(horizontal=HPad)) {
                 NavRow("إعدادات إضافية",Ph.GearSix) { additionalExpanded=!additionalExpanded }
                 if(additionalExpanded) Column(Modifier.padding(16.dp)) {
+                    if(acc.canViewProducts){
+                        val limit=state.db.settings.stockAlertLimit
+                        var selected by remember(limit){mutableStateOf(limit)}
+                        Text("تنبيه قرب النفاد",style=MaterialTheme.typography.titleMedium,color=c.ink)
+                        Text("الحد الحالي "+limit+" قطع أو أقل لكل المنتجات. يصلك تنبيه مستقل عند النفاد.",
+                            style=MaterialTheme.typography.bodySmall,color=c.inkSoft)
+                        if(acc.can(com.bakir.makhzan.core.cloud.Perm.SETTINGS_EDIT)){
+                            listOf(listOf(5,10,15),listOf(20,30,50)).forEach{options->
+                                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                    options.forEach{value->
+                                        androidx.compose.material3.FilterChip(selected==value,{selected=value},
+                                            {Text(value.toString())},modifier=Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                            androidx.compose.material3.Button(onClick={actions.onStockLimit(selected)},
+                                enabled=selected!=limit,modifier=Modifier.fillMaxWidth()){Text("حفظ حد التنبيه للمخزن")}
+                        }
+                        HorizontalDivider(Modifier.padding(vertical=14.dp),color=c.outlineSoft)
+                    }
                     Text("طريقة البيع",style=MaterialTheme.typography.titleSmall,color=c.ink)
                     androidx.compose.material3.RadioButton(selected=!state.db.settings.sellFromTrailers,onClick={actions.onSaleMode(false)})
                     Text("من المنتجات",color=c.ink)

@@ -66,8 +66,7 @@
                 </Grid>
 
                 <StackPanel>
-                    <TextBlock Classes="label" Text="تنبيه عند نزول المتوفر إلى (اختياري)"/>
-                    <TextBox Classes="field" Text="{Binding MinStockText}" FlowDirection="LeftToRight" Watermark="0" MaxWidth="260" HorizontalAlignment="Left"/>
+                    <TextBlock Classes="caption" Text="تضبط حد قرب النفاد لكل المنتجات من المزيد ثم إعدادات إضافية" TextWrapping="Wrap"/>
                 </StackPanel>
 
                 <StackPanel>

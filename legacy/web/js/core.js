@@ -164,7 +164,7 @@
       if (r.boughtQty === 0 && r.soldQty === 0) r.status = 'none';
       else if (r.available < 0) r.status = 'negative';
       else if (r.available === 0) r.status = 'out';
-      else if (p.minStock > 0 && r.available <= p.minStock) r.status = 'low';
+      else if (r.available <= ((db.settings && db.settings.stockAlertLimit) || 10)) r.status = 'low';
       else r.status = 'ok';
       if (r.status === 'low') totals.lowCount++;
       if (r.status === 'out') totals.outCount++;
@@ -232,12 +232,22 @@
 
   /* رقم واتساب دولي بلا + (للعراق: 0770… و 770… و +964… و 00964… ← 964770…). فارغ = غير صالح.
      مطابق لـ app.normalize_phone في Supabase. */
-  function normalizePhone(p) {
+  function phoneDigits(p) {
     if (p == null) return '';
     var d = String(p)
       .replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
       .replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06f0); })
       .replace(/[^0-9]/g, '');
+    return d;
+  }
+
+  function localPhone(p) {
+    var n = normalizePhone(p);
+    return /^9647[0-9]{9}$/.test(n) ? '0' + n.slice(3) : phoneDigits(p);
+  }
+
+  function normalizePhone(p) {
+    var d = phoneDigits(p);
     if (d === '') return '';
     if (d.slice(0, 2) === '00') d = d.slice(2);
     if (d.slice(0, 4) === '9640') d = '964' + d.slice(4);
@@ -562,8 +572,18 @@
     }));
   }
 
+  function bookingStock(stock, bookings, editing, lines) {
+    var free = Object.assign(Object.create(null), stock);
+    var requested = Object.create(null);
+    bookings.filter(b => b.status === 'confirmed' && b.id !== editing).forEach(b =>
+      b.lines.forEach(l => { free[l.productId] = Math.max(0, (free[l.productId] || 0) - l.qty); }));
+    lines.forEach(l => { requested[l.productId] = (requested[l.productId] || 0) + Math.max(0, l.qty); });
+    return { free, over: Object.keys(requested).filter(id => requested[id] > Math.max(free[id] || 0, 0) + 1e-10) };
+  }
+
   return {
     DB_VERSION: DB_VERSION,
+    localPhone: localPhone, bookingStock: bookingStock,
     uuid: uuid, now: now, todayStr: todayStr, parseNum: parseNum, r2: r2, fmt: fmt,
     emptyDb: emptyDb, normalize: normalize, compute: compute,
     availableFor: availableFor, lastPrice: lastPrice,

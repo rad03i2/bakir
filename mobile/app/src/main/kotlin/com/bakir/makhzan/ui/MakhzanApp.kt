@@ -137,6 +137,7 @@ private sealed interface Page {
     data object Transactions : Page
     data object Trucks : Page
     data class TruckDetail(val id: String) : Page
+    data class Money(val sales: Boolean) : Page
     data class CustomerDetail(val id: String) : Page
     data object Reminders : Page
     data object FollowUp : Page
@@ -306,6 +307,11 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         overlay = null
         when (t.kind) {
             "chat" -> { pages.clear(); pages.add(Page.Chat(t.id.ifEmpty { null })) }
+            "product" -> if(acc.canViewProducts){
+                pages.clear()
+                tabName=Tab.Inventory.name
+                current.product(t.id)?.let{pages.add(Page.ProductFocus(it.name))}
+            }
             "booking" -> if(acc.canViewBookings){pages.clear();pages.add(Page.Bookings(t.id.ifBlank{null}))}
             NoticeTarget.CUSTOMER -> if (acc.canViewCustomers && current.customer(t.id) != null) {
                 pages.clear(); tabName = Tab.Customers.name; pages.add(Page.CustomerDetail(t.id))
@@ -408,6 +414,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             onFollowUp = { pages.add(Page.FollowUp) }, onInventory = { pages.add(Page.Reports) },
             onNotifications = { pages.add(Page.Notifications) }, onChat = { pages.add(Page.Chat()) },
             onBookings={pages.add(Page.Bookings())},
+            onMoney={pages.add(Page.Money(it))},
         )
     }
 
@@ -464,6 +471,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                     Tab.Customers -> CustomersScreen(
                         state, vm.today,
                         CustomerActions(
+                            onCollected = { pages.add(Page.Money(false)) },
                             onOpen = { pages.add(Page.CustomerDetail(it)) },
                             onNew = { if (vm.allow(Perm.CUSTOMERS_CREATE, "إضافة الزبائن")) overlay = Overlay.CustomerEditor(null) },
                             onRemind = { id -> current.customer(id)?.let { showMessage(vm.reminderFor(it)) } },
@@ -482,7 +490,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                             onOpenUsers = { pages.add(Page.Users); if (!usersUi.loaded) vm.loadUsers() },
                             onOpenReminders = { pages.add(Page.FollowUp) },
                             onBackgroundSettings = { Launch.backgroundSettings(context) },
-                            onAutostartSettings = { Launch.autostartSettings(context) }, batteryExempt = batteryExempt, onSaleMode = vm::setSaleMode,
+                            onAutostartSettings = { Launch.autostartSettings(context) }, batteryExempt = batteryExempt, onSaleMode = vm::setSaleMode, onStockLimit = vm::setStockLimit,
                         ),
                         listState = moreList,
                     )
@@ -525,6 +533,9 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
                         onCustomer = { pages.add(Page.CustomerDetail(it)) },
                         onSend = ::sendDirect, onSettings = { pages.add(Page.Reminders) })
+                    is Page.Money -> com.bakir.makhzan.ui.screens.MoneyScreen(state,vm.today,target.sales,
+                        onSale={showMessage(vm.saleReceipt(it))},onPayment={showMessage(vm.paymentReceipt(it))},
+                        back={if(pages.isNotEmpty())pages.removeAt(pages.lastIndex)})
                     is Page.Bookings -> com.bakir.makhzan.ui.screens.BookingsScreen(vm,state,target.id,onSale={ b ->
                         if(!vm.allow(Perm.SALES_CREATE,"تسجيل البيع")) Unit
                         else if(b.lines.isEmpty() || b.lines.any{current.product(it.productId)==null} || b.customerId?.let{current.customer(it)}==null) vm.notify("راجع الزبون والمنتجات في الحجز قبل البيع",isError=true)
