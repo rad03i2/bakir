@@ -89,6 +89,52 @@ public class ScreenshotTests
     }
 
     [AvaloniaFact]
+    public async Task Cash_receipts_include_paid_portions_and_settlements_only()
+    {
+        using var h = await Harness.OpenAsync();
+        await h.GoAsync(PageId.Dashboard);
+        var home = Assert.IsType<DashboardViewModel>(h.Main.Shell!.CurrentPage);
+        home.OpenCashCommand.Execute(null);
+        var page = Assert.IsType<MoneyViewModel>(h.Main.Shell.CurrentPage);
+        Assert.True(page.Cash);
+        page.Period = 6;
+        await h.SettleAsync();
+        AssertDrawn(await h.ShotAsync("win-cash-receipts"));
+        page.Kind = 2;
+        Assert.Equal(220000m,page.Rows.Sum(x=>x.Amount));
+        page.Kind = 1;
+        page.Search = "A-0001";
+        Assert.Equal(10000m,Assert.Single(page.Rows).Amount);
+        page.Search = "A-0002";
+        Assert.Empty(page.Rows);
+        page.Search = "";
+        page.Kind = 2;
+        page.Period = 7;
+        page.From = new DateTime(2026,11,30);
+        page.To = page.From;
+        Assert.Equal(20000m,Assert.Single(page.Rows).Amount);
+        page.From = new DateTime(2026,12,1);
+        Assert.Empty(page.Rows);
+    }
+
+    [Fact]
+    public void Cash_history_uses_latest_source_revision()
+    {
+        var p = new Makhzan.Core.Model.Payment { Id="p", Amount=300000, UpdatedAt=1 };
+        var t = new Makhzan.Core.Model.Transaction { Id="s", Type=Makhzan.Core.Model.TransactionType.Sell, Qty=1, Price=200000 };
+        var db = new Makhzan.Core.Model.Database {
+            Customers=[new Makhzan.Core.Model.Customer { Id="c", OpeningBalance=1000000 }],
+            Transactions=[t,t,t with { Id="credit", PaidAmount=0 }, t with { Id="part", PaidAmount=50000 },
+                t with { Id="buy", Type=Makhzan.Core.Model.TransactionType.Buy }, t with { Id="void", Deleted=true }],
+            Payments=[p,p with { UpdatedAt=2, Amount=200000 },p with {Id="discount", Kind=Makhzan.Core.Model.PaymentKind.Discount},
+                p with {Id="charge", Kind=Makhzan.Core.Model.PaymentKind.Charge}]
+        };
+        Assert.Equal(450000m,MoneyViewModel.CashEntries(db).Sum(x=>x.Amount));
+        var next = db with { Payments=[.. db.Payments,p with {UpdatedAt=3,Deleted=true}] };
+        Assert.Equal(250000m,MoneyViewModel.CashEntries(next).Sum(x=>x.Amount));
+    }
+
+    [AvaloniaFact]
     public async Task Money_pages_open_filter_and_match_totals()
     {
         using var h = await Harness.OpenAsync();

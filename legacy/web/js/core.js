@@ -572,6 +572,21 @@
     }));
   }
 
+  function cashReceipts(db) {
+    function latest(rows) {
+      const byId = new Map();
+      for (const r of rows) {
+        const prior = byId.get(r.id);
+        if (!prior || (r.updatedAt || 0) > (prior.updatedAt || 0)) byId.set(r.id,r);
+      }
+      return [...byId.values()].filter(r => !r.deleted);
+    }
+    return latest(db.transactions).filter(t => t.type === 'sell')
+      .map(t => ({date:t.date, id:t.id, source:'sale', amount:t.paidAmount == null ? r2(t.qty*t.price) : t.paidAmount}))
+      .concat(latest(db.payments).filter(p => (p.kind || 'payment') === 'payment')
+        .map(p => ({date:p.date,id:p.id,source:'payment',amount:p.amount}))).filter(x => x.amount > 0);
+  }
+
   function bookingStock(stock, bookings, editing, lines) {
     var free = Object.assign(Object.create(null), stock);
     var requested = Object.create(null);
@@ -583,6 +598,7 @@
 
   return {
     DB_VERSION: DB_VERSION,
+    cashReceipts: cashReceipts,
     localPhone: localPhone, bookingStock: bookingStock,
     uuid: uuid, now: now, todayStr: todayStr, parseNum: parseNum, r2: r2, fmt: fmt,
     emptyDb: emptyDb, normalize: normalize, compute: compute,

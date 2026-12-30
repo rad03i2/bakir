@@ -102,6 +102,7 @@ public interface INavigator
     /// <summary>يفتح صفحة التريلات على تفاصيل تريلة.</summary>
     void OpenTruck(string truckId);
     void OpenBooking(string bookingId) => GoTo(PageId.Bookings);
+    void OpenCash() => GoTo(PageId.Money);
     void OpenMoney(bool sales) => GoTo(PageId.Money);
 }
 

@@ -95,6 +95,7 @@ class HomeActions(
     val onChat: () -> Unit = {},
     val onBookings: () -> Unit = {},
     val onMoney: (Boolean) -> Unit = {},
+    val onCash: () -> Unit = {},
 )
 
 private val HPad = 18.dp
@@ -124,7 +125,7 @@ fun HomeScreen(state: AppState, today: LocalDate, actions: HomeActions, modifier
             return@LazyColumn
         }
 
-        if (finance) item { HeroCard(data, state, Modifier.padding(horizontal = HPad)) { actions.onMoney(true) } }
+        if (finance) item { HeroCard(data, state, actions.onCash, Modifier.padding(horizontal = HPad)) { actions.onMoney(true) } }
         item { QuickActions(state, actions, Modifier.padding(horizontal = HPad)) }
 
         if (debts != null && debts.total > 0) item { DebtsCard(debts, state.currency, Modifier.padding(horizontal = HPad)) { actions.onMoney(false) } }
@@ -156,7 +157,7 @@ private fun HomeHeader(shop: String, today: LocalDate, onNotifications: () -> Un
 
 // ---------------------------------------------------------------- بطاقة البطل
 @Composable
-private fun HeroCard(data: DashboardData, state: AppState, modifier: Modifier, open: () -> Unit) {
+private fun HeroCard(data: DashboardData, state: AppState, cash: () -> Unit, modifier: Modifier, open: () -> Unit) {
     val c = Mk.c
     val t = state.report.totals
     val shape = RoundedCornerShape(30.dp)
@@ -175,6 +176,12 @@ private fun HeroCard(data: DashboardData, state: AppState, modifier: Modifier, o
                 Column(Modifier.weight(1f)) {
                     Text("قيمة المخزون الحالية", color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.titleSmall)
                     Text("المتوفر بسعر الشراء", color = Color.White.copy(alpha = 0.62f), style = MaterialTheme.typography.bodySmall)
+                }
+                if(com.bakir.makhzan.presentation.CashReceipts.allowed(state.access)) {
+                    Text("المقبوضات",Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha=.16f))
+                        .clickable(onClick=cash).padding(horizontal=12.dp,vertical=10.dp),color=Color.White,
+                        style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
                 }
                 Box(Modifier.size(36.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                     Ic(Ph.PackageFill, size = 25.dp, tint = Color.White)

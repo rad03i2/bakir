@@ -153,6 +153,17 @@ class ScreensTest {
 
     // ------------------------------------------------------------ الرئيسية
     @Test
+    fun cashReceiptsHistoryAndPermissions() {
+        check(!com.bakir.makhzan.presentation.CashReceipts.allowed(limited.access))
+        rule.setContent { Host { com.bakir.makhzan.ui.screens.CashScreen(demo,{},{},{},today) } }
+        rule.onNodeWithText("إجمالي المقبوضات").assertIsDisplayed()
+        rule.onNodeWithText("هذا الشهر",substring=true).performClick()
+        rule.onNodeWithText("كل الفترات").performClick()
+        rule.onNodeWithText(Display.num(220000.toBigDecimal())+" د.ع").assertExists()
+        shot("cash-receipts")
+    }
+
+    @Test
     fun moneyShowsSalesAndSwitchesToMonthlyPayments() {
         rule.setContent { Host { com.bakir.makhzan.ui.screens.MoneyScreen(demo,today,true,{},{},{}) } }
         rule.onNodeWithText(Display.num(demo.report.totals.soldTotal)+" د.ع").assertIsDisplayed()
