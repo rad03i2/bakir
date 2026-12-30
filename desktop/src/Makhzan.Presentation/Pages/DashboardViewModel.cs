@@ -122,6 +122,8 @@ public sealed partial class DashboardViewModel : PageViewModel
 
     [RelayCommand]
     private void OpenTrucks() => _nav.GoTo(PageId.Trucks);
+    public bool CanCash => Access.CanSeeFinance && Access.CanViewPayments && Access.CanViewBookings;
+    [RelayCommand] private void OpenCash() => _nav.OpenCash();
     [RelayCommand] private void OpenSales() => _nav.OpenMoney(true);
     [RelayCommand] private void OpenCollections() => _nav.OpenMoney(false);
     [ObservableProperty] private string _collectedText = "0";
@@ -154,6 +156,7 @@ public sealed partial class DashboardViewModel : PageViewModel
         OnPropertyChanged(nameof(Currency));
         OnPropertyChanged(nameof(ShopName));
         RefreshDebts();
+        OnPropertyChanged(nameof(CanCash));
         OnPropertyChanged(nameof(DateLine));
 
         var t = report.Totals;

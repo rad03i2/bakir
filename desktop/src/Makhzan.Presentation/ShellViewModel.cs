@@ -320,6 +320,14 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         OnPropertyChanged(nameof(CurrentId));
     }
 
+    public void OpenCash()
+    {
+        var page = (MoneyViewModel)_pages[PageId.Money];
+        if (!page.CanCash) return;
+        page.OpenCash();
+        GoTo(PageId.Money);
+    }
+
     public void OpenMoney(bool sales)
     {
         var page = (MoneyViewModel)_pages[PageId.Money];

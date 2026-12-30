@@ -26,7 +26,7 @@ private data class MoneyRow(val name:String, val detail:String, val amount:BigDe
 
 @Composable
 fun MoneyScreen(state:AppState, today:LocalDate, initialSales:Boolean,
-    onSale:(Transaction)->Unit, onPayment:(Payment)->Unit, back:()->Unit) {
+    onSale:(Transaction)->Unit, onPayment:(Payment)->Unit, back:()->Unit, onCash:()->Unit={}) {
     val c=Mk.c
     val access=state.access
     val paymentsAllowed=access.canViewCustomers && access.canViewPayments
@@ -53,7 +53,9 @@ fun MoneyScreen(state:AppState, today:LocalDate, initialSales:Boolean,
     }
     val visible=remember(rows,search){rows.filter{it.name.contains(search.trim(),true)||it.detail.contains(search.trim(),true)}}
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("المقبوض والمبيعات","",Modifier.statusBarsPadding(),onBack=back)
+        ScreenHeader("المقبوض والمبيعات","",Modifier.statusBarsPadding(),onBack=back) {
+            if(com.bakir.makhzan.presentation.CashReceipts.allowed(access)) TextButton(onClick=onCash){Text("المقبوضات")}
+        }
         Column(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) controls@{
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 if(paymentsAllowed) FilterChip(!sales,{sales=false},{Text("المقبوض هذا الشهر")})

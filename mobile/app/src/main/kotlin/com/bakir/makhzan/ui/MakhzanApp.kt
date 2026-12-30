@@ -137,6 +137,7 @@ private sealed interface Page {
     data object Transactions : Page
     data object Trucks : Page
     data class TruckDetail(val id: String) : Page
+    data object Cash : Page
     data class Money(val sales: Boolean) : Page
     data class CustomerDetail(val id: String) : Page
     data object Reminders : Page
@@ -414,6 +415,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             onFollowUp = { pages.add(Page.FollowUp) }, onInventory = { pages.add(Page.Reports) },
             onNotifications = { pages.add(Page.Notifications) }, onChat = { pages.add(Page.Chat()) },
             onBookings={pages.add(Page.Bookings())},
+            onCash={pages.add(Page.Cash)},
             onMoney={pages.add(Page.Money(it))},
         )
     }
@@ -533,7 +535,10 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         onBack = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) },
                         onCustomer = { pages.add(Page.CustomerDetail(it)) },
                         onSend = ::sendDirect, onSettings = { pages.add(Page.Reminders) })
-                    is Page.Money -> com.bakir.makhzan.ui.screens.MoneyScreen(state,vm.today,target.sales,
+                    Page.Cash -> com.bakir.makhzan.ui.screens.CashScreen(state,
+                        onSale={showMessage(vm.saleReceipt(it))},onPayment={showMessage(vm.paymentReceipt(it))},
+                        back={if(pages.isNotEmpty())pages.removeAt(pages.lastIndex)})
+                    is Page.Money -> com.bakir.makhzan.ui.screens.MoneyScreen(state,vm.today,target.sales,onCash={pages.add(Page.Cash)},
                         onSale={showMessage(vm.saleReceipt(it))},onPayment={showMessage(vm.paymentReceipt(it))},
                         back={if(pages.isNotEmpty())pages.removeAt(pages.lastIndex)})
                     is Page.Bookings -> com.bakir.makhzan.ui.screens.BookingsScreen(vm,state,target.id,onSale={ b ->

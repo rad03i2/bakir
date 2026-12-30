@@ -53,6 +53,7 @@
                                         <TextBlock Classes="title" Text="قيمة المخزون الحالية"/>
                                         <TextBlock Classes="caption dim" Text="المتوفر بسعر الشراء" FontSize="13"/>
                                     </StackPanel>
+                                    <Button Background="#26FFFFFF" CornerRadius="14" Padding="14,7" VerticalAlignment="Center" IsVisible="{Binding CanCash}" Command="{Binding OpenCashCommand}"><TextBlock Text="المقبوضات" FontWeight="Bold"/></Button>
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Spacing="12" FlowDirection="LeftToRight" HorizontalAlignment="Left">
