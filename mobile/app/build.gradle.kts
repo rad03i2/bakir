@@ -14,8 +14,8 @@ android {
         applicationId = "com.bakir.makhzan"
         minSdk = 29
         targetSdk = 35
-        versionCode = 25
-        versionName = "0.9.11"
+        versionCode = 26
+        versionName = "0.9.12"
     }
 
     // مفتاح تجريبي لتثبيت الـ APK مباشرة (نفس مفتاح الإصدار القديم فيُثبَّت فوقه وتبقى البيانات).

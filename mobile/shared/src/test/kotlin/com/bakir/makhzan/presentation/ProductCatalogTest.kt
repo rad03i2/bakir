@@ -14,14 +14,20 @@ class ProductCatalogTest {
         assertEquals("family", ProductCatalog.iconKey("بطل 1.5L سولاف"))
         assertEquals("cooler", ProductCatalog.iconKey("دبة 15L"))
         assertEquals("cup", ProductCatalog.iconKey("كاسة ضفاف 2"))
-        assertEquals("cola", ProductCatalog.iconKey("كولا 2"))
+        assertEquals("redcan", ProductCatalog.iconKey("كولا 2"))
+        assertEquals("redcan", ProductCatalog.iconKey("كولا"))
+        assertEquals("redcan", ProductCatalog.iconKey("كولا أسود"))
+        assertEquals("redcan", ProductCatalog.iconKey("كوكا كولا"))
+        assertEquals("glasscola", ProductCatalog.iconKey("كولا زجاج"))
+        assertEquals("pepsi", ProductCatalog.iconKey("بيبسي"))
+        assertEquals("cup", ProductCatalog.iconKey("كاسة سولاف"))
         assertNull(ProductCatalog.iconKey("مواد تنظيف"))
     }
 
     @Test
     fun packageShapesAndWaterCapacity() {
-        assertEquals(ProductCatalog.Photo("classic", "500", "مل"), ProductCatalog.photo("بطل ٥٠٠ مل"))
-        assertEquals(ProductCatalog.Photo("family", "1.5", "لتر"), ProductCatalog.photo("ماء ١٫٥ لتر"))
+        assertEquals(ProductCatalog.Photo("classic"), ProductCatalog.photo("بطل ٥٠٠ مل"))
+        assertEquals(ProductCatalog.Photo("family"), ProductCatalog.photo("ماء ١٫٥ لتر"))
         assertEquals(ProductCatalog.Photo("cup"), ProductCatalog.photo("قدح 180 مل"))
         assertEquals("spiral", ProductCatalog.iconKey("بطل 420ml"))
         assertEquals("bluecan", ProductCatalog.iconKey("بيبسي علبة"))
