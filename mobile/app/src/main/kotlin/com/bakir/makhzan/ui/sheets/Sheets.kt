@@ -16,6 +16,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -264,10 +270,10 @@ fun TransactionSheet(
     }
 
     fun save(receipt: Boolean) {
-        if (strictSale && (form.customerId == null || state.customer(form.customerId!!) == null)) { saleError = "اختر الزبون المسجّل"; return }
+        if (strictSale && !TransactionFormLogic.validSaleCustomer(state, form)) { saleError = "اختر زبون أو حدد بدون زبون"; return }
         if (strictSale && debtMode == null) { saleError = "حدد البيع نقدي أو دين"; return }
         val actual = if (strictSale) form.copy(paid = if (debtMode == true) "0" else "") else form
-        val batch = listOf(actual) + extras.map { it.copy(customerId=actual.customerId,date=actual.date,paid=actual.paid,note=actual.note) }
+        val batch = listOf(actual) + extras.map { it.copy(customerId=actual.customerId,walkIn=actual.walkIn,party=actual.party,date=actual.date,paid=actual.paid,note=actual.note) }
         val r = if(batch.size>1 && onSaveMany!=null) onSaveMany(batch,receipt) else onSave(actual, receipt)
         if (r.ok) onDismiss() else errors = r.errors
     }
@@ -295,9 +301,18 @@ fun TransactionSheet(
     ) {
         // زبون مسجَّل ودفعة جزئية (الباقي دين)
         if (showCustomer) {
-            val choices = TransactionFormLogic.customerChoices(state).filter { !strictSale || it.id != null }
+            val customers = remember(state.db.customers) { state.activeCustomers.sortedBy { it.name.lowercase() } }
             var cmenu by remember { mutableStateOf(false) }
-            val chosen = choices.firstOrNull { it.id == form.customerId }
+            val chosen = form.customerId?.let { state.customer(it) }
+            val anonymous = form.walkIn || (!strictSale && form.customerId == null)
+            fun selectCustomer(id: String?) {
+                if (id == null) debtMode = false
+                form = form.copy(customerId = id, walkIn = id == null,
+                    party = if (id == null) "" else form.party,
+                    paid = if (id == null) "" else if (strictSale && debtMode == true) "0" else form.paid)
+                saleError = null
+                cmenu = false
+            }
             Box {
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surfaceAlt).clickable { cmenu = true }.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -306,13 +321,42 @@ fun TransactionSheet(
                     IconTile(Ph.Users, c.brand, c.brandSoft, size = 44.dp)
                     Column(Modifier.weight(1f)) {
                         Text("الزبون", style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
-                        Text(chosen?.name ?: "اختر الزبون", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                        Text(if (anonymous) "بدون زبون" else chosen?.name ?: "اختر الزبون", style = MaterialTheme.typography.titleSmall, color = if (anonymous) c.neg else c.ink)
                     }
                     Ic(Ph.CaretDown, size = 18.dp, tint = c.inkFaint)
                 }
-                DropdownMenu(expanded = cmenu, onDismissRequest = { cmenu = false }) {
-                    choices.forEach { ch ->
-                        DropdownMenuItem(text = { Text(ch.name) }, onClick = { form = form.copy(customerId = ch.id, paid = if (strictSale && debtMode == true) "0" else if (ch.id == null) "" else form.paid); saleError = null; cmenu = false })
+                if (cmenu) Dialog(onDismissRequest = { cmenu = false }) {
+                    var query by remember { mutableStateOf("") }
+                    val results = remember(customers, query) { TransactionFormLogic.searchCustomers(customers, query) }
+                    Surface(shape = RoundedCornerShape(22.dp), color = c.surface) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("اختيار الزبون", Modifier.weight(1f), color = c.ink, fontWeight = FontWeight.Bold)
+                                Text("إغلاق", Modifier.clickable { cmenu = false }.padding(8.dp), color = c.brand)
+                            }
+                            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                                placeholder = { Text("بحث بالاسم أو رقم الهاتف") }, shape = RoundedCornerShape(14.dp))
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.negSoft)
+                                .clickable { selectCustomer(null) }.padding(14.dp)) {
+                                Text("بدون زبون", Modifier.weight(1f), color = c.neg, fontWeight = FontWeight.Bold)
+                                Text("نقدي فقط", color = c.neg)
+                            }
+                            if (results.isEmpty()) Text("ماكو زبون مطابق", color = c.inkSoft)
+                            androidx.compose.runtime.key(query) {
+                                LazyColumn(Modifier.heightIn(max = 340.dp)) {
+                                    items(results, key = { it.id }) { person ->
+                                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                            .background(if (person.id == form.customerId) c.brandSoft else c.surface)
+                                            .clickable { selectCustomer(person.id) }.padding(12.dp)) {
+                                            Text(person.name, color = c.ink, fontWeight = FontWeight.Medium)
+                                            val phones = listOf(person.phone, person.phone2).filter { it.isNotBlank() }
+                                            if (phones.isNotEmpty()) Text(phones.joinToString("   ") { "\u2066$it\u2069" },
+                                                color = c.inkSoft, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -432,8 +476,8 @@ fun TransactionSheet(
                     val selected = debtMode == debt
                     Box(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (selected) c.brandSoft else c.surfaceAlt)
                         .border(if (selected) 1.5.dp else 0.dp, if (selected) c.brand else Color.Transparent, RoundedCornerShape(16.dp))
-                        .clickable { debtMode = debt; form = form.copy(paid = if (debt) "0" else ""); saleError = null }.padding(16.dp),
-                        contentAlignment = Alignment.Center) { Text(label, fontWeight = FontWeight.Bold, color = if (selected) c.brand else c.ink) }
+                        .clickable(enabled = !debt || !form.walkIn) { debtMode = debt; form = form.copy(paid = if (debt) "0" else ""); saleError = null }.padding(16.dp),
+                        contentAlignment = Alignment.Center) { Text(label, fontWeight = FontWeight.Bold, color = if (debt && form.walkIn) c.inkFaint else if (selected) c.brand else c.ink) }
                 }
             }
             Text("الدين المضاف: ${Display.num(if (debtMode == true) batchTotal else java.math.BigDecimal.ZERO)} ${state.currency}", color = c.inkSoft)
@@ -568,7 +612,7 @@ fun QuickAddSheet(state: AppState, onTruck: () -> Unit, onBuy: () -> Unit, onSel
     val a = state.access
     EditorSheet("إضافة سريعة", "ماذا تريد أن تسجّل الآن؟", onDismiss, footer = {}) {
         if (a.canCreateTrucks) QuickRow("تريلة جديدة", "سجّل التريلة ثم أضف منتجاتها", Ph.TruckTrailer, c.purchase, c.purchaseSoft, onTruck)
-        if (a.canSell) QuickRow("تسجيل بيع", "عملية بيع نقدية أو دين لزبون مسجّل", Ph.HandCoins, c.sale, c.saleSoft, onSell)
+        if (a.canSell) QuickRow("تسجيل بيع", "بيع نقدي أو دين لزبون مسجّل أو نقدي بدون زبون", Ph.HandCoins, c.sale, c.saleSoft, onSell)
         if (a.canCreatePayments && a.canViewCustomers) QuickRow("تسديد من زبون", "سجّل مبلغاً قبضته من دين زبون", Ph.Receipt, c.brand, c.brandSoft, onPayment)
         if (a.canCreateCustomers) QuickRow("زبون جديد", "اسمه وهاتفه ودينه السابق", Ph.UserPlus, c.brand, c.brandSoft, onCustomer)
         Spacer(Modifier.height(8.dp))

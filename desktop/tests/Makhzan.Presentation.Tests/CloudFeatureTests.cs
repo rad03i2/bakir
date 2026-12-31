@@ -84,6 +84,39 @@ public class CustomerFlowTests
     }
 
     [Fact]
+    public async Task Explicit_walk_in_clears_debt_for_every_line()
+    {
+        var t = await TestApp.CreateAsync();
+        await Seed.ProductAndCustomerAsync(t, opening: 5000);
+        t.Dialogs.Script = e =>
+        {
+            var s = (TransactionEditorViewModel)e;
+            Assert.False(s.IsWalkIn);
+            s.CustomerSearch = "٧٧٠١٢";
+            s.PickedMatch = Assert.Single(s.Matches);
+            Assert.Equal("c1", s.SelectedCustomer.Id);
+            s.SaleDebt = true;
+            s.ChooseWalkInCommand.Execute(null);
+            s.SaleDebt = true;
+            Assert.True(s.SaleCash);
+            Assert.False(s.SaleDebt);
+            s.QtyText = "2";
+            s.AddLineCommand.Execute(null);
+            var line = Assert.Single(s.AdditionalLines);
+            line.Product = s.Products[0];
+            line.Quantity = "3";
+            return true;
+        };
+        await t.Flows.NewTransactionAsync(TransactionType.Sell);
+        var sales = t.App.Db.Transactions.Where(x => x.Type == TransactionType.Sell).ToArray();
+        Assert.Equal(2, sales.Length);
+        Assert.All(sales, x => { Assert.Null(x.CustomerId); Assert.Equal(0m, x.Remaining); });
+        Assert.Equal(5000m, sales.Sum(x => x.Paid));
+        Assert.Equal(5000m, t.App.AccountOf("c1").Balance);
+        Assert.Single(t.App.Db.Customers);
+    }
+
+    [Fact]
     public async Task Credit_sale_creates_debt_and_receipt_number_and_payment_reduces_it()
     {
         var t = await TestApp.CreateAsync();

@@ -3,6 +3,7 @@ package com.bakir.makhzan.presentation
 import com.bakir.makhzan.core.logic.Ledger
 import com.bakir.makhzan.core.logic.Numbers
 import com.bakir.makhzan.core.model.Database
+import com.bakir.makhzan.core.model.Customer
 import com.bakir.makhzan.core.model.Product
 import com.bakir.makhzan.core.model.Truck
 import com.bakir.makhzan.core.model.Transaction
@@ -92,6 +93,7 @@ data class TransactionForm(
     val customerId: String? = null,
     val paid: String = "",
     val truckId: String? = null,
+    val walkIn: Boolean = false,
 )
 
 data class TransactionFormErrors(val product: String? = null, val qty: String? = null, val price: String? = null, val paid: String? = null) {
@@ -103,6 +105,19 @@ data class TransactionFormResult(val transaction: Transaction? = null, val error
 }
 
 object TransactionFormLogic {
+    fun validSaleCustomer(state: AppState, form: TransactionForm): Boolean =
+        if (form.walkIn) form.customerId == null && form.paid.isBlank()
+        else form.customerId?.let { state.customer(it) } != null
+
+    fun searchCustomers(customers: List<Customer>, query: String): List<Customer> {
+        val q = query.trim()
+        if (q.isEmpty()) return customers
+        fun digits(s: String) = s.mapNotNull { it.digitToIntOrNull() }.joinToString("")
+        val number = digits(q)
+        return customers.filter { it.name.contains(q, ignoreCase = true) ||
+            (number.isNotEmpty() && (digits(it.phone).contains(number) || digits(it.phone2).contains(number))) }
+    }
+
     /** نموذج جديد على منتج (أو أول منتج) بسعره الافتراضي. */
     fun newForm(state: AppState, type: TransactionType, productId: String?, today: LocalDate, customerId: String? = null, truck: Truck? = null): TransactionForm {
         val p = state.activeProducts.firstOrNull { it.id == productId } ?: state.activeProducts.firstOrNull()
