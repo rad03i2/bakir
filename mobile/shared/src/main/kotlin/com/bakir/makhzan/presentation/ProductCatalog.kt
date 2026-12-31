@@ -49,7 +49,7 @@ object ProductCatalog {
         return suggestions.filter { it.name !in taken }
     }
 
-    data class Photo(val key: String, val number: String = "", val unit: String = "")
+    data class Photo(val key: String)
     private val capacity = Regex("""(?<![0-9.])([0-9]{1,5}(?:\.[0-9]{1,3})?)\s*(مليلتر|ملي\s*لتر|مللتر|مللي|ملي|مل|ml|لتر|ل|l)(?![a-z])""")
     fun iconKey(name: String) = photo(name)?.key
 
@@ -63,7 +63,8 @@ object ProductCatalog {
         val orange = has("ميرندا", "ميراند", "ميراندا", "مرندا", "فانتا", "mirinda", "fanta")
         val lime = has("سفن", "سڤن", "سيفن", "سبرايت", "7up", "7 up", "sprite", "seven up")
         val blue = has("بيبسي", "ببسي", "پپسي", "پيبسي", "pepsi")
-        val cola = has("كولا", "كوكا", "كوكه", "مشروب", "غازي", "cola", "coke")
+        val cola = has("كولا", "كوكا", "كوكه", "كوله", "cola", "coke")
+        val softDrink = cola || has("مشروب", "غازي")
         val juice = has("عصير", "juice")
         val jug = has("دبة", "دبه", "جالون", "غالون", "گالون", "كالون", "دبات", "جلكان", "عبوة كبيرة", "gallon")
         val water = has("بطل", "قنينة", "قنينه", "زجاجة", "ماء", "مياه", "مي ", "عبوة", "عبوه", "water", "سولاف", "سلسل", "ئاڤا", "آفا")
@@ -72,14 +73,15 @@ object ProductCatalog {
         if (can && orange) return Photo("orangecan")
         if (can && lime) return Photo("greencan")
         if (can && blue) return Photo("bluecan")
-        if (can && cola) return Photo("redcan")
+        if (can && softDrink) return Photo("redcan")
         if (glass && lime) return Photo("glasslime")
         if (glass && orange) return Photo("juice")
-        if (glass && (blue || cola)) return Photo("glasscola")
+        if (glass && (blue || softDrink)) return Photo("glasscola")
         if (orange) return Photo("orange")
         if (lime) return Photo("lime")
         if (blue) return Photo("pepsi")
-        if (cola) return Photo("cola")
+        if (cola) return Photo("redcan")
+        if (softDrink) return Photo("cola")
         val match = capacity.find(n)
         val number = match?.groupValues?.get(1).orEmpty()
         val litres = match?.groupValues?.get(2)?.firstOrNull()?.let { it == 'l' || it == 'ل' } == true
@@ -96,6 +98,6 @@ object ProductCatalog {
             ml <= 450 -> "spiral"
             else -> "classic"
         }
-        return if (ml > 0) Photo(key, number, if (litres) "لتر" else "مل") else Photo(key)
+        return Photo(key)
     }
 }

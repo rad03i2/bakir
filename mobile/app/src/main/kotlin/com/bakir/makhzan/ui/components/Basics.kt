@@ -2,8 +2,6 @@ package com.bakir.makhzan.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.graphics.nativeCanvas
 import com.bakir.makhzan.R
 import com.bakir.makhzan.presentation.ProductCatalog
 import androidx.compose.animation.animateColorAsState
@@ -180,32 +178,8 @@ fun ProductAvatar(initial: String, colorHex: String, modifier: Modifier = Modifi
             Text(initial, color = fg, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold)
         } else {
             val painter = painterResource(productImage(photo.key))
-            Image(painter, contentDescription = null, modifier = Modifier.size(size * 0.92f))
-            if (photo.number.isNotEmpty()) {
-                val paint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    color = 0xff073752.toInt()
-                    typeface = android.graphics.Typeface.DEFAULT_BOLD
-                    textAlign = android.graphics.Paint.Align.CENTER
-                } }
-                Canvas(Modifier.fillMaxSize()) {
-                    val h = this.size.height * 0.92f
-                    val width = h * painter.intrinsicSize.width / painter.intrinsicSize.height
-                    val y = center.y + h * when (photo.key) {
-                        "mini" -> 0.15f
-                        "short", "glasswater", "handle" -> 0.09f
-                        "spiral" -> -0.03f
-                        "family" -> -0.07f
-                        else -> 0f
-                    }
-                    val canvas = drawContext.canvas.nativeCanvas
-                    paint.textSize = h * 0.23f
-                    paint.textSize *= minOf(1f, width * 0.86f / paint.measureText(photo.number))
-                    paint.setShadowLayer(h * 0.04f, 0f, 0f, android.graphics.Color.WHITE)
-                    canvas.drawText(photo.number, center.x, y + h * 0.01f, paint)
-                    paint.textSize = h * 0.16f
-                    canvas.drawText(photo.unit, center.x, y + h * 0.16f, paint)
-                }
-            }
+            val scale = if (photo.key == "cup") 0.70f else 0.92f
+            Image(painter, contentDescription = null, modifier = Modifier.size(size * scale))
         }
     }
 }

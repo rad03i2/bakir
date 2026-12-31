@@ -55,7 +55,7 @@ public static partial class ProductCatalog
         return [.. Suggestions.Where(s => !taken.Contains(s.Name))];
     }
 
-    public sealed record Photo(string Key, string Number = "", string Unit = "");
+    public sealed record Photo(string Key);
     [GeneratedRegex(@"(?<![0-9.])([0-9]{1,5}(?:\.[0-9]{1,3})?)\s*(مليلتر|ملي\s*لتر|مللتر|مللي|ملي|مل|ml|لتر|ل|l)(?![a-z])", RegexOptions.CultureInvariant)]
     private static partial Regex Capacity();
     public static string? IconKey(string name) => Resolve(name)?.Key;
@@ -71,7 +71,8 @@ public static partial class ProductCatalog
         var orange = Has("ميرندا", "ميراند", "ميراندا", "مرندا", "فانتا", "mirinda", "fanta");
         var lime = Has("سفن", "سڤن", "سيفن", "سبرايت", "7up", "7 up", "sprite", "seven up");
         var blue = Has("بيبسي", "ببسي", "پپسي", "پيبسي", "pepsi");
-        var cola = Has("كولا", "كوكا", "كوكه", "مشروب", "غازي", "cola", "coke");
+        var cola = Has("كولا", "كوكا", "كوكه", "كوله", "cola", "coke");
+        var softDrink = cola || Has("مشروب", "غازي");
         var juice = Has("عصير", "juice");
         var jug = Has("دبة", "دبه", "جالون", "غالون", "گالون", "كالون", "دبات", "جلكان", "عبوة كبيرة", "gallon");
         var water = Has("بطل", "قنينة", "قنينه", "زجاجة", "ماء", "مياه", "مي ", "عبوة", "عبوه", "water", "سولاف", "سلسل", "ئاڤا", "آفا");
@@ -80,14 +81,15 @@ public static partial class ProductCatalog
         if (can && orange) return new("orangecan");
         if (can && lime) return new("greencan");
         if (can && blue) return new("bluecan");
-        if (can && cola) return new("redcan");
+        if (can && softDrink) return new("redcan");
         if (glass && lime) return new("glasslime");
         if (glass && orange) return new("juice");
-        if (glass && (blue || cola)) return new("glasscola");
+        if (glass && (blue || softDrink)) return new("glasscola");
         if (orange) return new("orange");
         if (lime) return new("lime");
         if (blue) return new("pepsi");
-        if (cola) return new("cola");
+        if (cola) return new("redcan");
+        if (softDrink) return new("cola");
         var match = Capacity().Match(n);
         var number = match.Groups[1].Value;
         var litres = match.Groups[2].Value.FirstOrDefault() is 'ل' or 'l';
@@ -108,6 +110,6 @@ public static partial class ProductCatalog
             <= 450 => "spiral",
             _ => "classic",
         };
-        return ml > 0 ? new(key, number, litres ? "لتر" : "مل") : new(key);
+        return new(key);
     }
 }

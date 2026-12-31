@@ -9,15 +9,21 @@ public sealed class ProductCatalogTests
     [InlineData("بطل 1.5L سولاف", "family")]
     [InlineData("دبة 15L", "cooler")]
     [InlineData("كاسة ضفاف 2", "cup")]
-    [InlineData("كولا 2", "cola")]
+    [InlineData("كولا 2", "redcan")]
+    [InlineData("كولا", "redcan")]
+    [InlineData("كولا أسود", "redcan")]
+    [InlineData("كوكا كولا", "redcan")]
+    [InlineData("كولا زجاج", "glasscola")]
+    [InlineData("بيبسي", "pepsi")]
+    [InlineData("كاسة سولاف", "cup")]
     [InlineData("مواد تنظيف", null)]
     public void The_icon_follows_the_product_name(string name, string? key) => Assert.Equal(key, ProductCatalog.IconKey(name));
 
     [Fact]
     public void Package_shapes_and_water_capacity()
     {
-        Assert.Equal(new ProductCatalog.Photo("classic", "500", "مل"), ProductCatalog.Resolve("بطل ٥٠٠ مل"));
-        Assert.Equal(new ProductCatalog.Photo("family", "1.5", "لتر"), ProductCatalog.Resolve("ماء ١٫٥ لتر"));
+        Assert.Equal(new ProductCatalog.Photo("classic"), ProductCatalog.Resolve("بطل ٥٠٠ مل"));
+        Assert.Equal(new ProductCatalog.Photo("family"), ProductCatalog.Resolve("ماء ١٫٥ لتر"));
         Assert.Equal(new ProductCatalog.Photo("cup"), ProductCatalog.Resolve("قدح 180 مل"));
         Assert.Equal("spiral", ProductCatalog.IconKey("بطل 420ml"));
         Assert.Equal("bluecan", ProductCatalog.IconKey("بيبسي علبة"));
