@@ -231,6 +231,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     }
     [RelayCommand] private void TogglePicker()
     {
+        CustomerError = null;
         CustomerSearch = "";
         PickerOpen = !PickerOpen;
     }
@@ -411,6 +412,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     protected override async Task<bool> TrySaveAsync()
     {
         ProductError = QtyError = PriceError = PaidError = CustomerError = ModeError = null;
+        if (PickerOpen) { CustomerError = "اختر الزبون أو أغلق القائمة أولاً"; return false; }
         if (StrictSale && !IsWalkIn && (SelectedCustomer.Id is null || _app.FindCustomer(SelectedCustomer.Id) is null))
         {
             CustomerError = "اختر زبون أو حدد بدون زبون";

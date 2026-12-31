@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -246,6 +245,7 @@ fun TransactionSheet(
     val c = Mk.c
     var form by remember { mutableStateOf(initial) }
     var errors by remember { mutableStateOf(TransactionFormErrors()) }
+    var cmenu by remember { mutableStateOf(false) }
     var debtMode by remember { mutableStateOf(initialDebt) }
     var saleError by remember { mutableStateOf<String?>(null) }
     var paidTouched by remember { mutableStateOf(initial.paid.isNotBlank()) }
@@ -270,6 +270,7 @@ fun TransactionSheet(
     }
 
     fun save(receipt: Boolean) {
+        if (cmenu) { saleError = "اختار الزبون أو أغلق القائمة أولاً"; return }
         if (strictSale && !TransactionFormLogic.validSaleCustomer(state, form)) { saleError = "اختر زبون أو حدد بدون زبون"; return }
         if (strictSale && debtMode == null) { saleError = "حدد البيع نقدي أو دين"; return }
         val actual = if (strictSale) form.copy(paid = if (debtMode == true) "0" else "") else form
@@ -302,20 +303,19 @@ fun TransactionSheet(
         // زبون مسجَّل ودفعة جزئية (الباقي دين)
         if (showCustomer) {
             val customers = remember(state.db.customers) { state.activeCustomers.sortedBy { it.name.lowercase() } }
-            var cmenu by remember { mutableStateOf(false) }
             val chosen = form.customerId?.let { state.customer(it) }
             val anonymous = form.walkIn || (!strictSale && form.customerId == null)
             fun selectCustomer(id: String?) {
-                if (id == null) debtMode = false
+                if (id == null) { debtMode = false; paidTouched = false }
                 form = form.copy(customerId = id, walkIn = id == null,
                     party = if (id == null) "" else form.party,
                     paid = if (id == null) "" else if (strictSale && debtMode == true) "0" else form.paid)
                 saleError = null
                 cmenu = false
             }
-            Box {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surfaceAlt).clickable { cmenu = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surfaceAlt).clickable { cmenu = !cmenu; saleError = null }.padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     IconTile(Ph.Users, c.brand, c.brandSoft, size = 44.dp)
@@ -325,14 +325,14 @@ fun TransactionSheet(
                     }
                     Ic(Ph.CaretDown, size = 18.dp, tint = c.inkFaint)
                 }
-                if (cmenu) Dialog(onDismissRequest = { cmenu = false }) {
+                if (cmenu) {
                     var query by remember { mutableStateOf("") }
                     val results = remember(customers, query) { TransactionFormLogic.searchCustomers(customers, query) }
                     Surface(shape = RoundedCornerShape(22.dp), color = c.surface) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("اختيار الزبون", Modifier.weight(1f), color = c.ink, fontWeight = FontWeight.Bold)
-                                Text("إغلاق", Modifier.clickable { cmenu = false }.padding(8.dp), color = c.brand)
+                                Text("إغلاق", Modifier.clickable { cmenu = false; saleError = null }.padding(8.dp), color = c.brand)
                             }
                             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
                                 placeholder = { Text("بحث بالاسم أو رقم الهاتف") }, shape = RoundedCornerShape(14.dp))
@@ -343,7 +343,7 @@ fun TransactionSheet(
                             }
                             if (results.isEmpty()) Text("ماكو زبون مطابق", color = c.inkSoft)
                             androidx.compose.runtime.key(query) {
-                                LazyColumn(Modifier.heightIn(max = 340.dp)) {
+                                LazyColumn(Modifier.heightIn(max = 215.dp)) {
                                     items(results, key = { it.id }) { person ->
                                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                                             .background(if (person.id == form.customerId) c.brandSoft else c.surface)

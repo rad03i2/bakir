@@ -579,7 +579,7 @@ class ScreensTest {
             }
         }
         rule.onNodeWithText("اختر الزبون").performClick()
-        rule.onNodeWithText("بحث بالاسم أو رقم الهاتف").performTextInput(customer.name.take(2))
+        rule.onNodeWithText("بحث بالاسم أو رقم الهاتف").performTextInput(customer.name.drop(1))
         rule.onNodeWithText(customer.name).performClick()
         rule.onNodeWithText(customer.name).performClick()
         rule.onNodeWithText("بدون زبون").performClick()
