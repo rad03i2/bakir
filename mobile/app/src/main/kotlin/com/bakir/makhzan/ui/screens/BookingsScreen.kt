@@ -211,7 +211,10 @@ private fun BookingEditor(vm:MakhzanViewModel,state:AppState,original:Booking?,s
                 val exceeds=id.isNotEmpty() && requested.getValue(id)>limit
                 SurfaceCard{Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically){Text("المنتج ${i+1}",Modifier.weight(1f),fontWeight=FontWeight.Bold);if(lines.size>1)TextButton({lines=lines.filterIndexed{j,_->i!=j}}){Text("إزالة")}}
-                    OutlinedButton({productPicker=i},Modifier.fillMaxWidth()){Text(line.product?.name?:"اختر المنتج *")}
+                    OutlinedButton({productPicker=i},Modifier.fillMaxWidth()){
+                        line.product?.let { p -> com.bakir.makhzan.ui.components.ProductAvatar(p.name.take(1),p.color,size=32.dp,productName=p.name) }
+                        Text(line.product?.name?:"اختر المنتج *", Modifier.padding(horizontal=6.dp))
+                    }
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         OutlinedTextField(line.qty,{update(i,line.copy(qty=it))},Modifier.weight(1f),label={Text("العدد *")},isError=exceeds,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
                         OutlinedTextField(line.price,{update(i,line.copy(price=it))},Modifier.weight(1f),label={Text("السعر *")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
@@ -250,6 +253,9 @@ private fun <T> ChoiceDialog(title:String,values:List<T>,label:(T)->String,selec
     var query by remember{mutableStateOf("")}
     AlertDialog(onDismissRequest=close,title={Text(title)},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
         OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),label={Text("بحث…")},singleLine=true)
-        LazyColumn(Modifier.heightIn(max=350.dp)){items(values.filter{label(it).contains(query,ignoreCase=true)}){v->Text(label(v),Modifier.fillMaxWidth().clickable{select(v)}.padding(14.dp));HorizontalDivider()}}
+        LazyColumn(Modifier.heightIn(max=350.dp)){items(values.filter{label(it).contains(query,ignoreCase=true)}){v->Row(Modifier.fillMaxWidth().clickable{select(v)}.padding(10.dp), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                if(v is Product) com.bakir.makhzan.ui.components.ProductAvatar(v.name.take(1),v.color,size=36.dp,productName=v.name)
+                Text(label(v),Modifier.weight(1f))
+            };HorizontalDivider()}}
     }},confirmButton={TextButton(close){Text("رجوع")}})
 }

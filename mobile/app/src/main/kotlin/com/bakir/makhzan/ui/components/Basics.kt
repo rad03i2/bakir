@@ -1,6 +1,11 @@
 package com.bakir.makhzan.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.nativeCanvas
+import com.bakir.makhzan.R
+import com.bakir.makhzan.presentation.ProductCatalog
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -162,7 +167,7 @@ fun NumText(
 
 // ---------------------------------------------------------------- صورة رمزية للمنتج
 @Composable
-fun ProductAvatar(initial: String, colorHex: String, modifier: Modifier = Modifier, size: Dp = 48.dp, icon: String? = null) {
+fun ProductAvatar(initial: String, colorHex: String, modifier: Modifier = Modifier, size: Dp = 48.dp, productName: String? = null) {
     val base = hexColor(colorHex)
     val c = Mk.c
     val fg = if (c.dark) lerp(base, Color.White, 0.25f) else lerp(base, Color.Black, 0.32f)
@@ -170,19 +175,64 @@ fun ProductAvatar(initial: String, colorHex: String, modifier: Modifier = Modifi
         modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(base.copy(alpha = if (c.dark) 0.22f else 0.20f)),
         contentAlignment = Alignment.Center,
     ) {
-        val res = productIconRes(icon)
-        if (res != null) Ic(res, size = size * 0.58f, tint = fg)
-        else Text(initial, color = fg, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold)
+        val photo = remember(productName) { productName?.let(ProductCatalog::photo) }
+        if (photo == null) {
+            Text(initial, color = fg, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold)
+        } else {
+            val painter = painterResource(productImage(photo.key))
+            Image(painter, contentDescription = null, modifier = Modifier.size(size * 0.92f))
+            if (photo.number.isNotEmpty()) {
+                val paint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0xff073752.toInt()
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    textAlign = android.graphics.Paint.Align.CENTER
+                } }
+                Canvas(Modifier.fillMaxSize()) {
+                    val h = this.size.height * 0.92f
+                    val width = h * painter.intrinsicSize.width / painter.intrinsicSize.height
+                    val y = center.y + h * when (photo.key) {
+                        "mini" -> 0.15f
+                        "short", "glasswater", "handle" -> 0.09f
+                        "spiral" -> -0.03f
+                        "family" -> -0.07f
+                        else -> 0f
+                    }
+                    val canvas = drawContext.canvas.nativeCanvas
+                    paint.textSize = h * 0.23f
+                    paint.textSize *= minOf(1f, width * 0.86f / paint.measureText(photo.number))
+                    paint.setShadowLayer(h * 0.04f, 0f, 0f, android.graphics.Color.WHITE)
+                    canvas.drawText(photo.number, center.x, y + h * 0.01f, paint)
+                    paint.textSize = h * 0.16f
+                    canvas.drawText(photo.unit, center.x, y + h * 0.16f, paint)
+                }
+            }
+        }
     }
 }
 
-/** أيقونة المنتج من مفتاح [com.bakir.makhzan.presentation.ProductCatalog.iconKey] (null ← الحرف الأول). */
-private fun productIconRes(key: String?): Int? = when (key) {
-    "water-bottle" -> Ph.WaterBottle
-    "water-bottle-large" -> Ph.WaterBottleLarge
-    "glass-cup" -> Ph.GlassCup
-    "local-drink" -> Ph.LocalDrink
-    else -> null
+@DrawableRes
+private fun productImage(key: String): Int = when (key) {
+    "mini" -> R.drawable.drink_mini
+    "short" -> R.drawable.drink_short
+    "spiral" -> R.drawable.drink_spiral
+    "classic" -> R.drawable.drink_classic
+    "family" -> R.drawable.drink_family
+    "handle" -> R.drawable.drink_handle
+    "cooler" -> R.drawable.drink_cooler
+    "cup" -> R.drawable.drink_cup
+    "cola" -> R.drawable.drink_cola
+    "pepsi" -> R.drawable.drink_pepsi
+    "orange" -> R.drawable.drink_orange
+    "lime" -> R.drawable.drink_lime
+    "redcan" -> R.drawable.drink_redcan
+    "bluecan" -> R.drawable.drink_bluecan
+    "orangecan" -> R.drawable.drink_orangecan
+    "greencan" -> R.drawable.drink_greencan
+    "glasscola" -> R.drawable.drink_glasscola
+    "glasswater" -> R.drawable.drink_glasswater
+    "juice" -> R.drawable.drink_juice
+    "glasslime" -> R.drawable.drink_glasslime
+    else -> R.drawable.drink_classic
 }
 
 /** "#rrggbb" ← Color (رمادي عند الخطأ). */

@@ -327,7 +327,7 @@ private fun LineBlock(r: TrailerLineRow) {
     val c = Mk.c
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Dot(hexColor(r.color), 12.dp)
+            com.bakir.makhzan.ui.components.ProductAvatar(r.productName.take(1), r.color, size = 40.dp, productName = r.productName)
             Text(r.productName, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (r.showFinance) NumText(r.profitText, color = tagColor(r.profitTag), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
         }
@@ -386,7 +386,7 @@ private fun ItemRow(r: TruckItemRow, onClick: () -> Unit) {
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Dot(hexColor(r.color), 12.dp)
+        com.bakir.makhzan.ui.components.ProductAvatar(r.productName.take(1), r.color, size = 40.dp, productName = r.productName)
         Column(Modifier.weight(1f)) {
             Text(r.productName, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

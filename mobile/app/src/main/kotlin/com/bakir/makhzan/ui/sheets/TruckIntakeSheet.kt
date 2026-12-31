@@ -31,6 +31,7 @@ import com.bakir.makhzan.presentation.AppState
 import com.bakir.makhzan.presentation.Display
 import com.bakir.makhzan.presentation.IntakeLine
 import com.bakir.makhzan.presentation.ProductCatalog
+import com.bakir.makhzan.ui.components.ProductAvatar
 import com.bakir.makhzan.presentation.TruckIntake
 import com.bakir.makhzan.ui.components.DecimalKeyboard
 import com.bakir.makhzan.ui.components.MkField
@@ -105,11 +106,14 @@ private fun IntakeCard(state: AppState, line: IntakeLine, position: Int, canRemo
             Text("المنتج $position", Modifier.weight(1f), color = c.ink, fontWeight = FontWeight.Bold)
             if (canRemove) TextButton(onClick = onRemove) { Text("حذف الحقل", color = c.neg) }
         }
-        MkField(line.name, { onChange(named(it)) }, "اسم المنتج", leading = Ph.Package)
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (line.name.isNotBlank()) ProductAvatar(line.name.take(1), "#0891b2", size = 46.dp, productName = line.name)
+            MkField(line.name, { onChange(named(it)) }, "اسم المنتج", Modifier.weight(1f), leading = Ph.Package)
+        }
         Box {
             TextButton(onClick = { menu = true }) { Text("اختيار منتج محفوظ أو مقترح", color = c.brand) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                names.forEach { name -> DropdownMenuItem(text = { Text(name) }, onClick = { onChange(named(name)); menu = false }) }
+                names.forEach { name -> DropdownMenuItem(text = { Text(name) }, leadingIcon = { ProductAvatar(name.take(1), "#0891b2", size = 36.dp, productName = name) }, onClick = { onChange(named(name)); menu = false }) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

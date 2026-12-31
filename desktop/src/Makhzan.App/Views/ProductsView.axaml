@@ -36,9 +36,7 @@
                             <Border Classes="row" Padding="14,11" Margin="0,1">
                                 <Grid ColumnDefinitions="2.4*,1.2*,1.2*,1.2*,1.2*,1.6*,100" ColumnSpacing="12">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                        <Border Classes="avatar" Background="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}, ConverterParameter=soft}">
-                                            <TextBlock Text="{Binding Initial}" Foreground="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}, ConverterParameter=text}"/>
-                                        </Border>
+                                        <Border Classes="avatar" Background="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}, ConverterParameter=soft}"><c:ProductPhoto ProductName="{Binding Name}"/></Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Classes="sub" Text="{Binding Name}" FontSize="15" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Classes="caption" Text="{Binding Unit}" TextTrimming="CharacterEllipsis"/>

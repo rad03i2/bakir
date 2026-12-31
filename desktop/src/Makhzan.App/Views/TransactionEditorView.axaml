@@ -57,7 +57,7 @@
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="m:Product">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <Ellipse Width="12" Height="12" Fill="{Binding Color, Converter={x:Static conv:HexBrushConverter.Instance}}" VerticalAlignment="Center"/>
+                                    <c:ProductPhoto ProductName="{Binding Name}" Width="32" Height="32" VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </DataTemplate>
@@ -94,7 +94,7 @@
                                 <StackPanel Spacing="8">
                                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                                         <ComboBox ItemsSource="{Binding Products}" SelectedItem="{Binding Product}" PlaceholderText="اختر المنتج">
-                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="m:Product"><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
+                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="m:Product"><StackPanel Orientation="Horizontal" Spacing="8"><c:ProductPhoto ProductName="{Binding Name}" Width="30" Height="30" VerticalAlignment="Center"/><TextBlock Text="{Binding Name}" VerticalAlignment="Center"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
                                         </ComboBox>
                                         <ComboBox Grid.Column="1" IsVisible="{Binding TrailerMode}" ItemsSource="{Binding Trailers}" SelectedItem="{Binding Trailer}" PlaceholderText="اختر التريلة">
                                             <ComboBox.ItemTemplate><DataTemplate x:DataType="ed:TrailerChoice"><TextBlock Text="{Binding Name}" IsEnabled="{Binding Available}"/></DataTemplate></ComboBox.ItemTemplate>
