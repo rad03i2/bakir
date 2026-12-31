@@ -6,7 +6,10 @@ using Makhzan.Core.Model;
 namespace Makhzan.Presentation.Editors;
 
 /// <summary>خيار في قائمة الزبائن داخل نموذج البيع (الأول «زبون نقدي» بلا حساب).</summary>
-public sealed record CustomerChoice(string? Id, string Name);
+public sealed record CustomerChoice(string? Id, string Name, string Phone = "", string Phone2 = "", bool WalkIn = false)
+{
+    public string Phones => string.Join("   ", new[] { Phone, Phone2 }.Where(p => !string.IsNullOrWhiteSpace(p)));
+}
 public sealed record TrailerChoice(string Id,string Name,bool Available) { public override string ToString()=>Name; }
 
 public sealed partial class AdditionalSaleLine : ObservableObject
@@ -79,6 +82,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     public bool ShowLegacyPaid => ShowPaid && !StrictSale;
     private void SetSaleMode(bool debt)
     {
+        if (debt && IsWalkIn) return;
         _saleDebt = debt;
         ModeError = null;
         PaidAuto = !debt;
@@ -152,7 +156,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
         _truck = truck;
         _strictSale = strictSale && editing is null && type == TransactionType.Sell;
         Products = app.ActiveProducts;
-        Customers = [new CustomerChoice(null, _strictSale ? "اختر الزبون" : "زبون نقدي (بلا حساب)"), .. app.ActiveCustomers.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Select(c => new CustomerChoice(c.Id, c.Name))];
+        Customers = [new CustomerChoice(null, _strictSale ? "اختر الزبون" : "بدون زبون", WalkIn: !_strictSale), .. app.ActiveCustomers.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Select(c => new CustomerChoice(c.Id, c.Name, c.Phone, c.Phone2))];
         var cid = editing?.CustomerId ?? customerId;
         _selectedCustomer = Customers.FirstOrDefault(c => c.Id == cid) ?? Customers[0];
         _isBuy = truck is not null || type == TransactionType.Buy;
@@ -202,6 +206,51 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
         Refresh();
     }
     public IReadOnlyList<Product> Products { get; }
+
+    public bool IsWalkIn => SelectedCustomer.WalkIn;
+    [ObservableProperty] private bool _pickerOpen;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Matches))]
+    private string _customerSearch = "";
+    public IReadOnlyList<CustomerChoice> Matches
+    {
+        get
+        {
+            static string Digits(string s) => string.Concat(s.Where(char.IsDigit).Select(c => (int)char.GetNumericValue(c)));
+            var q = CustomerSearch?.Trim() ?? "";
+            var digits = Digits(q);
+            return Customers.Where(c => c.Id != null && (c.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || (digits.Length > 0 && (Digits(c.Phone).Contains(digits, StringComparison.Ordinal)
+                    || Digits(c.Phone2).Contains(digits, StringComparison.Ordinal))))).ToArray();
+        }
+    }
+    [RelayCommand] private async Task SubmitSaleAsync()
+    {
+        if (!PickerOpen) await SaveCommand.ExecuteAsync(null).ConfigureAwait(true);
+        else if (Matches.Count == 1) PickedMatch = Matches[0];
+    }
+    [RelayCommand] private void TogglePicker()
+    {
+        CustomerError = null;
+        CustomerSearch = "";
+        PickerOpen = !PickerOpen;
+    }
+    [RelayCommand] private void ChooseWalkIn()
+    {
+        SelectedCustomer = new CustomerChoice(null, "بدون زبون", WalkIn: true);
+        PickerOpen = false;
+    }
+    public CustomerChoice? PickedMatch
+    {
+        get => null;
+        set
+        {
+            if (value?.Id == null) return;
+            SelectedCustomer = value;
+            PickerOpen = false;
+            OnPropertyChanged();
+        }
+    }
 
     public IReadOnlyList<CustomerChoice> Customers { get; }
 
@@ -262,7 +311,15 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
         Refresh();
     }
 
-    partial void OnSelectedCustomerChanged(CustomerChoice value) { CustomerError = null; OnPropertyChanged(nameof(ShowLegacyPaid)); OnPropertyChanged(nameof(CanSaveAndReceipt)); Refresh(); }
+    partial void OnSelectedCustomerChanged(CustomerChoice value)
+    {
+        OnPropertyChanged(nameof(IsWalkIn));
+        if (value.WalkIn)
+        {
+            Party = "";
+            SetSaleMode(false);
+        }
+        CustomerError = null; OnPropertyChanged(nameof(ShowLegacyPaid)); OnPropertyChanged(nameof(CanSaveAndReceipt)); Refresh(); }
 
     partial void OnQtyTextChanged(string value)
     {
@@ -329,7 +386,7 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
         }
 
         var paid = StrictSale ? (_saleDebt == true ? 0m : total) : PaidAuto ? total : Numbers.Parse(PaidText);
-        RemainingText = ShowPaid ? Display.Num(Math.Max(0, total - paid)) : "";
+        RemainingText = IsWalkIn ? "0" : ShowPaid ? Display.Num(Math.Max(0, total - paid)) : "";
         CreditWarning = null;
         if (ShowPaid && SelectedCustomer.Id is { } cid && _app.FindCustomer(cid) is { CreditLimit: > 0 } c)
         {
@@ -355,12 +412,13 @@ public sealed partial class TransactionEditorViewModel : EditorViewModel
     protected override async Task<bool> TrySaveAsync()
     {
         ProductError = QtyError = PriceError = PaidError = CustomerError = ModeError = null;
-        if (StrictSale && (SelectedCustomer.Id is null || _app.FindCustomer(SelectedCustomer.Id) is null))
+        if (PickerOpen) { CustomerError = "اختر الزبون أو أغلق القائمة أولاً"; return false; }
+        if (StrictSale && !IsWalkIn && (SelectedCustomer.Id is null || _app.FindCustomer(SelectedCustomer.Id) is null))
         {
-            CustomerError = "اختر الزبون المسجّل";
+            CustomerError = "اختر زبون أو حدد بدون زبون";
             return false;
         }
-        if (StrictSale && _saleDebt is null)
+        if (StrictSale && (_saleDebt is null || (IsWalkIn && _saleDebt == true)))
         {
             ModeError = "حدد نقدي أو دين";
             return false;

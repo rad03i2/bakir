@@ -557,6 +557,38 @@ class ScreensTest {
     }
 
     @Test
+    fun walk_in_switches_credit_to_full_cash() {
+        val cup = demo.db.products.single { it.name == "كاسة سولاف" }
+        val customer = checkNotNull(demo.customer("c-noor"))
+        var saved = false
+        rule.setContent {
+            Host {
+                TransactionSheet("بيع", demo, null,
+                    TransactionFormLogic.newForm(demo, TransactionType.Sell, cup.id, today)
+                        .copy(qty = "2", price = "1000"),
+                    strictSale = true, initialDebt = true,
+                    onSave = { f, _ ->
+                        check(f.walkIn && f.customerId == null && f.paid.isBlank())
+                        check(TransactionFormLogic.validSaleCustomer(demo, f))
+                        check(!TransactionFormLogic.validSaleCustomer(demo, f.copy(paid = "0")))
+                        val result = TransactionFormLogic.validate(demo, f, null, 1, { "id" })
+                        check(checkNotNull(result.transaction).paid.toInt() == 2000)
+                        saved = true
+                        result
+                    }, onDismiss = {})
+            }
+        }
+        rule.onNodeWithText("اختر الزبون").performClick()
+        rule.onNodeWithText("بحث بالاسم أو رقم الهاتف").performTextInput(customer.name.drop(1))
+        rule.onNodeWithText(customer.name).performClick()
+        rule.onNodeWithText(customer.name).performClick()
+        rule.onNodeWithText("بدون زبون").performClick()
+        rule.onAllNodesWithText("حفظ وإرسال الوصل").assertCountEquals(0)
+        rule.onNodeWithText("حفظ البيع").performClick()
+        rule.runOnIdle { check(saved) }
+    }
+
+    @Test
     fun transaction_sheet_credit_sale_to_a_customer() {
         val cup = demo.db.products.single { it.name == "كاسة سولاف" }
         var receipts = 0

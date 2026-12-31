@@ -552,7 +552,7 @@ class MakhzanViewModel(private val application: Application) {
     fun saveTransaction(form: TransactionForm, editing: Transaction?, onSaved: (Transaction) -> Unit = {}): TransactionFormResult {
         val m = model ?: return TransactionFormResult()
         if (editing == null && form.type == com.bakir.makhzan.core.model.TransactionType.Buy && form.truckId == null) return TransactionFormResult(errors = com.bakir.makhzan.presentation.TransactionFormErrors(product = "سجّل الوارد من التريلات"))
-        if (editing == null && form.type == com.bakir.makhzan.core.model.TransactionType.Sell && (form.customerId?.let { m.state.value.customer(it) } == null)) return TransactionFormResult(errors = com.bakir.makhzan.presentation.TransactionFormErrors(product = "اختر الزبون"))
+        if (editing == null && form.type == com.bakir.makhzan.core.model.TransactionType.Sell && !TransactionFormLogic.validSaleCustomer(m.state.value, form)) return TransactionFormResult(errors = com.bakir.makhzan.presentation.TransactionFormErrors(product = "اختر الزبون"))
         val effective = if (editing == null && form.type == com.bakir.makhzan.core.model.TransactionType.Sell) form.copy(date = today) else form
         val r = TransactionFormLogic.validate(m.state.value, effective, editing, m.now(), ::newId) { m.nextReceiptNo() }
         r.transaction?.let { tx ->
@@ -576,7 +576,7 @@ class MakhzanViewModel(private val application: Application) {
         val saved=mutableListOf<Transaction>()
         var staged=m.db
         for((index,form) in forms.withIndex()) {
-            if(form.type!=com.bakir.makhzan.core.model.TransactionType.Sell || form.customerId?.let { m.state.value.customer(it) }==null)
+            if(form.type!=com.bakir.makhzan.core.model.TransactionType.Sell || !TransactionFormLogic.validSaleCustomer(m.state.value, form) || form.customerId != forms.first().customerId)
                 return TransactionFormResult(errors=com.bakir.makhzan.presentation.TransactionFormErrors(product="اختر الزبون والمنتج"))
             val r=TransactionFormLogic.validate(com.bakir.makhzan.presentation.AppState.of(staged,m.state.value.access,today),form.copy(date=today),null,m.now(),::newId){m.nextReceiptNo()}
             val tx=r.transaction ?: return TransactionFormResult(errors=com.bakir.makhzan.presentation.TransactionFormErrors(product="المنتج ${index+1}: "+(r.errors.product?:r.errors.qty?:r.errors.price?:"تحقق من البيانات")))

@@ -10,7 +10,7 @@
              x:Class="Makhzan.App.Views.TransactionEditorView"
              x:DataType="ed:TransactionEditorViewModel">
     <UserControl.KeyBindings>
-        <KeyBinding Gesture="Enter" Command="{Binding SaveCommand}"/>
+        <KeyBinding Gesture="Enter" Command="{Binding SubmitSaleCommand}"/>
     </UserControl.KeyBindings>
     <Grid>
         <Border Classes="scrim"/>
@@ -25,11 +25,29 @@
                     <StackPanel Spacing="18" Margin="0,0,0,2">
                 <StackPanel IsVisible="{Binding ShowCustomer}" Spacing="0">
                     <TextBlock Classes="label" Text="الزبون"/>
-                    <ComboBox Classes="field" ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="ed:CustomerChoice"><TextBlock Text="{Binding Name}"/></DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,10" CornerRadius="12" Background="{DynamicResource SurfaceAlt}" Command="{Binding TogglePickerCommand}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes.neg="{Binding IsWalkIn}" Text="{Binding SelectedCustomer.Name}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="1" Text="⌄"/>
+                        </Grid>
+                    </Button>
+                    <StackPanel IsVisible="{Binding PickerOpen}" Spacing="6" Margin="0,6">
+                        <TextBox Classes="field" Text="{Binding CustomerSearch}" Watermark="بحث بالاسم أو رقم الهاتف"/>
+                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding ChooseWalkInCommand}" Padding="12,10" CornerRadius="10" Background="{DynamicResource SurfaceAlt}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="neg" Text="بدون زبون" FontWeight="Bold"/>
+                                <TextBlock Grid.Column="1" Classes="neg" Text="نقدي فقط"/>
+                            </Grid>
+                        </Button>
+                        <ListBox MaxHeight="210" ItemsSource="{Binding Matches}" SelectedItem="{Binding PickedMatch, Mode=TwoWay}" Background="Transparent">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="ed:CustomerChoice">
+                                    <StackPanel><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Phones}" Classes="caption" FlowDirection="LeftToRight" IsVisible="{Binding Phones, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/></StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Classes="caption" IsVisible="{Binding !Matches.Count}" Text="ماكو زبون مطابق"/>
+                    </StackPanel>
                     <TextBlock Classes="error" Text="{Binding CustomerError}" IsVisible="{Binding CustomerError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 </StackPanel>
 
@@ -127,7 +145,7 @@
                     <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="16" Padding="4">
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
                             <RadioButton Classes="seg sale" GroupName="saleMode" IsChecked="{Binding SaleCash}" HorizontalAlignment="Stretch" Content="نقدي"/>
-                            <RadioButton Grid.Column="1" Classes="seg purchase" GroupName="saleMode" IsChecked="{Binding SaleDebt}" HorizontalAlignment="Stretch" Content="دين"/>
+                            <RadioButton Grid.Column="1" Classes="seg purchase" GroupName="saleMode" IsEnabled="{Binding !IsWalkIn}" IsChecked="{Binding SaleDebt}" HorizontalAlignment="Stretch" Content="دين"/>
                         </Grid>
                     </Border>
                     <TextBlock Classes="error" Text="{Binding ModeError}" IsVisible="{Binding ModeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
