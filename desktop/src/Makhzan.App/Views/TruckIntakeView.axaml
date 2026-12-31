@@ -25,11 +25,11 @@
                                             <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="10">
                                                 <StackPanel>
                                                     <TextBlock Classes="label" Text="اسم المنتج"/>
-                                                    <TextBox Classes="field" Text="{Binding Name}" Watermark="اكتب اسم المنتج"/>
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6"><c:ProductPhoto ProductName="{Binding Name}" Width="38" Height="38" VerticalAlignment="Center"/><TextBox Grid.Column="1" Classes="field" Text="{Binding Name}" Watermark="اكتب اسم المنتج"/></Grid>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1">
                                                     <TextBlock Classes="label" Text="أو اختر منتجاً محفوظاً / مقترحاً"/>
-                                                    <ComboBox Classes="field" ItemsSource="{Binding Suggestions}" SelectedItem="{Binding SelectedSuggestion}" PlaceholderText="اختيار سريع"/>
+                                                    <ComboBox Classes="field" ItemsSource="{Binding Suggestions}" SelectedItem="{Binding SelectedSuggestion}" PlaceholderText="اختيار سريع"><ComboBox.ItemTemplate><DataTemplate x:DataType="x:String"><StackPanel Orientation="Horizontal" Spacing="6"><c:ProductPhoto Width="30" Height="30" ProductName="{Binding}"/><TextBlock Text="{Binding}" VerticalAlignment="Center"/></StackPanel></DataTemplate></ComboBox.ItemTemplate></ComboBox>
                                                 </StackPanel>
                                                 <Button Grid.Column="2" Classes="mk icon dangerIcon" Command="{Binding RemoveCommand}" VerticalAlignment="Bottom"><c:PhIcon Kind="trash" Size="20"/></Button>
                                             </Grid>

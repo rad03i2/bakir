@@ -135,7 +135,7 @@ private fun InventoryCard(r: InventoryItem, currency: String, finance: Boolean, 
     SurfaceCard(modifier, onClick = { actions.onEdit(r.productId) }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ProductAvatar(r.initial, r.color, size = 50.dp, icon = r.iconKey)
+                ProductAvatar(r.initial, r.color, size = 50.dp, productName = r.name)
                 Column(Modifier.weight(1f)) {
                     Text(r.name, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // نص مختلط (عربي + أرقام): اتجاه افتراضي RTL، لا NumText

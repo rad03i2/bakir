@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Makhzan.Core.Model;
 
 namespace Makhzan.Presentation;
@@ -9,7 +11,7 @@ public sealed record ProductSuggestion(string Name, string Unit = "قطعة", in
 }
 
 /// <summary>منتجات الماء والمشروبات المعتادة (من كتل التريلات الفعلية للعميل) + أيقونة المنتج بحسب اسمه. ≡ ProductCatalog.kt</summary>
-public static class ProductCatalog
+public static partial class ProductCatalog
 {
     public static IReadOnlyList<ProductSuggestion> Suggestions { get; } =
     [
@@ -24,6 +26,26 @@ public static class ProductCatalog
         new("كاسة ضفاف 2"),
         new("كاسة الضيف", PerPallet: 75),
         new("كاسة الابن"),
+        new("كاسة 110 مل"),
+        new("كاسة 180 مل"),
+        new("كاسة 200 مل"),
+        new("بطل 220 مل"),
+        new("بطل 250 مل"),
+        new("بطل زجاج 750 مل"),
+        new("بطل 1 لتر"),
+        new("دبة 5 لتر"),
+        new("دبة 16.5 لتر"),
+        new("دبة 17 لتر"),
+        new("بيبسي 1.75 لتر"),
+        new("سفن أب 1.25 لتر"),
+        new("ميرندا برتقال"),
+        new("كولا علبة"),
+        new("بيبسي علبة"),
+        new("ميرندا علبة"),
+        new("سفن أب علبة"),
+        new("كولا زجاج"),
+        new("سفن أب زجاج"),
+        new("عصير برتقال"),
     ];
 
     /// <summary>المقترحات التي لا يوجد منتج (غير محذوف) بالاسم نفسه.</summary>
@@ -33,25 +55,59 @@ public static class ProductCatalog
         return [.. Suggestions.Where(s => !taken.Contains(s.Name))];
     }
 
-    private static readonly (string[] Words, string Key)[] Rules =
-    [
-        (["دبة", "دبه", "جالون", "غالون", "15L"], "water-bottle-large"),
-        (["كاسة", "كاسه", "كأس", "كاس"], "glass-cup"),
-        (["كولا", "بيبسي", "ببسي", "سفن", "عصير", "مشروب", "غازي"], "local-drink"),
-        (["بطل", "بطلة", "قنينة", "زجاجة", "ماء", "مياه"], "water-bottle"),
-    ];
+    public sealed record Photo(string Key, string Number = "", string Unit = "");
+    [GeneratedRegex(@"(?<![0-9.])([0-9]{1,5}(?:\.[0-9]{1,3})?)\s*(مليلتر|ملي\s*لتر|مللتر|مللي|ملي|مل|ml|لتر|ل|l)(?![a-z])", RegexOptions.CultureInvariant)]
+    private static partial Regex Capacity();
+    public static string? IconKey(string name) => Resolve(name)?.Key;
 
-    /// <summary>مفتاح أيقونة المنتج (water-bottle، water-bottle-large، glass-cup، local-drink) أو null ← يُعرض الحرف الأول.</summary>
-    public static string? IconKey(string name)
+    public static Photo? Resolve(string name)
     {
-        foreach (var (words, key) in Rules)
+        var n = string.Concat(name.ToLowerInvariant().Select(ch => char.IsDigit(ch) ? (char)('0' + (int)char.GetNumericValue(ch)) : ch))
+            .Replace('٫', '.').Replace(',', '.').Replace('،', '.').Replace("ـ", "", StringComparison.Ordinal).Replace("ّ", "", StringComparison.Ordinal).Trim() + " ";
+        bool Has(params string[] words) => words.Any(word => n.Contains(word, StringComparison.Ordinal));
+        var cup = Has("كاسه", "كاسة", "كأس", "كاس", "كوب", "قدح", "أقداح", "اقداح", "cup");
+        var can = Has("علبة", "علبه", "تنكه", "تنكة", "كانز", "كنز", "can");
+        var glass = Has("قزاز", "زجاجي", "زجاج ", "glass");
+        var orange = Has("ميرندا", "ميراند", "ميراندا", "مرندا", "فانتا", "mirinda", "fanta");
+        var lime = Has("سفن", "سڤن", "سيفن", "سبرايت", "7up", "7 up", "sprite", "seven up");
+        var blue = Has("بيبسي", "ببسي", "پپسي", "پيبسي", "pepsi");
+        var cola = Has("كولا", "كوكا", "كوكه", "مشروب", "غازي", "cola", "coke");
+        var juice = Has("عصير", "juice");
+        var jug = Has("دبة", "دبه", "جالون", "غالون", "گالون", "كالون", "دبات", "جلكان", "عبوة كبيرة", "gallon");
+        var water = Has("بطل", "قنينة", "قنينه", "زجاجة", "ماء", "مياه", "مي ", "عبوة", "عبوه", "water", "سولاف", "سلسل", "ئاڤا", "آفا");
+        if (cup) return new("cup");
+        if (juice) return new("juice");
+        if (can && orange) return new("orangecan");
+        if (can && lime) return new("greencan");
+        if (can && blue) return new("bluecan");
+        if (can && cola) return new("redcan");
+        if (glass && lime) return new("glasslime");
+        if (glass && orange) return new("juice");
+        if (glass && (blue || cola)) return new("glasscola");
+        if (orange) return new("orange");
+        if (lime) return new("lime");
+        if (blue) return new("pepsi");
+        if (cola) return new("cola");
+        var match = Capacity().Match(n);
+        var number = match.Groups[1].Value;
+        var litres = match.Groups[2].Value.FirstOrDefault() is 'ل' or 'l';
+        _ = decimal.TryParse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var size);
+        var ml = size * (litres ? 1000 : 1);
+        if (!jug && !water && !(ml > 0 && char.IsDigit(n[0]))) return null;
+        var key = ml switch
         {
-            if (words.Any(w => name.Contains(w, StringComparison.OrdinalIgnoreCase)))
-            {
-                return key;
-            }
-        }
-
-        return null;
+            _ when glass => "glasswater",
+            >= 15000 => "cooler",
+            0 when jug => "cooler",
+            >= 3000 => "handle",
+            _ when jug => "handle",
+            >= 1000 => "family",
+            0 => "classic",
+            <= 250 => "mini",
+            <= 350 => "short",
+            <= 450 => "spiral",
+            _ => "classic",
+        };
+        return ml > 0 ? new(key, number, litres ? "لتر" : "مل") : new(key);
     }
 }

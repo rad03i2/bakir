@@ -366,7 +366,7 @@ private fun AlertCard(a: AlertItem) {
     SurfaceCard(Modifier.width(236.dp), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ProductAvatar(Display.initial(a.name), a.color, size = 44.dp, icon = a.iconKey)
+                ProductAvatar(Display.initial(a.name), a.color, size = 44.dp, productName = a.name)
                 Column(Modifier.weight(1f)) {
                     Text(a.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(a.availableText, style = MaterialTheme.typography.bodySmall, color = c.inkSoft, maxLines = 1)

@@ -5,18 +5,31 @@ namespace Makhzan.Presentation.Tests;
 public sealed class ProductCatalogTests
 {
     [Theory]
-    [InlineData("بطل 500ml", "water-bottle")]
-    [InlineData("بطل 1.5L سولاف", "water-bottle")]
-    [InlineData("دبة 15L", "water-bottle-large")]
-    [InlineData("كاسة ضفاف 2", "glass-cup")]
-    [InlineData("كولا 2", "local-drink")]
+    [InlineData("بطل 500ml", "classic")]
+    [InlineData("بطل 1.5L سولاف", "family")]
+    [InlineData("دبة 15L", "cooler")]
+    [InlineData("كاسة ضفاف 2", "cup")]
+    [InlineData("كولا 2", "cola")]
     [InlineData("مواد تنظيف", null)]
     public void The_icon_follows_the_product_name(string name, string? key) => Assert.Equal(key, ProductCatalog.IconKey(name));
 
     [Fact]
+    public void Package_shapes_and_water_capacity()
+    {
+        Assert.Equal(new ProductCatalog.Photo("classic", "500", "مل"), ProductCatalog.Resolve("بطل ٥٠٠ مل"));
+        Assert.Equal(new ProductCatalog.Photo("family", "1.5", "لتر"), ProductCatalog.Resolve("ماء ١٫٥ لتر"));
+        Assert.Equal(new ProductCatalog.Photo("cup"), ProductCatalog.Resolve("قدح 180 مل"));
+        Assert.Equal("spiral", ProductCatalog.IconKey("بطل 420ml"));
+        Assert.Equal("bluecan", ProductCatalog.IconKey("بيبسي علبة"));
+        Assert.Equal("glasslime", ProductCatalog.IconKey("سفن أب زجاج"));
+        Assert.Equal("orange", ProductCatalog.IconKey("ميرندا"));
+        Assert.All(ProductCatalog.Suggestions, item => Assert.NotNull(ProductCatalog.Resolve(item.Name)));
+    }
+
+    [Fact]
     public void Suggestions_exclude_existing_products_and_keep_the_customers_list()
     {
-        Assert.Equal(11, ProductCatalog.Suggestions.Count);
+        Assert.Equal(31, ProductCatalog.Suggestions.Count);
         var left = ProductCatalog.Available([new Product { Id = "1", Name = "بطل 500ml" }, new Product { Id = "2", Name = "دبة 15L", Deleted = true }]);
         Assert.DoesNotContain(left, s => s.Name == "بطل 500ml");
         Assert.Contains(left, s => s.Name == "دبة 15L"); // المحذوف لا يحجب الاسم

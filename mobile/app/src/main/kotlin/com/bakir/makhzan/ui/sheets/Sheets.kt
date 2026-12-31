@@ -178,7 +178,7 @@ fun ProductSheet(
         },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            ProductAvatar(com.bakir.makhzan.presentation.Display.initial(form.name.ifBlank { "؟" }), form.color, size = 64.dp, icon = com.bakir.makhzan.presentation.ProductCatalog.iconKey(form.name))
+            ProductAvatar(com.bakir.makhzan.presentation.Display.initial(form.name.ifBlank { "؟" }), form.color, size = 64.dp, productName = form.name)
             Column {
                 Text(form.name.ifBlank { "منتج جديد" }, style = MaterialTheme.typography.titleMedium, color = c.ink)
                 Text("هكذا يظهر المنتج في القوائم", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
@@ -372,7 +372,7 @@ fun TransactionSheet(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (product != null) {
-                    ProductAvatar(Display.initial(product.name), product.color, size = 44.dp, icon = ProductCatalog.iconKey(product.name))
+                    ProductAvatar(Display.initial(product.name), product.color, size = 44.dp, productName = product.name)
                 } else {
                     IconTile(Ph.Package, c.inkSoft, c.surface, size = 44.dp)
                 }
@@ -389,7 +389,7 @@ fun TransactionSheet(
                 state.activeProducts.forEach { p ->
                     DropdownMenuItem(
                         text = { Text(p.name) },
-                        leadingIcon = { ProductAvatar(Display.initial(p.name), p.color, size = 32.dp, icon = ProductCatalog.iconKey(p.name)) },
+                        leadingIcon = { ProductAvatar(Display.initial(p.name), p.color, size = 32.dp, productName = p.name) },
                         onClick = { form = repriced(form.copy(productId = p.id, truckId = if(trailerMode) null else form.truckId)); errors = errors.copy(product = null); menu = false },
                     )
                 }
@@ -510,7 +510,7 @@ private fun ExtraSaleRow(state:AppState,line:TransactionForm,trailerMode:Boolean
             Box(Modifier.weight(1f)) {
                 OutlinedButton({productsOpen=true},Modifier.fillMaxWidth()) { Text(line.productId?.let{state.product(it)?.name} ?: "اختر المنتج") }
                 DropdownMenu(productsOpen,{productsOpen=false}) {
-                    state.activeProducts.forEach { p->DropdownMenuItem(text={Text(p.name)},onClick={onChange(line.copy(productId=p.id,price=TransactionFormLogic.defaultPrice(state,p,TransactionType.Sell),truckId=null));productsOpen=false}) }
+                    state.activeProducts.forEach { p->DropdownMenuItem(text={Text(p.name)},leadingIcon={ProductAvatar(p.name.take(1),p.color,size=32.dp,productName=p.name)},onClick={onChange(line.copy(productId=p.id,price=TransactionFormLogic.defaultPrice(state,p,TransactionType.Sell),truckId=null));productsOpen=false}) }
                 }
             }
             if(trailerMode) Box(Modifier.weight(1f)) {
