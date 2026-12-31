@@ -18,6 +18,9 @@ public sealed class ProductPhoto : Control
     private ProductCatalog.Photo? _photo;
     static ProductPhoto() => AffectsRender<ProductPhoto>(ProductNameProperty);
 
+    // Keep the pixels and printed capacity upright inside RTL layouts.
+    public ProductPhoto() => FlowDirection = FlowDirection.LeftToRight;
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -53,15 +56,16 @@ public sealed class ProductPhoto : Control
             "family" => -0.07,
             _ => 0.0,
         });
-        DrawText(context, photo.Number, x, y - h * 0.066, h * 0.23, w * 0.86, Ink);
+        DrawText(context, photo.Number, x, y - h * 0.066, h * 0.23, w * 0.80, Ink);
         DrawText(context, photo.Unit, x, y + h * 0.097, h * 0.16, w * 0.88, Ink);
     }
 
     private static void DrawText(DrawingContext context, string value, double x, double y, double size, double maxWidth, IBrush ink)
     {
-        var text = new FormattedText(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Bold), size, ink);
-        if (text.Width > maxWidth) text.SetFontSize(size * maxWidth / text.Width);
+        FormattedText MeasureText(double em) => new(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Bold), em, ink);
+        var text = MeasureText(size);
+        if (text.Width > maxWidth) text = MeasureText(size * maxWidth / text.Width);
         context.DrawText(text, new Point(x - text.Width / 2, y - text.Height / 2));
     }
 }
